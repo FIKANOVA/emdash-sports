@@ -1,0 +1,32 @@
+{
+	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
+
+	"slug": "emdash-sports",
+	// TODO: replace with a real Atmosphere (Bluesky) account DID/handle before
+	// this plugin is ever published to the registry/marketplace (SPEC.md §4:
+	// "own repo, MIT, separate publish"). Not needed for `build`/`validate`/
+	// local trusted-mode use against this site -- only `publish` enforces
+	// publisher pinning. Fikanova doesn't have an Atmosphere account set up
+	// yet; this is a fresh-session TODO, not a blocker for shipping M3.
+	"publisher": "fikanova.co.ke",
+
+	"license": "MIT",
+	"author": { "name": "Fikanova Limited", "url": "https://fikanova.co.ke" },
+	"security": { "email": "security@fikanova.co.ke" },
+
+	"name": "emdash-sports",
+	"description": "Reusable sports-club framework for EmDash: configurable standings engine (rugby union 15s/7s built-in, extensible), manual override rows, pool-to-knockout seeding, and ICS calendar feeds. Works for any club/sport via config -- nothing club-specific lives in the plugin.",
+	"keywords": ["sports", "rugby", "standings", "ics", "league-table"],
+	"repo": "https://github.com/FIKANOVA/emdash-sports",
+
+	"capabilities": ["content:read"],
+	"allowedHosts": [],
+	"storage": {
+		"standings": {
+			"indexes": ["competition", "season", ["competition", "season"]]
+		},
+		"overrides": {
+			"indexes": ["competition", "teamId", ["competition", "teamId"]]
+		}
+	}
+}

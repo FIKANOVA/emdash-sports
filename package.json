@@ -2,23 +2,35 @@
   "name": "@nondies/emdash-sports",
   "version": "0.1.0",
   "type": "module",
-  "description": "Reusable sports-club framework for EmDash CMS: configurable standings engine, ICS calendar feeds, and fixture/result/table/head-to-head Portable Text blocks. Works for any club and sport via config -- nothing club-specific lives in the plugin.",
+  "description": "Reusable sports-club framework for EmDash CMS: configurable standings engine (rugby union 15s/7s built-in, extensible), manual override rows, pool-to-knockout seeding, and ICS calendar feeds. Works for any club and sport via config -- nothing club-specific lives in the plugin.",
   "license": "MIT",
-  "main": "src/index.ts",
+  "main": "dist/index.mjs",
   "exports": {
-    ".": "./src/index.ts",
-    "./astro": "./src/astro/index.ts"
+    ".": {
+      "import": "./dist/index.mjs",
+      "types": "./dist/index.d.mts"
+    },
+    "./sandbox": "./dist/plugin.mjs"
   },
   "files": [
-    "src",
+    "dist",
+    "emdash-plugin.jsonc",
     "LICENSE",
     "README.md",
     "CHANGELOG.md"
   ],
+  "scripts": {
+    "build": "emdash-plugin build",
+    "dev": "emdash-plugin dev",
+    "validate": "emdash-plugin validate",
+    "test": "tsx --test src/*.test.ts"
+  },
   "peerDependencies": {
     "emdash": ">=0.13.0"
   },
   "devDependencies": {
+    "@emdash-cms/plugin-cli": "^0.7.0",
+    "tsx": "^4.23.1",
     "typescript": "^5.9.0"
   },
   "keywords": [
