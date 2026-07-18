@@ -1,0 +1,33 @@
+{
+  "name": "@nondies/emdash-sports",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Reusable sports-club framework for EmDash CMS: configurable standings engine, ICS calendar feeds, and fixture/result/table/head-to-head Portable Text blocks. Works for any club and sport via config -- nothing club-specific lives in the plugin.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./astro": "./src/astro/index.ts"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "peerDependencies": {
+    "emdash": ">=0.13.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  },
+  "keywords": [
+    "emdash",
+    "emdash-plugin",
+    "sports",
+    "rugby",
+    "standings",
+    "ics",
+    "calendar"
+  ]
+}
