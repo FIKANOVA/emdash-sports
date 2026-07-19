@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `@nondies/emdash-roles` are documented here.
+All notable changes to `@fikanova/emdash-roles` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## 0.1.0 -- 2026-07-19
@@ -19,7 +19,7 @@ Initial release. BUILD_PLAN.md M4.
   `lintGroup()` (flags configs that would silently always-deny, e.g. an
   empty taxonomy-term list).
 - 23 unit tests (`node:test` via `tsx`, zero new test-runner dependency,
-  matching `@nondies/emdash-sports`'s convention) covering every deny path
+  matching `@fikanova/emdash-sports`'s convention) covering every deny path
   named in SPEC.md/BUILD_PLAN.md M4 item 3: out-of-scope collection,
   cross-scope taxonomy term, action above ceiling (including the delete
   asymmetry), a privilege-escalation attempt, and the multi-group union

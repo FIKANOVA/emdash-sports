@@ -1,5 +1,5 @@
 {
-  "name": "@nondies/emdash-roles",
+  "name": "@fikanova/emdash-roles",
   "version": "0.1.0",
   "type": "module",
   "description": "Collection- and taxonomy-scoped permission groups for EmDash CMS, layered on top of EmDash's five built-in global roles. Site operators define groups (e.g. \"Academy Lead\") mapping to collections, an optional taxonomy-term filter, and an action ceiling; editors are assigned to groups. Ships with an honest, documented account of what it can and cannot enforce.",

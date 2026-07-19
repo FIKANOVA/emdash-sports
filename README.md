@@ -20,14 +20,14 @@ narrower than "a full RBAC layer that replaces EmDash's global roles."
 ## Install
 
 ```sh
-npm install @nondies/emdash-roles
+npm install @fikanova/emdash-roles
 ```
 
 **`astro.config.mjs`:**
 
 ```js
 import { d1, sandbox } from "@emdash-cms/cloudflare";
-import emdashRoles from "@nondies/emdash-roles";
+import emdashRoles from "@fikanova/emdash-roles";
 import { defineConfig } from "astro/config";
 import emdash from "emdash/astro";
 
@@ -107,7 +107,7 @@ or add the header manually from `curl`/scripts.
 | `admin` | Block Kit admin page: group table + create form, assignment table + assign form, enforcement-boundary banner. |
 
 Routes return plain JSON payloads rather than `Response` objects, following
-the same convention established in `@nondies/emdash-sports` -- a `Response`
+the same convention established in `@fikanova/emdash-sports` -- a `Response`
 is not structured-cloneable across the sandbox's Worker Loader RPC boundary
 in this environment.
 
@@ -203,7 +203,7 @@ reasonable next step for whoever picks this plugin up next.
 
 Verified against this plugin's own dev environment (EmDash 0.16.1, local
 Astro dev server, Cloudflare Workers dev runtime via Miniflare) -- the same
-family of gap already logged for `@nondies/emdash-sports` and in this
+family of gap already logged for `@fikanova/emdash-sports` and in this
 site's own `BUILD_LOG.md` (schema mutation, menu mutation, and now
 `content:beforeSave`/`content:beforeDelete` all fail to fire/behave as
 documented, matching a `require is not defined` Workers dev-isolate
