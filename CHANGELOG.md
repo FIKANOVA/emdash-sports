@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `@nondies/emdash-sports` are documented here.
+All notable changes to `@fikanova/emdash-sports` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased

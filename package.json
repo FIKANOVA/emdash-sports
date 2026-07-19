@@ -1,5 +1,5 @@
 {
-  "name": "@nondies/emdash-sports",
+  "name": "@fikanova/emdash-sports",
   "version": "0.1.0",
   "type": "module",
   "description": "Reusable sports-club framework for EmDash CMS: configurable standings engine (rugby union 15s/7s built-in, extensible), manual override rows, pool-to-knockout seeding, and ICS calendar feeds. Works for any club and sport via config -- nothing club-specific lives in the plugin.",

@@ -12,14 +12,14 @@ and reusable by any EmDash-powered club site.
 ## Install
 
 ```sh
-npm install @nondies/emdash-sports
+npm install @fikanova/emdash-sports
 ```
 
 **`astro.config.mjs`:**
 
 ```js
 import { d1, sandbox } from "@emdash-cms/cloudflare";
-import emdashSports from "@nondies/emdash-sports";
+import emdashSports from "@fikanova/emdash-sports";
 import { defineConfig } from "astro/config";
 import emdash from "emdash/astro";
 
