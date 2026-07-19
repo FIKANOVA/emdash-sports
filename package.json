@@ -10,10 +10,12 @@
       "import": "./dist/index.mjs",
       "types": "./dist/index.d.mts"
     },
-    "./sandbox": "./dist/plugin.mjs"
+    "./sandbox": "./dist/plugin.mjs",
+    "./ics": "./src/ics.ts"
   },
   "files": [
     "dist",
+    "src/ics.ts",
     "emdash-plugin.jsonc",
     "LICENSE",
     "README.md",

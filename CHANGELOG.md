@@ -3,6 +3,21 @@
 All notable changes to `@nondies/emdash-sports` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+### Added
+
+- `./ics` subpath export (`package.json`) pointing directly at
+  `src/ics.ts`'s source -- lets site code (or any consumer) import
+  `buildIcsFeed`/`buildIcsSingleEvent` with zero plugin-runtime dependency,
+  sidestepping the dev-runtime gap logged below where the plugin's own
+  `ics`/`ics-single` routes don't behave as documented locally. This is the
+  concrete next step the M3 build log recommended: "the
+  `buildIcsFeed`/`buildIcsSingleEvent` functions are already pure and
+  importable straight into an Astro route." Used by the site's
+  `/calendar/[id].ics.ts` route (BUILD_PLAN.md M3 item 6's "Add to
+  calendar" UI, wired up after M4).
+
 ## 0.1.0 -- 2026-07-19
 
 Initial release. BUILD_PLAN.md M3.
