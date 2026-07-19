@@ -1,0 +1,33 @@
+{
+	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
+
+	"slug": "emdash-roles",
+	// TODO: same as emdash-sports -- replace with a real Atmosphere (Bluesky)
+	// account DID/handle before this plugin is ever published to the
+	// registry/marketplace. Not needed for build/validate/local trusted-mode
+	// use against this site.
+	"publisher": "fikanova.co.ke",
+
+	"license": "MIT",
+	"author": { "name": "Fikanova Limited", "url": "https://fikanova.co.ke" },
+	"security": { "email": "security@fikanova.co.ke" },
+
+	"name": "emdash-roles",
+	"description": "Collection- and taxonomy-scoped permission groups layered on top of EmDash's five built-in global roles. Site operators define groups (e.g. 'Academy Lead') mapping to a set of collections, an optional taxonomy-term filter, and an action ceiling (read/write/publish/delete); editors are assigned to groups. Enforced everywhere a sandboxed plugin legitimately can intercept a mutation -- this plugin's own admin/API routes and a content:beforeSave/beforeDelete policy check keyed on the acting user resolved via ctx.users -- with the enforcement boundary documented honestly (see README 'What this plugin cannot do').",
+	"keywords": ["roles", "permissions", "rbac", "access-control", "scoped-permissions"],
+	"repo": "https://github.com/FIKANOVA/emdash-roles",
+
+	"capabilities": ["content:read", "users:read"],
+	"allowedHosts": [],
+	"storage": {
+		"groups": {
+			"indexes": ["name"]
+		},
+		"assignments": {
+			"indexes": ["userId", "groupId", ["userId", "groupId"]]
+		},
+		"audit": {
+			"indexes": ["userId", "collection", "createdAt", ["collection", "createdAt"]]
+		}
+	}
+}
