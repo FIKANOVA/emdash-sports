@@ -1,0 +1,44 @@
+{
+  "name": "@fikanova/emdash-roles",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Collection- and taxonomy-scoped permission groups for EmDash CMS, layered on top of EmDash's five built-in global roles. Site operators define groups (e.g. \"Academy Lead\") mapping to collections, an optional taxonomy-term filter, and an action ceiling; editors are assigned to groups. Ships with an honest, documented account of what it can and cannot enforce.",
+  "license": "MIT",
+  "main": "dist/index.mjs",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "types": "./dist/index.d.mts"
+    },
+    "./sandbox": "./dist/plugin.mjs"
+  },
+  "files": [
+    "dist",
+    "emdash-plugin.jsonc",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "emdash-plugin build",
+    "dev": "emdash-plugin dev",
+    "validate": "emdash-plugin validate",
+    "test": "tsx --test src/*.test.ts"
+  },
+  "peerDependencies": {
+    "emdash": ">=0.13.0"
+  },
+  "devDependencies": {
+    "@emdash-cms/plugin-cli": "^0.7.0",
+    "tsx": "^4.23.1",
+    "typescript": "^5.9.0"
+  },
+  "keywords": [
+    "emdash",
+    "emdash-plugin",
+    "roles",
+    "permissions",
+    "rbac",
+    "access-control"
+  ]
+}
