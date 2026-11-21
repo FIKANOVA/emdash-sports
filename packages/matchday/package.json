@@ -1,0 +1,44 @@
+{
+  "name": "@fikanova/emdash-matchday",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Fan-communications layer for EmDash sports/club sites: email-keyed fan identity, topic x channel preference centre with double opt-in and a consent log, match/event reminders, and publish-hook news fan-out. Works standalone.",
+  "license": "MIT",
+  "main": "dist/index.mjs",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "types": "./dist/index.d.mts"
+    },
+    "./sandbox": "./dist/plugin.mjs"
+  },
+  "files": [
+    "dist",
+    "emdash-plugin.jsonc",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "emdash-plugin build",
+    "dev": "emdash-plugin dev",
+    "validate": "emdash-plugin validate",
+    "test": "tsx --test src/*.test.ts"
+  },
+  "peerDependencies": {
+    "emdash": ">=0.13.0"
+  },
+  "devDependencies": {
+    "@emdash-cms/plugin-cli": "^0.7.0",
+    "tsx": "^4.23.1",
+    "typescript": "^5.9.0"
+  },
+  "keywords": [
+    "emdash",
+    "emdash-plugin",
+    "fan-engagement",
+    "email",
+    "web-push",
+    "preference-centre"
+  ]
+}
