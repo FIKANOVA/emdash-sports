@@ -1,0 +1,17 @@
+---
+import Default from "@astrojs/starlight/components/PageFrame.astro";
+
+import AskDocs from "./AskDocs.astro";
+import { askDocsUrl } from "../lib/ask-docs";
+
+// "Ask the docs" needs a Cloudflare AI Search instance. Without one the
+// panel is not rendered at all, so no script or markup ships.
+const askUrl = askDocsUrl(import.meta.env.PUBLIC_AI_SEARCH_URL);
+---
+
+<Default>
+	<slot name="header" slot="header" />
+	<slot name="sidebar" slot="sidebar" />
+	<slot />
+</Default>
+{askUrl && <AskDocs apiUrl={askUrl} />}

@@ -1,0 +1,46 @@
+---
+title: Running matchday
+description: Set up match reminders and full-time result emails, and what happens on a match day.
+---
+
+This guide walks a club through a match day with [MatchSheet Matchday](/plugins/matchday/) and [Sports](/plugins/sports/).
+
+## Before the season
+
+1. **Configure email.** Matchday sends through the site's email provider. Without one, nothing goes out.
+2. **Add a Cron Trigger.** The reminder sweep runs every 15 minutes as a plugin cron task. On Cloudflare Workers, EmDash runs plugin cron tasks from the Worker's `scheduled()` handler (`createScheduledHandler` in `@emdash-cms/cloudflare` 1.5). Add a Cron Trigger to the site's Wrangler configuration and export that handler:
+
+   ```jsonc
+   // wrangler.jsonc
+   "triggers": { "crons": ["*/15 * * * *"] }
+   ```
+
+   If your host cannot run cron, call the `cron-trigger` route on a schedule instead, with the secret saved in `cronSecret`.
+3. **Add a sign-up form** to your site that posts to the `subscribe` route, and a confirmation page that posts the code to `verify`.
+4. **Check the topics.** By default match emails go to subscribers of `competitions`. Change `fixtureTopic` if you use a different topic.
+
+## The week of the match
+
+- Enter the fixture with its date, teams, competition and venue, status `upcoming`, and publish it. Drafts never trigger an email while `publishedOnly` is on.
+- Once kick-off is `preMatchHours` away (24 by default), the next sweep emails every **confirmed** subscriber of the fixture topic. A fan who has not confirmed their address gets nothing.
+
+## At full time
+
+1. Set the fixture's status to `ft`.
+2. Enter the final score, or the match events.
+3. Publish.
+
+The next sweep, within 15 minutes, emails the result to confirmed subscribers, as long as kick-off was within `resultWindowHours` (48 by default). The table updates at the same moment, because Sports reads the same fixture.
+
+## No double sends
+
+Each email is recorded in `reminder_sends` with a unique key per fan, fixture and kind of message. Running the sweep more often, or editing the fixture after the result went out, never sends the same message twice. News works the same way: republishing a news entry after an edit does not mail fans again.
+
+## When a match is called off
+
+Set the status to `cancelled`, `postponed` or `abandoned`. No reminder or result is sent for it, and it does not count in the table.
+
+## Checking it worked
+
+- The plugin logs a warning when no email provider is configured.
+- Calling `cron-trigger` with the saved secret runs one sweep straight away. Keep the secret out of client-side code.

@@ -1,0 +1,34 @@
+---
+// Starlight's head plus MatchSheet extras: theme colour, the llms.txt hint
+// for AI tools and JSON-LD describing each page.
+import Default from "@astrojs/starlight/components/Head.astro";
+
+const route = Astro.locals.starlightRoute;
+const site = Astro.site ?? new URL("https://docs.matchsheet.dev");
+const pageUrl = new URL(Astro.url.pathname, site).toString();
+const isHome = route.id === "" || route.id === "index";
+
+const jsonLd = isHome
+	? {
+			"@context": "https://schema.org",
+			"@type": "WebSite",
+			name: "MatchSheet documentation",
+			url: site.toString(),
+			description: route.entry.data.description,
+			publisher: { "@type": "Organization", name: "Fikanova Limited" },
+		}
+	: {
+			"@context": "https://schema.org",
+			"@type": "TechArticle",
+			headline: route.entry.data.title,
+			description: route.entry.data.description,
+			url: pageUrl,
+			inLanguage: "en-GB",
+			isPartOf: { "@type": "WebSite", name: "MatchSheet documentation", url: site.toString() },
+		};
+---
+
+<Default />
+<meta name="theme-color" content="#0b7a4b" />
+<link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-friendly index" />
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />

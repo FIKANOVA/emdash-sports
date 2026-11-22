@@ -1,0 +1,28 @@
+---
+// Starlight's page title plus a status banner for draft and planned pages.
+import Default from "@astrojs/starlight/components/PageTitle.astro";
+
+const status = Astro.locals.starlightRoute.entry.data.status;
+const banner =
+	status === "draft"
+		? {
+				label: "Draft",
+				text: "This page describes behaviour settled in the MatchSheet spec. The code behind it is still being finished, so details may change before 1.0.",
+			}
+		: status === "planned"
+			? {
+					label: "Planned",
+					text: "This feature is not built yet. The page explains the design so you can plan for it.",
+				}
+			: undefined;
+---
+
+<Default />
+{
+	banner && (
+		<p class="ms-status" role="note">
+			<strong>{banner.label}</strong>
+			<span>{banner.text}</span>
+		</p>
+	)
+}

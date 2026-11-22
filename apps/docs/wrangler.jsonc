@@ -1,0 +1,23 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Preview Worker for docs.matchsheet.dev. Nothing here is deployed by the
+	// build; deploys go through CI after the Cloudflare account is confirmed.
+	"name": "matchsheet-docs-preview",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"main": "./src/worker.ts",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS"
+	},
+	// PLACEHOLDER. Add the custom domain only for the production Worker:
+	// "routes": [{ "pattern": "docs.matchsheet.dev", "custom_domain": true }],
+	//
+	// PLACEHOLDER. Optional Cloudflare AI Search binding. When present, the
+	// docs MCP `search_docs` tool uses it; without it the tool falls back to
+	// keyword search over /docs-index.json. Create the instance first, then:
+	// "ai_search": [
+	// 	{ "binding": "AI_SEARCH", "instance_name": "matchsheet-docs-placeholder", "remote": true }
+	// ],
+	"observability": { "enabled": true }
+}

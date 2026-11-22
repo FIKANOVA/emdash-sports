@@ -1,0 +1,134 @@
+/*
+ * MatchSheet theme for Starlight. Pitch green accent, floodlight amber for
+ * highlights, system fonts (no web-font download on mobile data).
+ */
+
+:root {
+	--sl-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--sl-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+	--ms-amber: #f5b82e;
+	--ms-radius: 0.75rem;
+	--sl-content-width: 48rem;
+}
+
+/* Dark theme (Starlight default). */
+:root {
+	--sl-color-accent-low: #0c2d1f;
+	--sl-color-accent: #2fbf7f;
+	--sl-color-accent-high: #b6f0d3;
+	--sl-color-white: #f2f7f4;
+	--sl-color-gray-1: #e1ebe5;
+	--sl-color-gray-2: #bccbc2;
+	--sl-color-gray-3: #8aa194;
+	--sl-color-gray-4: #566b5f;
+	--sl-color-gray-5: #34463c;
+	--sl-color-gray-6: #1e2c25;
+	--sl-color-black: #0f1813;
+}
+
+:root[data-theme="light"] {
+	--sl-color-accent-low: #d5f3e4;
+	--sl-color-accent: #0b7a4b;
+	--sl-color-accent-high: #064a2d;
+	--sl-color-white: #10231a;
+	--sl-color-gray-1: #1e3328;
+	--sl-color-gray-2: #34463c;
+	--sl-color-gray-3: #566b5f;
+	--sl-color-gray-4: #8aa194;
+	--sl-color-gray-5: #c4d2ca;
+	--sl-color-gray-6: #ebf2ee;
+	--sl-color-gray-7: #f5f9f7;
+	--sl-color-black: #ffffff;
+}
+
+/* Header: a thin pitch-line underline instead of a plain hairline. */
+.header {
+	border-bottom: 1px solid var(--sl-color-hairline);
+	box-shadow: inset 0 -2px 0 0 color-mix(in srgb, var(--sl-color-accent) 35%, transparent);
+}
+
+.site-title img {
+	height: 1.9rem;
+	width: auto;
+}
+
+/* Headings: tighter, sturdier. */
+.sl-markdown-content :is(h1, h2, h3) {
+	letter-spacing: -0.015em;
+}
+
+h1#_top {
+	font-weight: 750;
+	letter-spacing: -0.025em;
+}
+
+/* Links in prose: underline offset for readability on small screens. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+	text-underline-offset: 0.18em;
+	text-decoration-thickness: 1px;
+}
+
+/* Tables scroll inside themselves at 360px instead of widening the page. */
+.sl-markdown-content table {
+	display: block;
+	overflow-x: auto;
+	max-width: 100%;
+	border-radius: var(--ms-radius);
+}
+
+.sl-markdown-content th {
+	background: var(--sl-color-gray-6);
+}
+
+/* Code blocks and asides: rounder corners. */
+.expressive-code .frame,
+.starlight-aside {
+	border-radius: var(--ms-radius);
+}
+
+.starlight-aside {
+	overflow: hidden;
+}
+
+/* Status banner for draft and planned pages. */
+.ms-status {
+	display: flex;
+	gap: 0.6rem;
+	align-items: flex-start;
+	margin-block: 0 1.5rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid color-mix(in srgb, var(--ms-amber) 55%, transparent);
+	border-inline-start-width: 4px;
+	border-radius: var(--ms-radius);
+	background: color-mix(in srgb, var(--ms-amber) 12%, transparent);
+	color: var(--sl-color-white);
+	font-size: var(--sl-text-sm);
+}
+
+.ms-status strong {
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	font-size: 0.75rem;
+	padding: 0.1rem 0.45rem;
+	border-radius: 999px;
+	background: var(--ms-amber);
+	color: #1d1400;
+	flex: none;
+}
+
+/* Hero on the home page. */
+.hero .tagline {
+	color: var(--sl-color-gray-2);
+}
+
+/* Focus ring that holds up on both themes. */
+:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		scroll-behavior: auto !important;
+	}
+}
