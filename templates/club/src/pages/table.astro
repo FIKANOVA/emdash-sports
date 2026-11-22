@@ -1,0 +1,35 @@
+---
+import CompetitionTable from "../components/CompetitionTable.astro";
+import Base from "../layouts/Base.astro";
+import { slugOf, text } from "../lib/content";
+import { loadSiteContext } from "../lib/site";
+
+export const prerender = false;
+
+const ctx = await loadSiteContext();
+const competition = ctx.mainCompetition;
+const name = competition ? (text(competition.data.name) ?? slugOf(competition)) : "League table";
+const others = ctx.competitions.filter((c) => c !== competition);
+---
+
+<Base title={`${name} table`} description={`The ${name} table, worked out from the results.`}>
+	<div class="page-head">
+		<h1>{name}</h1>
+		{competition && text(competition.data.season) && <p class="lede">Season {text(competition.data.season)}</p>}
+	</div>
+	{competition ? <CompetitionTable competition={competition} homeClub={ctx.home?.slug ?? null} /> : <p class="empty">Add a competition to show a table.</p>}
+	{
+		others.length > 0 && (
+			<section class="section">
+				<h2>Other competitions</h2>
+				<ul>
+					{others.map((c) => (
+						<li>
+							<a href={`/competitions/${slugOf(c)}`}>{text(c.data.name) ?? slugOf(c)}</a>
+						</li>
+					))}
+				</ul>
+			</section>
+		)
+	}
+</Base>

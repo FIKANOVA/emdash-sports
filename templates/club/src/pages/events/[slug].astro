@@ -1,0 +1,58 @@
+---
+import JsonLd from "../../components/JsonLd.astro";
+import Base from "../../layouts/Base.astro";
+import { COLLECTIONS, dbId, getEntry, text } from "../../lib/content";
+import { formatLongDate, formatTime, plainText } from "../../lib/format";
+import { loadSiteContext } from "../../lib/site";
+import { isSafeHref } from "emdash";
+import { PortableText } from "emdash/ui";
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+const event = await getEntry(COLLECTIONS.events, slug);
+if (!event) return Astro.rewrite("/404");
+
+const ctx = await loadSiteContext();
+const title = text(event.data.title) ?? slug;
+const startText = text(event.data.event_date);
+const start = startText ? new Date(startText) : null;
+const venue = text(event.data.venue);
+const tickets = text(event.data.ticket_url);
+const description = text(event.data.summary) ?? plainText(event.data.description);
+const jsonld = {
+	"@context": "https://schema.org",
+	"@type": "Event",
+	name: title,
+	description,
+	startDate: start?.toISOString(),
+	eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+	location: venue ? { "@type": "Place", name: venue } : undefined,
+	organizer: ctx.home ? { "@type": "SportsOrganization", name: ctx.home.name } : undefined,
+	url: new URL(`/events/${slug}`, Astro.url).href,
+};
+---
+
+<Base title={title} description={description} content={{ collection: COLLECTIONS.events, id: dbId(event), slug }}>
+	<JsonLd slot="head" data={jsonld} />
+	<article class="prose">
+		<header class="page-head">
+			<h1>{title}</h1>
+			<p class="lede">
+				{start && <time datetime={start.toISOString()}>{formatLongDate(start, ctx.timeZone)}, {formatTime(start, ctx.timeZone)}</time>}
+				{venue && ` · ${venue}`}
+			</p>
+		</header>
+		{Array.isArray(event.data.description) && <PortableText value={event.data.description as never} />}
+		{
+			tickets && isSafeHref(tickets) && (
+				<div class="actions">
+					<a class="button" href={tickets} rel="noopener">
+						Tickets
+					</a>
+				</div>
+			)
+		}
+	</article>
+	<p><a href="/events">All events</a></p>
+</Base>

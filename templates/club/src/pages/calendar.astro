@@ -1,0 +1,52 @@
+---
+// Calendar subscriptions. The feeds come from the MatchSheet Sports plugin's
+// public `calendar` route, which serves text/calendar.
+import Base from "../layouts/Base.astro";
+import { slugOf, text } from "../lib/content";
+import { loadSiteContext } from "../lib/site";
+import { sportsRouteUrl } from "../lib/standings";
+
+export const prerender = false;
+
+const ctx = await loadSiteContext();
+const feeds = ctx.competitions.map((c) => {
+	const url = sportsRouteUrl(Astro.url, "calendar", { competition: slugOf(c), season: text(c.data.season) });
+	const webcal = url.href.replace(/^https?:/, "webcal:");
+	return { name: text(c.data.name) ?? slugOf(c), season: text(c.data.season), url: url.href, webcal };
+});
+---
+
+<Base title="Calendar feeds" description={`Add ${ctx.title} fixtures to your phone or computer calendar.`}>
+	<div class="page-head">
+		<h1>Calendar feeds</h1>
+		<p class="lede">Subscribe once and new fixtures, kick-off changes and postponements appear in your calendar by themselves.</p>
+	</div>
+
+	{feeds.length === 0 && <p class="empty">No competitions yet.</p>}
+	{
+		feeds.map((feed) => (
+			<section class="section panel">
+				<h2>
+					{feed.name}
+					{feed.season && ` ${feed.season}`}
+				</h2>
+				<div class="actions">
+					<a class="button" href={feed.webcal}>
+						Subscribe
+					</a>
+					<a class="button secondary" href={feed.url} download>
+						Download .ics
+					</a>
+				</div>
+				<p class="meta">
+					Feed address, for Google Calendar (Other calendars, then From URL) or Outlook (Add calendar, then Subscribe from web):
+				</p>
+				<p>
+					<code>{feed.url}</code>
+				</p>
+			</section>
+		))
+	}
+
+	<p class="meta">Each match gets a two-hour slot. Calendar apps check for changes every few hours.</p>
+</Base>

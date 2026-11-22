@@ -1,0 +1,18 @@
+{
+	"$comment": "MatchSheet Roles set-up for the shared demo login (SPEC M7, MS-19). Applied with scripts/apply-roles.mjs; see README.md. Collection slugs match templates/club.",
+	"groups": [
+		{
+			"id": "demo-visitors",
+			"label": "Demo visitors",
+			"description": "Shared demo login. May save drafts in news, events and match reports; may not publish anything.",
+			"write": ["news", "events", "fixtures_results"],
+			"publish": []
+		}
+	],
+	"demoAccount": {
+		"email": "demo@matchsheet.dev",
+		"emdashRole": 20,
+		"emdashRoleName": "Contributor",
+		"groups": ["demo-visitors"]
+	}
+}

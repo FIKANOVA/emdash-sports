@@ -1,0 +1,98 @@
+---
+import JsonLd from "../components/JsonLd.astro";
+import MatchList from "../components/MatchList.astro";
+import StandingsTable from "../components/StandingsTable.astro";
+import Base from "../layouts/Base.astro";
+import { COLLECTIONS, involvesClub, isResult, isUpcoming, listAll, loadFixtures, slugOf, text } from "../lib/content";
+import { formatLongDate } from "../lib/format";
+import { sportName, sportsOrganization } from "../lib/jsonld";
+import { competitionSport, loadSiteContext } from "../lib/site";
+import { loadStandings } from "../lib/standings";
+
+export const prerender = false;
+
+const ctx = await loadSiteContext();
+const [fixtures, news] = await Promise.all([
+	loadFixtures(),
+	listAll(COLLECTIONS.news, { published_at: "desc" }),
+]);
+const homeSlug = ctx.home?.slug ?? null;
+const ours = fixtures.filter((f) => involvesClub(f, homeSlug));
+const now = new Date();
+const next = ours.filter((f) => isUpcoming(f, now)).slice(0, 3);
+const recent = ours.filter(isResult).slice(-3).reverse();
+const competitionSlug = ctx.mainCompetition ? slugOf(ctx.mainCompetition) : null;
+const season = ctx.mainCompetition ? text(ctx.mainCompetition.data.season) : null;
+const table = competitionSlug
+	? await loadStandings(Astro.locals, Astro.url, { competition: competitionSlug, season })
+	: ({ ok: false, message: "Add a competition to show a table." } as const);
+const sport = sportName(competitionSport(ctx, competitionSlug));
+---
+
+<Base title={ctx.title} description={ctx.tagline}>
+	{ctx.home && <JsonLd slot="head" data={sportsOrganization(ctx.home, Astro.url, sport)} />}
+
+	<div class="page-head">
+		<h1>{ctx.title}</h1>
+		{ctx.tagline && <p class="lede">{ctx.tagline}</p>}
+	</div>
+
+	<div class="grid two">
+		<div>
+			<section class="section" aria-labelledby="next-heading">
+				<div class="section-head">
+					<h2 id="next-heading">Next matches</h2>
+					<a href="/fixtures">All fixtures</a>
+				</div>
+				<MatchList fixtures={next} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} empty="No fixtures scheduled." />
+			</section>
+
+			<section class="section" aria-labelledby="results-heading">
+				<div class="section-head">
+					<h2 id="results-heading">Latest results</h2>
+					<a href="/results">All results</a>
+				</div>
+				<MatchList fixtures={recent} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} empty="No results yet." />
+			</section>
+
+			<section class="section" aria-labelledby="news-heading">
+				<div class="section-head">
+					<h2 id="news-heading">News</h2>
+					<a href="/news">All news</a>
+				</div>
+				{news.length === 0 && <p class="empty">No news yet.</p>}
+				<ul class="card-list">
+					{
+						news.slice(0, 3).map((story) => {
+							const published = text(story.data.published_at) ?? text(story.data.publishedAt);
+							return (
+								<li>
+									<h3>
+										<a href={`/news/${slugOf(story)}`}>{text(story.data.title)}</a>
+									</h3>
+									{published && (
+										<p class="meta">
+											<time datetime={published}>{formatLongDate(new Date(published), ctx.timeZone)}</time>
+										</p>
+									)}
+									{text(story.data.excerpt) && <p>{text(story.data.excerpt)}</p>}
+								</li>
+							);
+						})
+					}
+				</ul>
+			</section>
+		</div>
+
+		<aside aria-labelledby="table-heading">
+			<div class="section-head">
+				<h2 id="table-heading">Table</h2>
+				<a href="/table">Full table</a>
+			</div>
+			<StandingsTable result={table} homeClub={homeSlug} compact />
+			<p class="meta">
+				<a href="/calendar">Add our fixtures to your calendar</a>
+			</p>
+		</aside>
+	</div>
+</Base>

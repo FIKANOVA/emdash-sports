@@ -1,0 +1,12 @@
+---
+// Structured data. `serialise` escapes "<" so content cannot end the script.
+import { serialise } from "../lib/jsonld";
+
+interface Props {
+	data: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const { data } = Astro.props;
+---
+
+<script type="application/ld+json" is:inline set:html={serialise(data)} />

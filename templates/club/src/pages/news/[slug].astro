@@ -1,0 +1,57 @@
+---
+import JsonLd from "../../components/JsonLd.astro";
+import Base from "../../layouts/Base.astro";
+import { COLLECTIONS, dbId, getEntry, text } from "../../lib/content";
+import { formatLongDate, plainText } from "../../lib/format";
+import { loadSiteContext } from "../../lib/site";
+import { Image, PortableText } from "emdash/ui";
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+const story = await getEntry(COLLECTIONS.news, slug);
+if (!story) return Astro.rewrite("/404");
+
+const ctx = await loadSiteContext();
+const title = text(story.data.title) ?? slug;
+const published = text(story.data.published_at) ?? text(story.data.publishedAt);
+const description = text(story.data.excerpt) ?? plainText(story.data.body);
+const image = story.data.featured_image as { src?: string; url?: string } | null | undefined;
+const imageUrl = image ? (image.src ?? image.url ?? null) : null;
+const jsonld = {
+	"@context": "https://schema.org",
+	"@type": "NewsArticle",
+	headline: title,
+	description,
+	datePublished: published ?? undefined,
+	image: imageUrl ? new URL(imageUrl, Astro.url).href : undefined,
+	publisher: ctx.home ? { "@type": "SportsOrganization", "@id": new URL("/#club", Astro.url).href, name: ctx.home.name } : undefined,
+	mainEntityOfPage: new URL(`/news/${slug}`, Astro.url).href,
+};
+---
+
+<Base
+	title={title}
+	description={description}
+	image={imageUrl}
+	pageType="article"
+	content={{ collection: COLLECTIONS.news, id: dbId(story), slug }}
+	publishedTime={published}
+>
+	<JsonLd slot="head" data={jsonld} />
+	<article class="prose">
+		<header class="page-head">
+			<h1>{title}</h1>
+			{
+				published && (
+					<p class="meta">
+						<time datetime={published}>{formatLongDate(new Date(published), ctx.timeZone)}</time>
+					</p>
+				)
+			}
+		</header>
+		{image && <Image image={image as never} loading="eager" />}
+		<PortableText value={(Array.isArray(story.data.body) ? story.data.body : []) as never} />
+	</article>
+	<p><a href="/news">More news</a></p>
+</Base>

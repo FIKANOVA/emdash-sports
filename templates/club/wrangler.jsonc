@@ -1,0 +1,37 @@
+{
+	// MatchSheet club starter. Rename the Worker, database and bucket for your
+	// club before the first deploy. The database_id is a PLACEHOLDER: either
+	// remove it and let `wrangler deploy` create the database by name, or run
+	// `pnpm wrangler d1 create <name>` and paste the id it prints.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "matchsheet-template",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": ["nodejs_compat"],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "matchsheet-template",
+			"database_id": "PLACEHOLDER-matchsheet-template-d1-id",
+		},
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "matchsheet-template-media",
+		},
+	],
+	// Co-editing rooms (off unless `coEditing: true` is set in emdash()).
+	"durable_objects": {
+		"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }],
+	},
+	"exports": {
+		"EmDashRoom": { "type": "durable-object", "storage": "sqlite" },
+	},
+	// Worker Loader: runs the three sandboxed MatchSheet plugins. Needs the
+	// Workers Paid plan. Without it EmDash logs a warning and skips them.
+	"worker_loaders": [{ "binding": "LOADER" }],
+	// Scheduled publishing, plugin cron tasks and maintenance.
+	"triggers": { "crons": ["* * * * *"] },
+	"observability": { "enabled": true },
+}

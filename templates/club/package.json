@@ -4,11 +4,20 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "description": "MatchSheet club starter: an EmDash 1.5 + Astro 7 site for Cloudflare with fixtures, results, a league table, teams, news and events.",
+  "emdash": {
+    "label": "MatchSheet club",
+    "seed": "seed/seed.json"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "typecheck": "astro check",
-    "test": "vitest run --passWithNoTests"
+    "typecheck": "wrangler types && astro check",
+    "test": "vitest run --passWithNoTests",
+    "preview": "astro preview",
+    "seed:write": "node scripts/write-seed.mjs",
+    "seed:check": "node scripts/write-seed.mjs --check",
+    "types": "wrangler types"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.9",

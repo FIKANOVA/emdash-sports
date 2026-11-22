@@ -4,11 +4,21 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "description": "MatchSheet demo: a fictional rugby union club built from templates/club, reset nightly from its seed.",
+  "emdash": {
+    "label": "MatchSheet demo",
+    "seed": "seed/seed.json"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "typecheck": "astro check",
-    "test": "vitest run --passWithNoTests"
+    "typecheck": "wrangler types && astro check",
+    "test": "vitest run --passWithNoTests",
+    "preview": "astro preview",
+    "types": "wrangler types",
+    "seed:write": "node scripts/write-seed.mjs",
+    "seed:check": "node scripts/write-seed.mjs --check",
+    "roles:plan": "node scripts/apply-roles.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.9",

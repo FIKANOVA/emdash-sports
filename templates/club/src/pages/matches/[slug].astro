@@ -1,0 +1,101 @@
+---
+import JsonLd from "../../components/JsonLd.astro";
+import Base from "../../layouts/Base.astro";
+import { clubName, COLLECTIONS, getEntry, toFixture } from "../../lib/content";
+import { eventLabel, formatLongDate, formatTime, plainText, STATUS_LABELS } from "../../lib/format";
+import { sportName, sportsEvent } from "../../lib/jsonld";
+import { competitionName, competitionSport, loadSiteContext } from "../../lib/site";
+import { sportsRouteUrl } from "../../lib/standings";
+import { PortableText } from "emdash/ui";
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+const entry = await getEntry(COLLECTIONS.fixtures, slug);
+if (!entry) return Astro.rewrite("/404");
+
+const ctx = await loadSiteContext();
+const f = toFixture(entry);
+const home = clubName(ctx.clubs, f.home);
+const away = clubName(ctx.clubs, f.away);
+const title = `${home} v ${away}`;
+const league = competitionName(ctx, f.competition);
+const hasScore = f.homeScore !== null && f.awayScore !== null;
+const icsUrl = sportsRouteUrl(Astro.url, "calendar", { id: f.id });
+const report = Array.isArray(entry.data.report) ? entry.data.report : null;
+const description =
+	plainText(report) ||
+	(f.status === "ft" && hasScore
+		? `${home} ${f.homeScore}, ${away} ${f.awayScore}${league ? `, ${league}` : ""}.`
+		: `${title}${f.date ? `, ${formatLongDate(f.date, ctx.timeZone)}` : ""}${f.venue ? ` at ${f.venue}` : ""}.`);
+const jsonld = sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(ctx, f.competition)), league);
+---
+
+<Base title={title} description={description} content={{ collection: COLLECTIONS.fixtures, id: f.id, slug }}>
+	<JsonLd slot="head" data={jsonld} />
+	<div class="page-head">
+		<p class="meta">
+			{league && f.competition && <a href={`/competitions/${f.competition}`}>{league}</a>}
+			{f.round && ` · ${f.round}`}
+			{f.status !== "upcoming" && (
+				<>
+					{" "}
+					<span class="badge">{STATUS_LABELS[f.status]}</span>
+				</>
+			)}
+		</p>
+		<h1>{title}</h1>
+		<p class="lede">
+			{f.date ? <time datetime={f.date.toISOString()}>{formatLongDate(f.date, ctx.timeZone)}, {formatTime(f.date, ctx.timeZone)}</time> : "Date to be confirmed"}
+			{f.venue && ` · ${f.venue}`}
+		</p>
+	</div>
+
+	<div class="scoreline" aria-label={hasScore ? `${home} ${f.homeScore}, ${away} ${f.awayScore}` : undefined}>
+		<span class="side">{clubName(ctx.clubs, f.home, true)}</span>
+		<span class="score">{hasScore ? `${f.homeScore}–${f.awayScore}` : "v"}</span>
+		<span class="side">{clubName(ctx.clubs, f.away, true)}</span>
+	</div>
+
+	{
+		f.status !== "ft" && (
+			<div class="actions">
+				<a class="button" href={icsUrl.href} download>
+					Add to calendar
+				</a>
+			</div>
+		)
+	}
+
+	{
+		f.events.length > 0 && (
+			<section class="section" aria-labelledby="events-heading">
+				<div class="section-head">
+					<h2 id="events-heading">Match events</h2>
+				</div>
+				<ol class="timeline">
+					{f.events.map((e) => (
+						<li>
+							<span class="meta">{e.minute !== null ? `${e.minute}′` : ""}</span>
+							<span class:list={{ away: e.team === "away" }}>
+								<strong>{eventLabel(e.type)}</strong>, {e.team === "home" ? home : away}
+								{e.playerName && ` (${e.playerName})`}
+							</span>
+						</li>
+					))}
+				</ol>
+			</section>
+		)
+	}
+
+	{
+		report && (
+			<section class="section prose" aria-labelledby="report-heading">
+				<h2 id="report-heading">Match report</h2>
+				<PortableText value={report as never} />
+			</section>
+		)
+	}
+
+	<p><a href={f.status === "ft" ? "/results" : "/fixtures"}>Back to {f.status === "ft" ? "results" : "fixtures"}</a></p>
+</Base>

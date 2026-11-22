@@ -1,0 +1,36 @@
+---
+import JsonLd from "../components/JsonLd.astro";
+import MatchList from "../components/MatchList.astro";
+import Base from "../layouts/Base.astro";
+import { involvesClub, isUpcoming, loadFixtures } from "../lib/content";
+import { sportName, sportsEvent } from "../lib/jsonld";
+import { competitionName, competitionSport, loadSiteContext } from "../lib/site";
+
+export const prerender = false;
+
+const ctx = await loadSiteContext();
+const showAll = Astro.url.searchParams.get("all") === "1";
+const homeSlug = ctx.home?.slug ?? null;
+const fixtures = (await loadFixtures()).filter((f) => isUpcoming(f) && (showAll || involvesClub(f, homeSlug)));
+const events = fixtures
+	.slice(0, 20)
+	.map((f) =>
+		sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(ctx, f.competition)), competitionName(ctx, f.competition)),
+	);
+---
+
+<Base title="Fixtures" description={`Upcoming matches for ${ctx.title}.`}>
+	{events.length > 0 && <JsonLd slot="head" data={events} />}
+	<div class="page-head">
+		<h1>Fixtures</h1>
+		<p class="lede">
+			{showAll ? "Every upcoming match in our competitions." : `Upcoming matches for ${ctx.home?.name ?? ctx.title}.`}
+			{" "}
+			{showAll ? <a href="/fixtures">Show only our matches</a> : <a href="/fixtures?all=1">Show every club's matches</a>}
+		</p>
+		<div class="actions">
+			<a class="button secondary" href="/calendar">Subscribe to the calendar</a>
+		</div>
+	</div>
+	<MatchList fixtures={fixtures} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} groupByMonth empty="No fixtures scheduled." />
+</Base>

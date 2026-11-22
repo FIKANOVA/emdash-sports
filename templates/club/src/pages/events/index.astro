@@ -1,0 +1,42 @@
+---
+import Base from "../../layouts/Base.astro";
+import { COLLECTIONS, listAll, slugOf, text } from "../../lib/content";
+import { formatLongDate, formatTime } from "../../lib/format";
+import { loadSiteContext } from "../../lib/site";
+
+export const prerender = false;
+
+const ctx = await loadSiteContext();
+const now = Date.now();
+const events = (await listAll(COLLECTIONS.events, { event_date: "asc" }))
+	.map((e) => ({ entry: e, start: text(e.data.event_date) ? new Date(text(e.data.event_date) as string) : null }))
+	.filter((e) => !e.start || e.start.getTime() >= now - 86400000);
+---
+
+<Base title="Events" description={`Club events at ${ctx.title}.`}>
+	<div class="page-head">
+		<h1>Events</h1>
+		<p class="lede">Socials, open days and meetings. Matches are on the <a href="/fixtures">fixtures</a> page.</p>
+	</div>
+	{events.length === 0 && <p class="empty">No upcoming events.</p>}
+	<ul class="card-list">
+		{
+			events.map(({ entry, start }) => (
+				<li>
+					<h2>
+						<a href={`/events/${slugOf(entry)}`}>{text(entry.data.title)}</a>
+					</h2>
+					<p class="meta">
+						{start && (
+							<time datetime={start.toISOString()}>
+								{formatLongDate(start, ctx.timeZone)}, {formatTime(start, ctx.timeZone)}
+							</time>
+						)}
+						{text(entry.data.venue) && ` · ${text(entry.data.venue)}`}
+					</p>
+					{text(entry.data.summary) && <p>{text(entry.data.summary)}</p>}
+				</li>
+			))
+		}
+	</ul>
+</Base>

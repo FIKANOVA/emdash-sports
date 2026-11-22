@@ -1,0 +1,49 @@
+---
+import JsonLd from "../../components/JsonLd.astro";
+import MatchList from "../../components/MatchList.astro";
+import Base from "../../layouts/Base.astro";
+import { COLLECTIONS, dbId, getEntry, loadFixtures, text, toClub } from "../../lib/content";
+import { plainText } from "../../lib/format";
+import { loadSiteContext } from "../../lib/site";
+import { PortableText } from "emdash/ui";
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+const entry = await getEntry(COLLECTIONS.clubs, slug);
+if (!entry) return Astro.rewrite("/404");
+const club = toClub(entry);
+const ctx = await loadSiteContext();
+const homeSlug = ctx.home?.slug ?? null;
+// Our matches against this club, or every match for our own club.
+const matches = (await loadFixtures()).filter((f) =>
+	club.slug === homeSlug ? f.home === slug || f.away === slug : (f.home === slug && f.away === homeSlug) || (f.away === slug && f.home === homeSlug),
+);
+const description = plainText(entry.data.about) || `${club.name}${club.ground ? `, ${club.ground}` : ""}.`;
+const jsonld = {
+	"@context": "https://schema.org",
+	"@type": "SportsOrganization",
+	name: club.name,
+	url: new URL(`/clubs/${slug}`, Astro.url).href,
+	foundingDate: text(entry.data.founded) ?? undefined,
+	location: club.ground ? { "@type": "Place", name: club.ground } : undefined,
+};
+---
+
+<Base title={club.name} description={description} content={{ collection: COLLECTIONS.clubs, id: dbId(entry), slug }}>
+	<JsonLd slot="head" data={jsonld} />
+	<div class="page-head">
+		<h1>{club.name}</h1>
+		<p class="lede">
+			{club.ground && `Home ground: ${club.ground}.`}
+			{text(entry.data.colours) && ` Colours: ${text(entry.data.colours)}.`}
+		</p>
+	</div>
+	{Array.isArray(entry.data.about) && <div class="prose"><PortableText value={entry.data.about as never} /></div>}
+	<section class="section">
+		<div class="section-head">
+			<h2>{club.slug === homeSlug ? "Matches" : `Matches against ${ctx.home?.shortName ?? "us"}`}</h2>
+		</div>
+		<MatchList fixtures={matches} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} empty="No matches." headingLevel="h3" />
+	</section>
+</Base>

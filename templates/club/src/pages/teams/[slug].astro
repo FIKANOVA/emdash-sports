@@ -1,0 +1,129 @@
+---
+import JsonLd from "../../components/JsonLd.astro";
+import MatchList from "../../components/MatchList.astro";
+import Base from "../../layouts/Base.astro";
+import { COLLECTIONS, dbId, getEntry, isResult, isUpcoming, listAll, loadFixtures, num, slugOf, text } from "../../lib/content";
+import { plainText } from "../../lib/format";
+import { sportName, sportsTeam } from "../../lib/jsonld";
+import { competitionName, competitionSport, loadSiteContext } from "../../lib/site";
+import { PortableText } from "emdash/ui";
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+const team = await getEntry(COLLECTIONS.teams, slug);
+if (!team) return Astro.rewrite("/404");
+
+const ctx = await loadSiteContext();
+const [players, fixtures] = await Promise.all([listAll(COLLECTIONS.players), loadFixtures()]);
+const name = text(team.data.name) ?? slug;
+const squad = players
+	.filter((p) => text(p.data.team) === slug)
+	.sort((a, b) => (num(a.data.squad_number) ?? 999) - (num(b.data.squad_number) ?? 999));
+const teamFixtures = fixtures.filter((f) => f.team === slug);
+const upcoming = teamFixtures.filter((f) => isUpcoming(f)).slice(0, 5);
+const results = teamFixtures.filter(isResult).reverse().slice(0, 5);
+const competitionSlug = text(team.data.competition);
+const league = competitionName(ctx, competitionSlug);
+const clubSlug = text(team.data.club);
+const club = clubSlug ? (ctx.clubs.get(clubSlug) ?? null) : ctx.home;
+const description = text(team.data.summary) ?? (plainText(team.data.about) || `${name}: squad, fixtures and results.`);
+const jsonld = sportsTeam({
+	name: club ? `${club.name} ${name}` : name,
+	url: new URL(`/teams/${slug}`, Astro.url),
+	sport: sportName(competitionSport(ctx, competitionSlug)),
+	club,
+	origin: Astro.url,
+	coach: text(team.data.coach),
+	league,
+	athletes: squad.map((p) => ({ name: text(p.data.name) ?? slugOf(p), position: text(p.data.position) })),
+});
+---
+
+<Base title={name} description={description} content={{ collection: COLLECTIONS.teams, id: dbId(team), slug }}>
+	<JsonLd slot="head" data={jsonld} />
+	<div class="page-head">
+		<h1>{name}</h1>
+		{text(team.data.summary) && <p class="lede">{text(team.data.summary)}</p>}
+	</div>
+
+	<div class="grid two">
+		<div>
+			<section class="section" aria-labelledby="team-fixtures">
+				<div class="section-head">
+					<h2 id="team-fixtures">Next matches</h2>
+					<a href="/fixtures">All fixtures</a>
+				</div>
+				<MatchList fixtures={upcoming} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No fixtures scheduled." headingLevel="h3" />
+			</section>
+			<section class="section" aria-labelledby="team-results">
+				<div class="section-head">
+					<h2 id="team-results">Recent results</h2>
+					<a href="/results">All results</a>
+				</div>
+				<MatchList fixtures={results} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No results yet." headingLevel="h3" />
+			</section>
+			<section class="section" aria-labelledby="team-squad">
+				<div class="section-head">
+					<h2 id="team-squad">Squad</h2>
+				</div>
+				{squad.length === 0 && <p class="empty">No players listed yet.</p>}
+				<ul class="squad">
+					{
+						squad.map((p) => (
+							<li>
+								<span class="number">{num(p.data.squad_number) ?? ""}</span>
+								<span>
+									<a href={`/players/${slugOf(p)}`}>{text(p.data.name)}</a>
+									{text(p.data.position) && <span class="meta"> · {text(p.data.position)}</span>}
+								</span>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+		</div>
+		<aside>
+			<div class="panel">
+				<h2>Team details</h2>
+				<dl>
+					{
+						league && (
+							<>
+								<dt>Competition</dt>
+								<dd>
+									<a href={`/competitions/${competitionSlug}`}>{league}</a>
+								</dd>
+							</>
+						)
+					}
+					{
+						text(team.data.coach) && (
+							<>
+								<dt>Head coach</dt>
+								<dd>{text(team.data.coach)}</dd>
+							</>
+						)
+					}
+					{
+						text(team.data.captain) && (
+							<>
+								<dt>Captain</dt>
+								<dd>{text(team.data.captain)}</dd>
+							</>
+						)
+					}
+					{
+						text(team.data.training) && (
+							<>
+								<dt>Training</dt>
+								<dd>{text(team.data.training)}</dd>
+							</>
+						)
+					}
+				</dl>
+				{Array.isArray(team.data.about) && <PortableText value={team.data.about as never} />}
+			</div>
+		</aside>
+	</div>
+</Base>

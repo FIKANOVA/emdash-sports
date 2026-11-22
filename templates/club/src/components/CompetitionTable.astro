@@ -1,0 +1,33 @@
+---
+// Full table page body for one competition, shared by /table and
+// /competitions/[slug].
+import StandingsTable from "./StandingsTable.astro";
+import { slugOf, text, type Entry } from "../lib/content";
+import { loadStandings } from "../lib/standings";
+
+interface Props {
+	competition: Entry;
+	homeClub: string | null;
+}
+
+const { competition, homeClub } = Astro.props;
+const slug = slugOf(competition);
+const season = text(competition.data.season);
+const result = await loadStandings(Astro.locals, Astro.url, { competition: slug, season });
+---
+
+<StandingsTable result={result} homeClub={homeClub} caption={text(competition.data.name) ?? slug} />
+{
+	result.ok && (
+		<p class="meta">
+			{result.table.rows.some((r) => r.isOverride) && "Rows marked by the club were corrected by hand. "}
+			Updated {new Date(result.table.computedAt).toUTCString()}.
+		</p>
+	)
+}
+<dl class="meta">
+	<dt>Key</dt>
+	<dd>
+		P played, W won, D drawn, L lost, PF and PA points for and against, PD points difference, B bonus points, Pts table points.
+	</dd>
+</dl>

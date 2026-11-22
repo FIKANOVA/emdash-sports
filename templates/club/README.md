@@ -1,0 +1,197 @@
+# MatchSheet club starter
+
+An EmDash 1.5 and Astro 7 website for a sports club, on Cloudflare Workers
+with D1, R2 and the Worker Loader plugin sandbox. It comes with the three
+MatchSheet plugins (Sports, Matchday, Roles) registered as sandboxed
+plugins, collections for everything a club publishes, and sample content for
+one fictional rugby union club in a fictional six-club league.
+
+Everything in the sample content is invented. Replace it with your own club.
+
+## What you get
+
+| Page | Address | Notes |
+|---|---|---|
+| Home | `/` | Next matches, latest results, a compact table, news |
+| Fixtures | `/fixtures` | Our upcoming matches by month; `?all=1` shows every club's |
+| Results | `/results` | Newest first, with won/lost/drawn for our club |
+| Table | `/table` | From MatchSheet Sports' `standings` route, for our main team's competition |
+| Competition | `/competitions/<slug>` | The table for any competition |
+| Team | `/teams/<slug>` | Squad, next matches, recent results |
+| Match | `/matches/<slug>` | Score, match events, report, "Add to calendar" |
+| News | `/news`, `/news/<slug>` | Paged list and stories |
+| Events | `/events`, `/events/<slug>` | Socials, open days, meetings |
+| Calendar feeds | `/calendar` | `webcal://` subscriptions from MatchSheet Sports |
+| Clubs, players | `/clubs/<slug>`, `/players/<slug>` | |
+| Pages | `/<slug>` | About, Join us, anything in the Pages collection |
+
+EmDash adds `/sitemap.xml`, `/robots.txt` and the admin at `/_emdash/admin`.
+
+All pages are rendered on the server with no client JavaScript. They are
+built for a 360px phone first, use the system font, and include meta, Open
+Graph and JSON-LD (`SportsOrganization` on the home page, `SportsTeam` on team
+pages, `SportsEvent` on fixtures, results and match pages).
+
+## Collections
+
+The collection names are the MatchSheet plugins' settings defaults, so a new
+site needs no plugin settings.
+
+| Collection | Used by | Holds |
+|---|---|---|
+| `clubs` | Sports and Matchday (`teamsCollection`) | Your club (tick "This is our club") and every opponent |
+| `teams` | Site pages | Your club's own sides: senior, women, academy |
+| `competitions` | Sports (`competitionsCollection`) | Leagues and cups |
+| `fixtures_results` | Sports and Matchday (`fixturesCollection`) | One entry per match |
+| `players` | Site pages | Squad members |
+| `news` | Matchday (`newsCollection`) | News stories |
+| `events` | Matchday (`eventsCollection`) | Non-match events |
+| `pages` | Site pages | Standing pages |
+
+Fixtures name clubs and the competition by **slug** in plain text fields
+(`home_team: "millhaven"`), which the plugins look up by id, slug or name.
+
+### Entering a result
+
+Open the match in **Fixtures & results** and either:
+
+- type the final score in **Home score** and **Away score**, or
+- add **Match events** as JSON, one object per event:
+  `{ "type": "try", "team": "home", "minute": 12, "playerName": "A. Player" }`.
+  Event types come from the sport pack (`try`, `conversion`, `penalty`,
+  `drop_goal`, `penalty_try` for rugby union; see the MatchSheet docs for
+  football and sevens).
+
+Set **Status** to `ft` (full time). The table updates on the next page view.
+When you enter both, the score is used as typed and the events give bonus
+points (tries). The sample results have both.
+
+### Choosing the sport
+
+MatchSheet Sports uses rugby union (15s) unless told otherwise. For another
+sport, open **Plugins, MatchSheet Sports, Settings** and set **Default sport**,
+or add a line per competition to **Sport per competition**, for example
+`five-a-side-cup = football`. The competition's own **Sport** field is for
+display only.
+
+## Run it locally
+
+You need Node.js 22 or later and pnpm.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+That is all. On the first start against an empty local database, the dev
+server applies `seed/seed.json` (collections and the sample club) by itself:
+the log shows `matchsheet:dev-seed … Seed applied`. Open
+http://localhost:4321/ for the site. To sign in to the admin as the local
+admin `dev@emdash.local`, open
+`http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/_emdash/admin`.
+
+How it works: `scripts/dev-seed.mjs` is a small Astro integration that runs
+only under `astro dev`. Once the server listens, it asks EmDash's
+`/_emdash/api/setup/status` route whether setup is needed and, only if so,
+calls EmDash's own dev setup route, which applies the seed with
+`onConflict: "skip"`, creates the local admin and marks setup complete. On
+later starts it does nothing, so content you delete locally stays deleted.
+Checked from a deleted `.wrangler` state on 22 November 2026: the home,
+fixtures, results, table and news pages all showed the sample club on the
+first start.
+
+To try EmDash's setup wizard yourself instead, start with
+`MATCHSHEET_DEV_SEED=0 pnpm dev` and open `/_emdash/admin`. To start again
+from nothing, stop the server and delete `.wrangler/state`.
+
+Astro 7 runs the dev server in the background: `pnpm astro dev logs` shows
+its log and `pnpm astro dev stop` stops it.
+
+The three plugins load as sandboxed plugins in local development too; the
+log shows `Loaded sandboxed plugin sports:… matchday:… roles:…`.
+
+## Using the template outside this repository
+
+Inside the MatchSheet monorepo the plugins are `workspace:*` dependencies,
+so this directory installs only as part of the workspace. To make a
+standalone copy:
+
+```sh
+node scripts/export-template.mjs ../my-club-site
+cd ../my-club-site && pnpm install && pnpm build
+```
+
+The export copies the starter without build output, local state or
+`node_modules`, and replaces each `workspace:*` range with `^<version>` of
+the plugin. **It installs only once `@matchsheet/sports`, `@matchsheet/matchday`,
+`@matchsheet/roles` (and their dependency `@matchsheet/core`) are published
+to npm at those versions.** Until then, a copy outside the repository, and
+EmDash's "create from template" flow, fail at install. Release checklist:
+
+1. Publish the four packages to npm.
+2. Run the export into an empty directory, then `pnpm install`, `pnpm build`
+   and a smoke request (`pnpm dev`, then `curl -sf http://localhost:4321/fixtures`).
+   This belongs in CI as a release job; `pnpm test` here already checks that
+   the export leaves no `workspace:` range and no path back into the
+   monorepo.
+3. Point EmDash's template flow at the exported copy (or a repository made
+   from it), not at `templates/club` in the monorepo.
+
+## Deploy to Cloudflare
+
+You need the Workers Paid plan for the Worker Loader binding that runs the
+sandboxed plugins.
+
+1. In `wrangler.jsonc`, rename the Worker (`name`), the D1 database and the
+   R2 bucket for your club. The `database_id` is a placeholder: create the
+   database with `pnpm wrangler d1 create <name>` and paste the id, or delete
+   the line and let `wrangler deploy` create it.
+2. Set the site address before the first visit, so passkeys are created for
+   it: `pnpm wrangler secret put EMDASH_SITE_URL` (or a `vars` entry).
+3. Set `EMDASH_ENCRYPTION_KEY` with `pnpm wrangler secret put` before saving
+   any plugin secret (Matchday's cron secret is one).
+4. `pnpm build && pnpm wrangler deploy`, then open `/_emdash/admin` and finish
+   the setup wizard straight away (the first person to finish it becomes the
+   admin).
+
+The Cron Trigger (`* * * * *`) runs scheduled publishing and plugin tasks.
+For email (Matchday reminders, magic links) add an email provider; see
+EmDash's email guide.
+
+## Change the look
+
+Colours, spacing and fonts are CSS variables at the top of
+`src/styles/global.css`. Change `--club` to your club colour, keeping at least
+4.5:1 contrast against `--paper`. There are no gradients, shadows or web
+fonts, to keep pages light on mobile data.
+
+## Change the sample content
+
+The seed is generated, so collections are defined once for this template and
+the demo:
+
+- `scripts/seed-model.mjs`: collections and the fictional league.
+- `scripts/template-seed.mjs`: this starter's settings, news, events, pages.
+- `pnpm seed:write` regenerates `seed/seed.json`; `pnpm test` fails when the
+  two differ.
+
+## Checks
+
+```sh
+pnpm test        # seed validity, plugin collection defaults, fictional data,
+                 # first-start seeding and the standalone export
+pnpm typecheck   # wrangler types, then astro check
+pnpm build
+```
+
+## Known stopgap
+
+`@astrojs/react`, `react` and `react-dom` (needed by the EmDash admin) are
+peer dependencies of `emdash` but are not yet listed in `package.json`.
+`club-config.mjs` loads the copies emdash resolves and adds a small Vite
+resolver for them. Once the three packages are added to `package.json`,
+replace that block with `import react from "@astrojs/react"`.
+
+## Licence
+
+MIT

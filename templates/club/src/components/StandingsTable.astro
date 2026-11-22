@@ -1,0 +1,70 @@
+---
+// A league table from the MatchSheet Sports plugin's standings route.
+import { cell, type StandingsResult } from "../lib/standings";
+
+interface Props {
+	result: StandingsResult;
+	homeClub?: string | null;
+	caption?: string;
+	compact?: boolean;
+}
+
+const { result, homeClub = null, caption, compact = false } = Astro.props;
+// A compact table keeps P, PD and Pts so it fits a phone without scrolling.
+const KEEP_COMPACT = new Set(["played", "pointsDiff", "points"]);
+const columns = result.ok
+	? result.table.columns.filter((c) => !compact || (c.field !== undefined && KEEP_COMPACT.has(c.field)))
+	: [];
+// Columns that phones may hide (see .col-optional in global.css).
+const OPTIONAL = new Set(["pointsFor", "pointsAgainst"]);
+const colClass = (c: { field?: string; eventCount?: string }) =>
+	c.field && OPTIONAL.has(c.field) ? "col-optional" : c.eventCount ? "col-optional" : undefined;
+const isOurs = (slug: string | null, id: string) => homeClub !== null && (slug === homeClub || id === homeClub);
+---
+
+{
+	result.ok ? (
+		result.table.rows.length === 0 ? (
+			<p class="empty">No results yet, so there is no table.</p>
+		) : (
+			<div class="table-scroll" role="region" aria-label={caption ?? result.table.competitionName} tabindex="0">
+				<table>
+					<caption>
+						{caption ?? result.table.competitionName}
+						{result.table.season && ` ${result.table.season}`}
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">
+								<abbr title="Position">#</abbr>
+							</th>
+							<th scope="col" class="team">
+								Team
+							</th>
+							{columns.map((c) => (
+								<th scope="col" class={colClass(c)}>
+									<abbr title={c.label}>{c.abbr}</abbr>
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{result.table.rows.map((row, i) => (
+							<tr class:list={{ ours: isOurs(row.team.slug, row.team.id) }}>
+								<td class="pos">{i + 1}</td>
+								<th scope="row" class="team">
+									{row.team.name}
+								</th>
+								{columns.map((c) => (
+									<td class:list={[colClass(c), { pts: c.field === "points" }]}>{cell(row, c)}</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		)
+	) : (
+		<p class="empty">{result.message}</p>
+	)
+}

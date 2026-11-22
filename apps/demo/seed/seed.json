@@ -1,0 +1,3490 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"defaultLocale": "en",
+	"meta": {
+		"name": "MatchSheet demo",
+		"description": "The MatchSheet club starter with demo settings. Fictional data, reset nightly from this seed.",
+		"author": "MatchSheet"
+	},
+	"settings": {
+		"title": "Kestrelmoor RFC",
+		"tagline": "A fictional club running on MatchSheet",
+		"timezone": "Africa/Nairobi",
+		"dateFormat": "d MMMM yyyy",
+		"postsPerPage": 10
+	},
+	"collections": [
+		{
+			"slug": "clubs",
+			"label": "Clubs",
+			"labelSingular": "Club",
+			"description": "Your club and every club you play against. Fixtures name clubs by their slug.",
+			"icon": "shield",
+			"sortOrder": 10,
+			"group": "Club",
+			"supports": [
+				"revisions",
+				"search"
+			],
+			"urlPattern": "/clubs/{slug}",
+			"titleField": "name",
+			"admin": {
+				"listColumns": [
+					"short_name",
+					"home_ground"
+				]
+			},
+			"fields": [
+				{
+					"slug": "name",
+					"label": "Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "short_name",
+					"label": "Short name",
+					"type": "string"
+				},
+				{
+					"slug": "is_home_club",
+					"label": "This is our club",
+					"type": "boolean",
+					"defaultValue": false
+				},
+				{
+					"slug": "crest",
+					"label": "Crest",
+					"type": "image"
+				},
+				{
+					"slug": "home_ground",
+					"label": "Home ground",
+					"type": "string"
+				},
+				{
+					"slug": "founded",
+					"label": "Founded (year)",
+					"type": "integer"
+				},
+				{
+					"slug": "colours",
+					"label": "Colours",
+					"type": "string"
+				},
+				{
+					"slug": "website",
+					"label": "Website",
+					"type": "url"
+				},
+				{
+					"slug": "about",
+					"label": "About",
+					"type": "portableText"
+				}
+			]
+		},
+		{
+			"slug": "teams",
+			"label": "Teams",
+			"labelSingular": "Team",
+			"description": "Your club's own sides: senior, women's, academy and so on.",
+			"icon": "users-three",
+			"sortOrder": 11,
+			"group": "Club",
+			"supports": [
+				"drafts",
+				"revisions",
+				"search",
+				"seo"
+			],
+			"urlPattern": "/teams/{slug}",
+			"titleField": "name",
+			"admin": {
+				"listColumns": [
+					"level",
+					"competition"
+				]
+			},
+			"fields": [
+				{
+					"slug": "name",
+					"label": "Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "level",
+					"label": "Level",
+					"type": "select",
+					"validation": {
+						"options": [
+							"senior",
+							"women",
+							"reserves",
+							"veterans",
+							"academy",
+							"sevens"
+						]
+					}
+				},
+				{
+					"slug": "club",
+					"label": "Club (slug)",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "competition",
+					"label": "Main competition (slug)",
+					"type": "string"
+				},
+				{
+					"slug": "coach",
+					"label": "Head coach",
+					"type": "string"
+				},
+				{
+					"slug": "captain",
+					"label": "Captain",
+					"type": "string"
+				},
+				{
+					"slug": "training",
+					"label": "Training times",
+					"type": "string"
+				},
+				{
+					"slug": "summary",
+					"label": "Summary",
+					"type": "text"
+				},
+				{
+					"slug": "about",
+					"label": "About",
+					"type": "portableText"
+				}
+			]
+		},
+		{
+			"slug": "competitions",
+			"label": "Competitions",
+			"labelSingular": "Competition",
+			"description": "Leagues and cups. The sport for each competition is set in MatchSheet Sports settings; the field here is for display.",
+			"icon": "trophy",
+			"sortOrder": 12,
+			"group": "Club",
+			"supports": [
+				"revisions",
+				"search"
+			],
+			"urlPattern": "/competitions/{slug}",
+			"titleField": "name",
+			"admin": {
+				"listColumns": [
+					"season",
+					"sport"
+				]
+			},
+			"fields": [
+				{
+					"slug": "name",
+					"label": "Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "season",
+					"label": "Current season",
+					"type": "string"
+				},
+				{
+					"slug": "sport",
+					"label": "Sport",
+					"type": "select",
+					"defaultValue": "rugby-union-15s",
+					"validation": {
+						"options": [
+							"rugby-union-15s",
+							"rugby-sevens",
+							"football"
+						]
+					}
+				},
+				{
+					"slug": "organiser",
+					"label": "Organiser",
+					"type": "string"
+				},
+				{
+					"slug": "about",
+					"label": "About",
+					"type": "portableText"
+				}
+			]
+		},
+		{
+			"slug": "fixtures_results",
+			"label": "Fixtures & results",
+			"labelSingular": "Match",
+			"description": "One entry per match. Enter the score, the match events, or both. Clubs and the competition are named by slug.",
+			"icon": "calendar-blank",
+			"sortOrder": 1,
+			"group": "Matches",
+			"supports": [
+				"drafts",
+				"revisions",
+				"search"
+			],
+			"urlPattern": "/matches/{slug}",
+			"titleField": "title",
+			"dateField": "date",
+			"admin": {
+				"listColumns": [
+					"date",
+					"competition",
+					"match_status"
+				]
+			},
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "date",
+					"label": "Kick-off",
+					"type": "datetime",
+					"required": true,
+					"indexed": true
+				},
+				{
+					"slug": "competition",
+					"label": "Competition (slug)",
+					"type": "string",
+					"required": true,
+					"indexed": true
+				},
+				{
+					"slug": "season",
+					"label": "Season",
+					"type": "string",
+					"indexed": true
+				},
+				{
+					"slug": "round",
+					"label": "Round",
+					"type": "string"
+				},
+				{
+					"slug": "team",
+					"label": "Our team (slug)",
+					"type": "string",
+					"indexed": true
+				},
+				{
+					"slug": "home_team",
+					"label": "Home club (slug)",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "away_team",
+					"label": "Away club (slug)",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "venue",
+					"label": "Venue",
+					"type": "string"
+				},
+				{
+					"slug": "match_status",
+					"label": "Status",
+					"type": "select",
+					"defaultValue": "upcoming",
+					"indexed": true,
+					"validation": {
+						"options": [
+							"upcoming",
+							"live",
+							"ft",
+							"postponed",
+							"cancelled",
+							"abandoned"
+						]
+					}
+				},
+				{
+					"slug": "home_score",
+					"label": "Home score",
+					"type": "integer"
+				},
+				{
+					"slug": "away_score",
+					"label": "Away score",
+					"type": "integer"
+				},
+				{
+					"slug": "home_tries",
+					"label": "Home tries (when no events)",
+					"type": "integer"
+				},
+				{
+					"slug": "away_tries",
+					"label": "Away tries (when no events)",
+					"type": "integer"
+				},
+				{
+					"slug": "events",
+					"label": "Match events",
+					"type": "json"
+				},
+				{
+					"slug": "report",
+					"label": "Match report",
+					"type": "portableText"
+				}
+			]
+		},
+		{
+			"slug": "players",
+			"label": "Players",
+			"labelSingular": "Player",
+			"description": "Squad members. Only publish details a player has agreed to share.",
+			"icon": "user",
+			"sortOrder": 13,
+			"group": "Club",
+			"supports": [
+				"drafts",
+				"revisions",
+				"search"
+			],
+			"urlPattern": "/players/{slug}",
+			"titleField": "name",
+			"admin": {
+				"listColumns": [
+					"team",
+					"position",
+					"squad_number"
+				]
+			},
+			"fields": [
+				{
+					"slug": "name",
+					"label": "Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "team",
+					"label": "Team (slug)",
+					"type": "string",
+					"indexed": true
+				},
+				{
+					"slug": "position",
+					"label": "Position",
+					"type": "string"
+				},
+				{
+					"slug": "squad_number",
+					"label": "Squad number",
+					"type": "integer"
+				},
+				{
+					"slug": "photo",
+					"label": "Photo",
+					"type": "image"
+				},
+				{
+					"slug": "bio",
+					"label": "Biography",
+					"type": "portableText"
+				}
+			]
+		},
+		{
+			"slug": "news",
+			"label": "News",
+			"labelSingular": "News story",
+			"description": "Club news. Publishing a story can email subscribed fans through MatchSheet Matchday.",
+			"icon": "newspaper",
+			"sortOrder": 2,
+			"group": "Content",
+			"supports": [
+				"drafts",
+				"revisions",
+				"search",
+				"seo",
+				"preview"
+			],
+			"urlPattern": "/news/{slug}",
+			"titleField": "title",
+			"dateField": "publishedAt",
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "Excerpt",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "featured_image",
+					"label": "Featured image",
+					"type": "image"
+				},
+				{
+					"slug": "body",
+					"label": "Body",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "events",
+			"label": "Events",
+			"labelSingular": "Event",
+			"description": "Club events that are not matches: socials, open days, annual meetings.",
+			"icon": "calendar-star",
+			"sortOrder": 3,
+			"group": "Content",
+			"supports": [
+				"drafts",
+				"revisions",
+				"search",
+				"seo"
+			],
+			"urlPattern": "/events/{slug}",
+			"titleField": "title",
+			"dateField": "event_date",
+			"admin": {
+				"listColumns": [
+					"event_date",
+					"venue"
+				]
+			},
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "event_date",
+					"label": "Starts",
+					"type": "datetime",
+					"required": true,
+					"indexed": true
+				},
+				{
+					"slug": "venue",
+					"label": "Venue",
+					"type": "string"
+				},
+				{
+					"slug": "summary",
+					"label": "Summary",
+					"type": "text"
+				},
+				{
+					"slug": "ticket_url",
+					"label": "Tickets link",
+					"type": "url"
+				},
+				{
+					"slug": "description",
+					"label": "Description",
+					"type": "portableText"
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "Pages",
+			"labelSingular": "Page",
+			"description": "Standing pages such as About, Join us and Contact.",
+			"icon": "file-text",
+			"sortOrder": 4,
+			"group": "Content",
+			"supports": [
+				"drafts",
+				"revisions",
+				"search",
+				"seo",
+				"preview"
+			],
+			"urlPattern": "/{slug}",
+			"titleField": "title",
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "summary",
+					"label": "Summary",
+					"type": "text"
+				},
+				{
+					"slug": "body",
+					"label": "Body",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		}
+	],
+	"content": {
+		"clubs": [
+			{
+				"id": "club-kestrelmoor",
+				"slug": "kestrelmoor",
+				"status": "published",
+				"data": {
+					"name": "Kestrelmoor RFC",
+					"short_name": "Kestrelmoor",
+					"is_home_club": true,
+					"home_ground": "Heathside Park",
+					"founded": 1921,
+					"colours": "Green and white hoops",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k0001",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0002",
+									"text": "Kestrelmoor RFC is a fictional club in the Westmere Premiership, a sample league that ships with MatchSheet.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "club-millhaven",
+				"slug": "millhaven",
+				"status": "published",
+				"data": {
+					"name": "Millhaven RFC",
+					"short_name": "Millhaven",
+					"is_home_club": false,
+					"home_ground": "The Weir Ground",
+					"founded": 1934,
+					"colours": "Navy and gold",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k0003",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0004",
+									"text": "Millhaven RFC is a fictional club in the Westmere Premiership, a sample league that ships with MatchSheet.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "club-thornwick",
+				"slug": "thornwick",
+				"status": "published",
+				"data": {
+					"name": "Thornwick Rovers",
+					"short_name": "Thornwick",
+					"is_home_club": false,
+					"home_ground": "Quarry Lane",
+					"founded": 1908,
+					"colours": "Red and black",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k0005",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0006",
+									"text": "Thornwick Rovers is a fictional club in the Westmere Premiership, a sample league that ships with MatchSheet.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "club-larkspur-vale",
+				"slug": "larkspur-vale",
+				"status": "published",
+				"data": {
+					"name": "Larkspur Vale RFC",
+					"short_name": "Larkspur Vale",
+					"is_home_club": false,
+					"home_ground": "Vale Meadow",
+					"founded": 1952,
+					"colours": "Sky blue",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k0007",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0008",
+									"text": "Larkspur Vale RFC is a fictional club in the Westmere Premiership, a sample league that ships with MatchSheet.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "club-copperfold",
+				"slug": "copperfold",
+				"status": "published",
+				"data": {
+					"name": "Copperfold RFC",
+					"short_name": "Copperfold",
+					"is_home_club": false,
+					"home_ground": "Foundry Road",
+					"founded": 1947,
+					"colours": "Copper and charcoal",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k0009",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000a",
+									"text": "Copperfold RFC is a fictional club in the Westmere Premiership, a sample league that ships with MatchSheet.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "club-brackenridge",
+				"slug": "brackenridge",
+				"status": "published",
+				"data": {
+					"name": "Brackenridge RFC",
+					"short_name": "Brackenridge",
+					"is_home_club": false,
+					"home_ground": "Ridgeway Fields",
+					"founded": 1963,
+					"colours": "Maroon and white",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k000b",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000c",
+									"text": "Brackenridge RFC is a fictional club in the Westmere Premiership, a sample league that ships with MatchSheet.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"competitions": [
+			{
+				"id": "competition-westmere-premiership",
+				"slug": "westmere-premiership",
+				"status": "published",
+				"data": {
+					"name": "Westmere Premiership",
+					"season": "2026-27",
+					"sport": "rugby-union-15s",
+					"organiser": "Westmere Rugby Union (fictional)",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k000d",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000e",
+									"text": "The Westmere Premiership is a fictional six-club rugby union league. Each club plays the others home and away.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k000f",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000g",
+									"text": "Tables use four points for a win, two for a draw, a try bonus for four or more tries and a losing bonus for defeat by seven points or fewer.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"teams": [
+			{
+				"id": "team-kestrelmoor-senior",
+				"slug": "kestrelmoor-senior",
+				"status": "published",
+				"data": {
+					"name": "Kestrelmoor Senior XV",
+					"level": "senior",
+					"club": "kestrelmoor",
+					"competition": "westmere-premiership",
+					"coach": "Marta Ellison",
+					"captain": "Joel Ambrose",
+					"training": "Tuesdays and Thursdays, 7pm, Heathside Park",
+					"summary": "The first XV, playing in the Westmere Premiership.",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k000h",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000i",
+									"text": "The Senior XV plays in the Westmere Premiership. New players are welcome at any training session.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"fixtures_results": [
+			{
+				"id": "fixture-r1-kestrelmoor-brackenridge",
+				"slug": "2026-27-r1-kestrelmoor-v-brackenridge",
+				"status": "published",
+				"data": {
+					"title": "Kestrelmoor v Brackenridge",
+					"date": "2026-09-05T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 1",
+					"home_team": "kestrelmoor",
+					"away_team": "brackenridge",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"team": "kestrelmoor-senior",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 3,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 11,
+							"period": 1,
+							"playerName": "Joel Ambrose"
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 11,
+							"period": 1,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 28,
+							"period": 1,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 31,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 40,
+							"period": 1,
+							"playerName": "Joel Ambrose"
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 40,
+							"period": 1,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 50,
+							"period": 2,
+							"playerName": "Joel Ambrose"
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 51,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 51,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 52,
+							"period": 2,
+							"playerName": "Tobias Wren"
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 52,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 54,
+							"period": 2,
+							"playerName": "Ewan Castell"
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 54,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 54,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 63,
+							"period": 2
+						}
+					],
+					"home_score": 36,
+					"away_score": 21
+				}
+			},
+			{
+				"id": "fixture-r1-millhaven-copperfold",
+				"slug": "2026-27-r1-millhaven-v-copperfold",
+				"status": "published",
+				"data": {
+					"title": "Millhaven v Copperfold",
+					"date": "2026-09-05T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 1",
+					"home_team": "millhaven",
+					"away_team": "copperfold",
+					"venue": "The Weir Ground",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 11,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 11,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 15,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 23,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 34,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 42,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 42,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 52,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 52,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 79,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 79,
+							"period": 2
+						}
+					],
+					"home_score": 22,
+					"away_score": 17
+				}
+			},
+			{
+				"id": "fixture-r1-thornwick-larkspur-vale",
+				"slug": "2026-27-r1-thornwick-v-larkspur-vale",
+				"status": "published",
+				"data": {
+					"title": "Thornwick v Larkspur Vale",
+					"date": "2026-09-05T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 1",
+					"home_team": "thornwick",
+					"away_team": "larkspur-vale",
+					"venue": "Quarry Lane",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 19,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 26,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 31,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 31,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 41,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 71,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 71,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 79,
+							"period": 2
+						}
+					],
+					"home_score": 20,
+					"away_score": 12
+				}
+			},
+			{
+				"id": "fixture-r2-copperfold-kestrelmoor",
+				"slug": "2026-27-r2-copperfold-v-kestrelmoor",
+				"status": "published",
+				"data": {
+					"title": "Copperfold v Kestrelmoor",
+					"date": "2026-09-19T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 2",
+					"home_team": "copperfold",
+					"away_team": "kestrelmoor",
+					"venue": "Foundry Road",
+					"match_status": "ft",
+					"team": "kestrelmoor-senior",
+					"events": [
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 8,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 15,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 34,
+							"period": 1,
+							"playerName": "Lenny Ashdown"
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 34,
+							"period": 1,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 42,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 51,
+							"period": 2,
+							"playerName": "Mateo Quill"
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 51,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 59,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 59,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 64,
+							"period": 2,
+							"playerName": "Lenny Ashdown"
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 64,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 69,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 74,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 74,
+							"period": 2
+						},
+						{
+							"type": "drop_goal",
+							"team": "away",
+							"minute": 77,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						}
+					],
+					"home_score": 20,
+					"away_score": 30
+				}
+			},
+			{
+				"id": "fixture-r2-larkspur-vale-brackenridge",
+				"slug": "2026-27-r2-larkspur-vale-v-brackenridge",
+				"status": "published",
+				"data": {
+					"title": "Larkspur Vale v Brackenridge",
+					"date": "2026-09-19T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 2",
+					"home_team": "larkspur-vale",
+					"away_team": "brackenridge",
+					"venue": "Vale Meadow",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 1,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 2,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 20,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 20,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 25,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 34,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 44,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 44,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 54,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 61,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 61,
+							"period": 2
+						}
+					],
+					"home_score": 32,
+					"away_score": 8
+				}
+			},
+			{
+				"id": "fixture-r2-thornwick-millhaven",
+				"slug": "2026-27-r2-thornwick-v-millhaven",
+				"status": "published",
+				"data": {
+					"title": "Thornwick v Millhaven",
+					"date": "2026-09-19T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 2",
+					"home_team": "thornwick",
+					"away_team": "millhaven",
+					"venue": "Quarry Lane",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 1,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 21,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 22,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 22,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 34,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 48,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 48,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 59,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 59,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 68,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 68,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 68,
+							"period": 2
+						}
+					],
+					"home_score": 23,
+					"away_score": 31
+				}
+			},
+			{
+				"id": "fixture-r3-kestrelmoor-larkspur-vale",
+				"slug": "2026-27-r3-kestrelmoor-v-larkspur-vale",
+				"status": "published",
+				"data": {
+					"title": "Kestrelmoor v Larkspur Vale",
+					"date": "2026-10-03T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 3",
+					"home_team": "kestrelmoor",
+					"away_team": "larkspur-vale",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"team": "kestrelmoor-senior",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 20,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 34,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 34,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 37,
+							"period": 1,
+							"playerName": "Lenny Ashdown"
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 41,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 54,
+							"period": 2,
+							"playerName": "Callum Bryce"
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 54,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "drop_goal",
+							"team": "away",
+							"minute": 54,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 58,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 77,
+							"period": 2,
+							"playerName": "Ewan Castell"
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 78,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 78,
+							"period": 2
+						}
+					],
+					"home_score": 23,
+					"away_score": 27
+				}
+			},
+			{
+				"id": "fixture-r3-copperfold-thornwick",
+				"slug": "2026-27-r3-copperfold-v-thornwick",
+				"status": "published",
+				"data": {
+					"title": "Copperfold v Thornwick",
+					"date": "2026-10-03T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 3",
+					"home_team": "copperfold",
+					"away_team": "thornwick",
+					"venue": "Foundry Road",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 8,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 16,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 21,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 23,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 23,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 33,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 33,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 49,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 52,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 68,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 68,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 69,
+							"period": 2
+						}
+					],
+					"home_score": 18,
+					"away_score": 25
+				}
+			},
+			{
+				"id": "fixture-r3-brackenridge-millhaven",
+				"slug": "2026-27-r3-brackenridge-v-millhaven",
+				"status": "published",
+				"data": {
+					"title": "Brackenridge v Millhaven",
+					"date": "2026-10-03T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 3",
+					"home_team": "brackenridge",
+					"away_team": "millhaven",
+					"venue": "Ridgeway Fields",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 8,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 9,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 9,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 19,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 28,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 28,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 37,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 43,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 43,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 43,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 43,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 54,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 54,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 61,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 69,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 70,
+							"period": 2
+						}
+					],
+					"home_score": 22,
+					"away_score": 35
+				}
+			},
+			{
+				"id": "fixture-r4-thornwick-kestrelmoor",
+				"slug": "2026-27-r4-thornwick-v-kestrelmoor",
+				"status": "published",
+				"data": {
+					"title": "Thornwick v Kestrelmoor",
+					"date": "2026-10-17T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 4",
+					"home_team": "thornwick",
+					"away_team": "kestrelmoor",
+					"venue": "Quarry Lane",
+					"match_status": "ft",
+					"team": "kestrelmoor-senior",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 8,
+							"period": 1,
+							"playerName": "Mateo Quill"
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 9,
+							"period": 1,
+							"playerName": "Niko Pellar"
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 9,
+							"period": 1,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 14,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 27,
+							"period": 1,
+							"playerName": "Idris Hallam"
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 28,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 57,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 57,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 57,
+							"period": 2,
+							"playerName": "Idris Hallam"
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 57,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 72,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 74,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 75,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 75,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 75,
+							"period": 2
+						}
+					],
+					"home_score": 25,
+					"away_score": 30
+				}
+			},
+			{
+				"id": "fixture-r4-millhaven-larkspur-vale",
+				"slug": "2026-27-r4-millhaven-v-larkspur-vale",
+				"status": "published",
+				"data": {
+					"title": "Millhaven v Larkspur Vale",
+					"date": "2026-10-17T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 4",
+					"home_team": "millhaven",
+					"away_team": "larkspur-vale",
+					"venue": "The Weir Ground",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 17,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 17,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 19,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 39,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 55,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 55,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 55,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 55,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 63,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 63,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 65,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 65,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 78,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 78,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 79,
+							"period": 2
+						}
+					],
+					"home_score": 38,
+					"away_score": 29
+				}
+			},
+			{
+				"id": "fixture-r4-brackenridge-copperfold",
+				"slug": "2026-27-r4-brackenridge-v-copperfold",
+				"status": "published",
+				"data": {
+					"title": "Brackenridge v Copperfold",
+					"date": "2026-10-17T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 4",
+					"home_team": "brackenridge",
+					"away_team": "copperfold",
+					"venue": "Ridgeway Fields",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 12,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 12,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 12,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 60,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 63,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 63,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 74,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 74,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 75,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 75,
+							"period": 2
+						}
+					],
+					"home_score": 21,
+					"away_score": 13
+				}
+			},
+			{
+				"id": "fixture-r5-kestrelmoor-millhaven",
+				"slug": "2026-27-r5-kestrelmoor-v-millhaven",
+				"status": "published",
+				"data": {
+					"title": "Kestrelmoor v Millhaven",
+					"date": "2026-10-31T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 5",
+					"home_team": "kestrelmoor",
+					"away_team": "millhaven",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"team": "kestrelmoor-senior",
+					"events": [
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 1,
+							"period": 1,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 34,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 34,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 40,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 40,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 41,
+							"period": 2,
+							"playerName": "Lenny Ashdown"
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 41,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 53,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 55,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 68,
+							"period": 2,
+							"playerName": "Arlo Fenwick"
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 71,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 79,
+							"period": 2,
+							"playerName": "Joel Ambrose"
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 79,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						}
+					],
+					"home_score": 28,
+					"away_score": 24
+				}
+			},
+			{
+				"id": "fixture-r5-thornwick-brackenridge",
+				"slug": "2026-27-r5-thornwick-v-brackenridge",
+				"status": "published",
+				"data": {
+					"title": "Thornwick v Brackenridge",
+					"date": "2026-10-31T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 5",
+					"home_team": "thornwick",
+					"away_team": "brackenridge",
+					"venue": "Quarry Lane",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 17,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 27,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 28,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 32,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 62,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 62,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 64,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 64,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 75,
+							"period": 2
+						}
+					],
+					"home_score": 27,
+					"away_score": 16
+				}
+			},
+			{
+				"id": "fixture-r5-larkspur-vale-copperfold",
+				"slug": "2026-27-r5-larkspur-vale-v-copperfold",
+				"status": "published",
+				"data": {
+					"title": "Larkspur Vale v Copperfold",
+					"date": "2026-10-31T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 5",
+					"home_team": "larkspur-vale",
+					"away_team": "copperfold",
+					"venue": "Vale Meadow",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 7,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 45,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 48,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 48,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 55,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 66,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 79,
+							"period": 2
+						}
+					],
+					"home_score": 15,
+					"away_score": 15
+				}
+			},
+			{
+				"id": "fixture-r6-brackenridge-kestrelmoor",
+				"slug": "2026-27-r6-brackenridge-v-kestrelmoor",
+				"status": "published",
+				"data": {
+					"title": "Brackenridge v Kestrelmoor",
+					"date": "2026-11-14T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 6",
+					"home_team": "brackenridge",
+					"away_team": "kestrelmoor",
+					"venue": "Ridgeway Fields",
+					"match_status": "ft",
+					"team": "kestrelmoor-senior",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 9,
+							"period": 1,
+							"playerName": "Kofi Marlowe"
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 9,
+							"period": 1,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 14,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 14,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 20,
+							"period": 1,
+							"playerName": "Lenny Ashdown"
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 20,
+							"period": 1,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 26,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 26,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 30,
+							"period": 1,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 35,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 55,
+							"period": 2,
+							"playerName": "Tobias Wren"
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 55,
+							"period": 2,
+							"playerName": "Rafe Delacourt"
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 61,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 69,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 69,
+							"period": 2
+						}
+					],
+					"home_score": 29,
+					"away_score": 24
+				}
+			},
+			{
+				"id": "fixture-r6-copperfold-millhaven",
+				"slug": "2026-27-r6-copperfold-v-millhaven",
+				"status": "published",
+				"data": {
+					"title": "Copperfold v Millhaven",
+					"date": "2026-11-14T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 6",
+					"home_team": "copperfold",
+					"away_team": "millhaven",
+					"venue": "Foundry Road",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 10,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 12,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 15,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 17,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 24,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 26,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 70,
+							"period": 2
+						}
+					],
+					"home_score": 11,
+					"away_score": 20
+				}
+			},
+			{
+				"id": "fixture-r6-larkspur-vale-thornwick",
+				"slug": "2026-27-r6-larkspur-vale-v-thornwick",
+				"status": "published",
+				"data": {
+					"title": "Larkspur Vale v Thornwick",
+					"date": "2026-11-14T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 6",
+					"home_team": "larkspur-vale",
+					"away_team": "thornwick",
+					"venue": "Vale Meadow",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 17,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 26,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 26,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 28,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 31,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 31,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 38,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 38,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 39,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 39,
+							"period": 1
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 53,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "home",
+							"minute": 56,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 59,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 59,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 61,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 61,
+							"period": 2
+						},
+						{
+							"type": "penalty",
+							"team": "away",
+							"minute": 68,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 77,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 77,
+							"period": 2
+						}
+					],
+					"home_score": 34,
+					"away_score": 30
+				}
+			},
+			{
+				"id": "fixture-r7-kestrelmoor-copperfold",
+				"slug": "2026-27-r7-kestrelmoor-v-copperfold",
+				"status": "published",
+				"data": {
+					"title": "Kestrelmoor v Copperfold",
+					"date": "2026-11-28T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 7",
+					"home_team": "kestrelmoor",
+					"away_team": "copperfold",
+					"venue": "Heathside Park",
+					"match_status": "upcoming",
+					"team": "kestrelmoor-senior"
+				}
+			},
+			{
+				"id": "fixture-r7-brackenridge-larkspur-vale",
+				"slug": "2026-27-r7-brackenridge-v-larkspur-vale",
+				"status": "published",
+				"data": {
+					"title": "Brackenridge v Larkspur Vale",
+					"date": "2026-11-28T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 7",
+					"home_team": "brackenridge",
+					"away_team": "larkspur-vale",
+					"venue": "Ridgeway Fields",
+					"match_status": "upcoming"
+				}
+			},
+			{
+				"id": "fixture-r7-millhaven-thornwick",
+				"slug": "2026-27-r7-millhaven-v-thornwick",
+				"status": "published",
+				"data": {
+					"title": "Millhaven v Thornwick",
+					"date": "2026-11-28T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 7",
+					"home_team": "millhaven",
+					"away_team": "thornwick",
+					"venue": "The Weir Ground",
+					"match_status": "upcoming"
+				}
+			},
+			{
+				"id": "fixture-r8-larkspur-vale-kestrelmoor",
+				"slug": "2026-27-r8-larkspur-vale-v-kestrelmoor",
+				"status": "published",
+				"data": {
+					"title": "Larkspur Vale v Kestrelmoor",
+					"date": "2027-01-02T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 8",
+					"home_team": "larkspur-vale",
+					"away_team": "kestrelmoor",
+					"venue": "Vale Meadow",
+					"match_status": "upcoming",
+					"team": "kestrelmoor-senior"
+				}
+			},
+			{
+				"id": "fixture-r8-thornwick-copperfold",
+				"slug": "2026-27-r8-thornwick-v-copperfold",
+				"status": "published",
+				"data": {
+					"title": "Thornwick v Copperfold",
+					"date": "2027-01-02T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 8",
+					"home_team": "thornwick",
+					"away_team": "copperfold",
+					"venue": "Quarry Lane",
+					"match_status": "upcoming"
+				}
+			},
+			{
+				"id": "fixture-r8-millhaven-brackenridge",
+				"slug": "2026-27-r8-millhaven-v-brackenridge",
+				"status": "published",
+				"data": {
+					"title": "Millhaven v Brackenridge",
+					"date": "2027-01-02T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 8",
+					"home_team": "millhaven",
+					"away_team": "brackenridge",
+					"venue": "The Weir Ground",
+					"match_status": "upcoming"
+				}
+			},
+			{
+				"id": "fixture-r9-kestrelmoor-thornwick",
+				"slug": "2026-27-r9-kestrelmoor-v-thornwick",
+				"status": "published",
+				"data": {
+					"title": "Kestrelmoor v Thornwick",
+					"date": "2027-01-16T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 9",
+					"home_team": "kestrelmoor",
+					"away_team": "thornwick",
+					"venue": "Heathside Park",
+					"match_status": "upcoming",
+					"team": "kestrelmoor-senior"
+				}
+			},
+			{
+				"id": "fixture-r9-larkspur-vale-millhaven",
+				"slug": "2026-27-r9-larkspur-vale-v-millhaven",
+				"status": "published",
+				"data": {
+					"title": "Larkspur Vale v Millhaven",
+					"date": "2027-01-16T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 9",
+					"home_team": "larkspur-vale",
+					"away_team": "millhaven",
+					"venue": "Vale Meadow",
+					"match_status": "upcoming"
+				}
+			},
+			{
+				"id": "fixture-r9-copperfold-brackenridge",
+				"slug": "2026-27-r9-copperfold-v-brackenridge",
+				"status": "published",
+				"data": {
+					"title": "Copperfold v Brackenridge",
+					"date": "2027-01-16T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 9",
+					"home_team": "copperfold",
+					"away_team": "brackenridge",
+					"venue": "Foundry Road",
+					"match_status": "upcoming"
+				}
+			},
+			{
+				"id": "fixture-r10-millhaven-kestrelmoor",
+				"slug": "2026-27-r10-millhaven-v-kestrelmoor",
+				"status": "published",
+				"data": {
+					"title": "Millhaven v Kestrelmoor",
+					"date": "2027-01-30T13:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 10",
+					"home_team": "millhaven",
+					"away_team": "kestrelmoor",
+					"venue": "The Weir Ground",
+					"match_status": "upcoming",
+					"team": "kestrelmoor-senior"
+				}
+			},
+			{
+				"id": "fixture-r10-brackenridge-thornwick",
+				"slug": "2026-27-r10-brackenridge-v-thornwick",
+				"status": "published",
+				"data": {
+					"title": "Brackenridge v Thornwick",
+					"date": "2027-01-30T13:30:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 10",
+					"home_team": "brackenridge",
+					"away_team": "thornwick",
+					"venue": "Ridgeway Fields",
+					"match_status": "upcoming"
+				}
+			},
+			{
+				"id": "fixture-r10-copperfold-larkspur-vale",
+				"slug": "2026-27-r10-copperfold-v-larkspur-vale",
+				"status": "published",
+				"data": {
+					"title": "Copperfold v Larkspur Vale",
+					"date": "2027-01-30T14:00:00.000Z",
+					"competition": "westmere-premiership",
+					"season": "2026-27",
+					"round": "Round 10",
+					"home_team": "copperfold",
+					"away_team": "larkspur-vale",
+					"venue": "Foundry Road",
+					"match_status": "upcoming"
+				}
+			}
+		],
+		"players": [
+			{
+				"id": "player-arlo-fenwick",
+				"slug": "arlo-fenwick",
+				"status": "published",
+				"data": {
+					"name": "Arlo Fenwick",
+					"team": "kestrelmoor-senior",
+					"position": "Loosehead prop",
+					"squad_number": 1
+				}
+			},
+			{
+				"id": "player-dane-okoro",
+				"slug": "dane-okoro",
+				"status": "published",
+				"data": {
+					"name": "Dane Okoro",
+					"team": "kestrelmoor-senior",
+					"position": "Hooker",
+					"squad_number": 2
+				}
+			},
+			{
+				"id": "player-bram-vasquez",
+				"slug": "bram-vasquez",
+				"status": "published",
+				"data": {
+					"name": "Bram Vasquez",
+					"team": "kestrelmoor-senior",
+					"position": "Tighthead prop",
+					"squad_number": 3
+				}
+			},
+			{
+				"id": "player-idris-hallam",
+				"slug": "idris-hallam",
+				"status": "published",
+				"data": {
+					"name": "Idris Hallam",
+					"team": "kestrelmoor-senior",
+					"position": "Lock",
+					"squad_number": 4
+				}
+			},
+			{
+				"id": "player-tobias-wren",
+				"slug": "tobias-wren",
+				"status": "published",
+				"data": {
+					"name": "Tobias Wren",
+					"team": "kestrelmoor-senior",
+					"position": "Lock",
+					"squad_number": 5
+				}
+			},
+			{
+				"id": "player-kofi-marlowe",
+				"slug": "kofi-marlowe",
+				"status": "published",
+				"data": {
+					"name": "Kofi Marlowe",
+					"team": "kestrelmoor-senior",
+					"position": "Blindside flanker",
+					"squad_number": 6
+				}
+			},
+			{
+				"id": "player-ewan-castell",
+				"slug": "ewan-castell",
+				"status": "published",
+				"data": {
+					"name": "Ewan Castell",
+					"team": "kestrelmoor-senior",
+					"position": "Openside flanker",
+					"squad_number": 7
+				}
+			},
+			{
+				"id": "player-joel-ambrose",
+				"slug": "joel-ambrose",
+				"status": "published",
+				"data": {
+					"name": "Joel Ambrose",
+					"team": "kestrelmoor-senior",
+					"position": "Number eight",
+					"squad_number": 8
+				}
+			},
+			{
+				"id": "player-niko-pellar",
+				"slug": "niko-pellar",
+				"status": "published",
+				"data": {
+					"name": "Niko Pellar",
+					"team": "kestrelmoor-senior",
+					"position": "Scrum-half",
+					"squad_number": 9
+				}
+			},
+			{
+				"id": "player-rafe-delacourt",
+				"slug": "rafe-delacourt",
+				"status": "published",
+				"data": {
+					"name": "Rafe Delacourt",
+					"team": "kestrelmoor-senior",
+					"position": "Fly-half",
+					"squad_number": 10
+				}
+			},
+			{
+				"id": "player-sami-otieno-hart",
+				"slug": "sami-otieno-hart",
+				"status": "published",
+				"data": {
+					"name": "Sami Otieno-Hart",
+					"team": "kestrelmoor-senior",
+					"position": "Left wing",
+					"squad_number": 11
+				}
+			},
+			{
+				"id": "player-callum-bryce",
+				"slug": "callum-bryce",
+				"status": "published",
+				"data": {
+					"name": "Callum Bryce",
+					"team": "kestrelmoor-senior",
+					"position": "Inside centre",
+					"squad_number": 12
+				}
+			},
+			{
+				"id": "player-lenny-ashdown",
+				"slug": "lenny-ashdown",
+				"status": "published",
+				"data": {
+					"name": "Lenny Ashdown",
+					"team": "kestrelmoor-senior",
+					"position": "Outside centre",
+					"squad_number": 13
+				}
+			},
+			{
+				"id": "player-mateo-quill",
+				"slug": "mateo-quill",
+				"status": "published",
+				"data": {
+					"name": "Mateo Quill",
+					"team": "kestrelmoor-senior",
+					"position": "Right wing",
+					"squad_number": 14
+				}
+			},
+			{
+				"id": "player-owen-saltire",
+				"slug": "owen-saltire",
+				"status": "published",
+				"data": {
+					"name": "Owen Saltire",
+					"team": "kestrelmoor-senior",
+					"position": "Full-back",
+					"squad_number": 15
+				}
+			},
+			{
+				"id": "player-femi-lattimer",
+				"slug": "femi-lattimer",
+				"status": "published",
+				"data": {
+					"name": "Femi Lattimer",
+					"team": "kestrelmoor-senior",
+					"position": "Hooker",
+					"squad_number": 16
+				}
+			},
+			{
+				"id": "player-gus-penhallow",
+				"slug": "gus-penhallow",
+				"status": "published",
+				"data": {
+					"name": "Gus Penhallow",
+					"team": "kestrelmoor-senior",
+					"position": "Prop",
+					"squad_number": 17
+				}
+			},
+			{
+				"id": "player-victor-mbeki-rowe",
+				"slug": "victor-mbeki-rowe",
+				"status": "published",
+				"data": {
+					"name": "Victor Mbeki-Rowe",
+					"team": "kestrelmoor-senior",
+					"position": "Prop",
+					"squad_number": 18
+				}
+			},
+			{
+				"id": "player-harlan-doyle",
+				"slug": "harlan-doyle",
+				"status": "published",
+				"data": {
+					"name": "Harlan Doyle",
+					"team": "kestrelmoor-senior",
+					"position": "Lock",
+					"squad_number": 19
+				}
+			},
+			{
+				"id": "player-ziggy-northcott",
+				"slug": "ziggy-northcott",
+				"status": "published",
+				"data": {
+					"name": "Ziggy Northcott",
+					"team": "kestrelmoor-senior",
+					"position": "Back row",
+					"squad_number": 20
+				}
+			},
+			{
+				"id": "player-pip-calloway",
+				"slug": "pip-calloway",
+				"status": "published",
+				"data": {
+					"name": "Pip Calloway",
+					"team": "kestrelmoor-senior",
+					"position": "Scrum-half",
+					"squad_number": 21
+				}
+			},
+			{
+				"id": "player-theo-grantham",
+				"slug": "theo-grantham",
+				"status": "published",
+				"data": {
+					"name": "Theo Grantham",
+					"team": "kestrelmoor-senior",
+					"position": "Centre",
+					"squad_number": 22
+				}
+			},
+			{
+				"id": "player-ravi-kingsley",
+				"slug": "ravi-kingsley",
+				"status": "published",
+				"data": {
+					"name": "Ravi Kingsley",
+					"team": "kestrelmoor-senior",
+					"position": "Back three",
+					"squad_number": 23
+				}
+			}
+		],
+		"news": [
+			{
+				"id": "news-welcome",
+				"slug": "welcome-to-your-club-site",
+				"status": "published",
+				"data": {
+					"title": "Welcome to your club site",
+					"excerpt": "This sample story shows how news appears. Edit it or delete it, then write your own.",
+					"body": [
+						{
+							"_type": "block",
+							"_key": "k000j",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000k",
+									"text": "This site was created from the MatchSheet club starter. Everything you see is fictional sample content.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k000l",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000m",
+									"text": "What to change first",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k000n",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000o",
+									"text": "Open the admin, then Clubs. Rename the club marked as yours, add your opponents, and set up your competitions.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k000p",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000q",
+									"text": "Then add fixtures. Enter results as a final score, as match events, or both, and the table updates itself.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "news-round-six",
+				"slug": "senior-xv-round-six-report",
+				"status": "published",
+				"data": {
+					"title": "Senior XV keep pace at the top",
+					"excerpt": "A sample match report from round six of the fictional Westmere Premiership.",
+					"body": [
+						{
+							"_type": "block",
+							"_key": "k000r",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000s",
+									"text": "This is a sample report from round six of the Westmere Premiership. Match reports can sit on the match itself or in the news.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k000t",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000u",
+									"text": "Write about the game, thank the volunteers, and tell fans when the next home match is.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"events": [
+			{
+				"id": "event-open-training",
+				"slug": "open-training-night",
+				"status": "published",
+				"data": {
+					"title": "Open training night",
+					"event_date": "2026-12-03T16:00:00.000Z",
+					"venue": "Heathside Park",
+					"summary": "New and returning players welcome. Boots and a water bottle are all you need.",
+					"description": [
+						{
+							"_type": "block",
+							"_key": "k000v",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000w",
+									"text": "Come along to an open session with the Senior XV coaches. All abilities welcome.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "page-about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "About the club",
+					"summary": "Who we are and where we play.",
+					"body": [
+						{
+							"_type": "block",
+							"_key": "k000x",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000y",
+									"text": "Kestrelmoor RFC is a fictional rugby union club used as sample content for MatchSheet.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k000z",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0010",
+									"text": "Replace this page with your club's history, ground details and how to get involved.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "page-join",
+				"slug": "join",
+				"status": "published",
+				"data": {
+					"title": "Join us",
+					"summary": "Playing, coaching and volunteering.",
+					"body": [
+						{
+							"_type": "block",
+							"_key": "k0011",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0012",
+									"text": "Players, coaches and volunteers are always welcome. Tell people when training is, who to contact, and what it costs.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k0013",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0014",
+									"text": "See the team page for training times: /teams/kestrelmoor-senior.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "page-about-this-demo",
+				"slug": "about-this-demo",
+				"status": "published",
+				"data": {
+					"title": "About this demo",
+					"summary": "What you are looking at, and how to try editing it.",
+					"body": [
+						{
+							"_type": "block",
+							"_key": "k0015",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0016",
+									"text": "This is a demonstration of MatchSheet, an open-source set of sports plugins and a starter site for EmDash. The club, its league, its players and its results are all fictional.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k0017",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k0018",
+									"text": "What it shows",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k0019",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k001a",
+									"text": "Fixtures and results come from one collection. The table is worked out by the MatchSheet Sports plugin from the results, using the rugby union sport pack: four points for a win, two for a draw, and bonus points for four or more tries or a narrow defeat. Calendar feeds come from the same plugin.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k001b",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k001c",
+									"text": "Trying the editor",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k001d",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k001e",
+									"text": "A shared demo account with the Contributor role lets you write draft news, events and match reports. MatchSheet Roles limits it to those collections, and the Contributor role cannot publish or delete. Anything you change is visible to other visitors until the nightly reset.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k001f",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k001g",
+									"text": "Nightly reset",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k001h",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k001i",
+									"text": "Every night at 03:00 UTC the site is put back to its original content. Please do not enter real personal details.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			}
+		]
+	},
+	"menus": [
+		{
+			"name": "primary",
+			"label": "Primary navigation",
+			"items": [
+				{
+					"type": "custom",
+					"label": "Fixtures",
+					"url": "/fixtures"
+				},
+				{
+					"type": "custom",
+					"label": "Results",
+					"url": "/results"
+				},
+				{
+					"type": "custom",
+					"label": "Table",
+					"url": "/table"
+				},
+				{
+					"type": "custom",
+					"label": "Team",
+					"url": "/teams/kestrelmoor-senior"
+				},
+				{
+					"type": "custom",
+					"label": "News",
+					"url": "/news"
+				},
+				{
+					"type": "custom",
+					"label": "Calendar",
+					"url": "/calendar"
+				},
+				{
+					"type": "custom",
+					"label": "About the demo",
+					"url": "/about-this-demo"
+				}
+			]
+		}
+	]
+}

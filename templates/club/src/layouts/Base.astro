@@ -1,0 +1,116 @@
+---
+// Base layout: head metadata through EmDashHead (title, description, OG,
+// Twitter, canonical, plugin metadata), site header and footer.
+import { getMenu, getSiteSettings } from "emdash";
+import { createPublicPageContext } from "emdash/page";
+import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
+import "../styles/global.css";
+
+interface Props {
+	title: string;
+	description?: string | null;
+	image?: string | null;
+	pageType?: string;
+	content?: { collection: string; id: string; slug?: string | null };
+	publishedTime?: string | null;
+}
+
+const { title, description = null, image = null, pageType, content, publishedTime = null } = Astro.props;
+
+const settings = await getSiteSettings();
+const siteName = settings.title || "Club";
+const fullTitle = title === siteName ? siteName : `${title} | ${siteName}`;
+
+const page = createPublicPageContext({
+	Astro,
+	kind: content ? "content" : "custom",
+	pageType: pageType ?? (content ? "article" : "website"),
+	title: fullTitle,
+	pageTitle: title,
+	description: description ?? settings.tagline ?? null,
+	image,
+	...(content ? { content } : {}),
+	...(publishedTime ? { articleMeta: { publishedTime } } : {}),
+	siteName,
+});
+
+const fallbackNav = [
+	{ label: "Fixtures", url: "/fixtures" },
+	{ label: "Results", url: "/results" },
+	{ label: "Table", url: "/table" },
+	{ label: "News", url: "/news" },
+	{ label: "Calendar", url: "/calendar" },
+];
+const menu = await getMenu("primary");
+const nav = menu && menu.items.length > 0 ? menu.items.map((i) => ({ label: i.label, url: i.url })) : fallbackNav;
+const path = Astro.url.pathname;
+const isCurrent = (url: string) => (url === "/" ? path === "/" : path === url || path.startsWith(`${url}/`));
+
+const demoNotice = import.meta.env.PUBLIC_DEMO_NOTICE as string | undefined;
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#1d6b46" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<EmDashHead page={page} />
+		<slot name="head" />
+	</head>
+	<body>
+		<EmDashBodyStart page={page} />
+		<a class="skip-link" href="#main">Skip to content</a>
+		{
+			demoNotice && (
+				<div class="demo-notice" role="note">
+					<div class="wrap">
+						<p set:html={demoNotice} />
+					</div>
+				</div>
+			)
+		}
+		<header class="site-header">
+			<div class="wrap">
+				<a class="brand" href="/">
+					{siteName}
+					{settings.tagline && <small>{settings.tagline}</small>}
+				</a>
+				<nav class="site-nav" aria-label="Main">
+					<ul>
+						{
+							nav.map((item) => (
+								<li>
+									<a href={item.url} aria-current={isCurrent(item.url) ? "page" : undefined}>
+										{item.label}
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</nav>
+			</div>
+		</header>
+		<main id="main">
+			<div class="wrap">
+				<slot />
+			</div>
+		</main>
+		<footer class="site-footer">
+			<div class="wrap">
+				<ul>
+					<li><a href="/about">About</a></li>
+					<li><a href="/join">Join us</a></li>
+					<li><a href="/events">Events</a></li>
+					<li><a href="/calendar">Calendar feeds</a></li>
+				</ul>
+				<p>
+					&copy; {year} {siteName}. Built with <a href="https://github.com/FIKANOVA/emdash-sports">MatchSheet</a> on EmDash.
+				</p>
+			</div>
+		</footer>
+		<EmDashBodyEnd page={page} />
+	</body>
+</html>

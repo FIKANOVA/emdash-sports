@@ -1,0 +1,14 @@
+{
+	"extends": "astro/tsconfigs/strict",
+	"compilerOptions": {
+		"types": []
+	},
+	"include": [
+		"worker",
+		"../../templates/club/src",
+		".astro/types.d.ts",
+		"emdash-env.d.ts",
+		"worker-configuration.d.ts"
+	],
+	"exclude": ["dist", "node_modules"]
+}

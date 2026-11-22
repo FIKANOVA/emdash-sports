@@ -1,0 +1,43 @@
+---
+import CompetitionTable from "../../components/CompetitionTable.astro";
+import JsonLd from "../../components/JsonLd.astro";
+import Base from "../../layouts/Base.astro";
+import { COLLECTIONS, dbId, getEntry, slugOf, text } from "../../lib/content";
+import { plainText } from "../../lib/format";
+import { sportName } from "../../lib/jsonld";
+import { loadSiteContext } from "../../lib/site";
+import { PortableText } from "emdash/ui";
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+const competition = await getEntry(COLLECTIONS.competitions, slug);
+if (!competition) return Astro.rewrite("/404");
+const ctx = await loadSiteContext();
+const name = text(competition.data.name) ?? slug;
+const description = plainText(competition.data.about) || `The ${name} table.`;
+const jsonld = {
+	"@context": "https://schema.org",
+	"@type": "SportsOrganization",
+	name,
+	url: new URL(`/competitions/${slugOf(competition)}`, Astro.url).href,
+	sport: sportName(text(competition.data.sport)),
+};
+---
+
+<Base title={name} description={description} content={{ collection: COLLECTIONS.competitions, id: dbId(competition), slug }}>
+	<JsonLd slot="head" data={jsonld} />
+	<div class="page-head">
+		<h1>{name}</h1>
+		{text(competition.data.season) && <p class="lede">Season {text(competition.data.season)}</p>}
+	</div>
+	<CompetitionTable competition={competition} homeClub={ctx.home?.slug ?? null} />
+	{
+		Array.isArray(competition.data.about) && (
+			<section class="section prose">
+				<h2>About the competition</h2>
+				<PortableText value={competition.data.about as never} />
+			</section>
+		)
+	}
+</Base>

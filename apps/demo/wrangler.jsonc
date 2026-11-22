@@ -1,0 +1,39 @@
+{
+	// MatchSheet demo (demo.matchsheet.dev once the domain exists).
+	// The database_id is a PLACEHOLDER: no Cloudflare resources have been
+	// created. Before the first deploy, in the Fikanova account, run
+	//   pnpm wrangler d1 create matchsheet-demo-preview
+	//   pnpm wrangler r2 bucket create matchsheet-demo-preview-media
+	// and paste the database id below. Never point this at a Nondies database.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "matchsheet-demo-preview",
+	"main": "./worker/index.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": ["nodejs_compat"],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "matchsheet-demo-preview",
+			"database_id": "PLACEHOLDER-matchsheet-demo-preview-d1-id",
+		},
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "matchsheet-demo-preview-media",
+		},
+	],
+	"durable_objects": {
+		"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }],
+	},
+	"exports": {
+		"EmDashRoom": { "type": "durable-object", "storage": "sqlite" },
+	},
+	// Runs the three sandboxed MatchSheet plugins (Workers Paid).
+	"worker_loaders": [{ "binding": "LOADER" }],
+	// "* * * * *": EmDash maintenance (scheduled publishing, plugin cron).
+	// "0 3 * * *": nightly demo reset from seed/seed.json (worker/reset.ts).
+	// Keep in step with worker/schedule.ts.
+	"triggers": { "crons": ["* * * * *", "0 3 * * *"] },
+	"observability": { "enabled": true },
+}

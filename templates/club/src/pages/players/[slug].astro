@@ -1,0 +1,46 @@
+---
+import JsonLd from "../../components/JsonLd.astro";
+import Base from "../../layouts/Base.astro";
+import { COLLECTIONS, dbId, getEntry, num, text } from "../../lib/content";
+import { plainText } from "../../lib/format";
+import { loadSiteContext } from "../../lib/site";
+import { PortableText } from "emdash/ui";
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+const player = await getEntry(COLLECTIONS.players, slug);
+if (!player) return Astro.rewrite("/404");
+const ctx = await loadSiteContext();
+const name = text(player.data.name) ?? slug;
+const teamSlug = text(player.data.team);
+const team = teamSlug ? ctx.teams.find((t) => (text(t.data.slug) ?? t.id) === teamSlug) : undefined;
+const position = text(player.data.position);
+const number = num(player.data.squad_number);
+const jsonld = {
+	"@context": "https://schema.org",
+	"@type": "Person",
+	name,
+	jobTitle: position ?? undefined,
+	memberOf: team ? { "@type": "SportsTeam", name: text(team.data.name) } : undefined,
+};
+---
+
+<Base
+	title={name}
+	description={plainText(player.data.bio) || `${name}${position ? `, ${position}` : ""}.`}
+	content={{ collection: COLLECTIONS.players, id: dbId(player), slug }}
+>
+	<JsonLd slot="head" data={jsonld} />
+	<article class="prose">
+		<header class="page-head">
+			<h1>{name}</h1>
+			<p class="lede">
+				{number !== null && `No. ${number}`}
+				{position && ` · ${position}`}
+				{team && <> · <a href={`/teams/${teamSlug}`}>{text(team.data.name)}</a></>}
+			</p>
+		</header>
+		{Array.isArray(player.data.bio) && <PortableText value={player.data.bio as never} />}
+	</article>
+</Base>

@@ -1,0 +1,33 @@
+---
+import JsonLd from "../components/JsonLd.astro";
+import MatchList from "../components/MatchList.astro";
+import Base from "../layouts/Base.astro";
+import { involvesClub, isResult, loadFixtures } from "../lib/content";
+import { sportName, sportsEvent } from "../lib/jsonld";
+import { competitionName, competitionSport, loadSiteContext } from "../lib/site";
+
+export const prerender = false;
+
+const ctx = await loadSiteContext();
+const showAll = Astro.url.searchParams.get("all") === "1";
+const homeSlug = ctx.home?.slug ?? null;
+const results = (await loadFixtures()).filter((f) => isResult(f) && (showAll || involvesClub(f, homeSlug))).reverse();
+const events = results
+	.slice(0, 20)
+	.map((f) =>
+		sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(ctx, f.competition)), competitionName(ctx, f.competition)),
+	);
+---
+
+<Base title="Results" description={`Match results for ${ctx.title}.`}>
+	{events.length > 0 && <JsonLd slot="head" data={events} />}
+	<div class="page-head">
+		<h1>Results</h1>
+		<p class="lede">
+			{showAll ? "Every result in our competitions, newest first." : `Results for ${ctx.home?.name ?? ctx.title}, newest first.`}
+			{" "}
+			{showAll ? <a href="/results">Show only our matches</a> : <a href="/results?all=1">Show every club's results</a>}
+		</p>
+	</div>
+	<MatchList fixtures={results} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} groupByMonth empty="No results yet." />
+</Base>
