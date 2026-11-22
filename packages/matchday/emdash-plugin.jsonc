@@ -1,21 +1,25 @@
 {
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
-	"slug": "emdash-matchday",
-	"publisher": "fikanova.co.ke",
+	"slug": "matchday",
+	// PLACEHOLDER. Replace with the Fikanova Atmosphere account DID before the
+	// first registry release (SPEC M8, founder task FD-9). `build`, `validate`
+	// and `bundle` do not check it; `publish` and automated-release setup
+	// refuse to run when it does not match the signed-in account.
+	"publisher": "did:plc:replace-with-fikanova-atmosphere-did",
 
 	"license": "MIT",
 	"author": { "name": "Fikanova Limited", "url": "https://fikanova.co.ke" },
 	"security": { "email": "security@fikanova.co.ke" },
 
-	"name": "emdash-matchday",
-	"description": "Fan-communications layer for EmDash sports/club sites: an email-keyed fan identity (independent of any commerce plugin — joined by email address, not shared storage), a topic x channel preference centre with double opt-in and a Kenya-DPA-compliant consent log, match/event reminders, and publish-hook news fan-out. Works standalone; pairs with emdash-sports for fixture data when present but does not require it.",
-	"keywords": ["fan-engagement", "email", "preference-centre", "reminders", "consent"],
-	"repo": "https://github.com/FIKANOVA/emdash-matchday",
+	"name": "MatchSheet Matchday",
+	"description": "Match reminders, full-time results and news emails for club fans, with double opt-in, a preference centre and a consent log.",
+	"keywords": ["sports", "fixtures", "reminders", "email", "club"],
+	"repo": "https://github.com/FIKANOVA/emdash-sports",
 
-	// network:request not declared -- nothing in this plugin calls ctx.http
-	// yet (web-push send-side is deliberately deferred, see push.ts's TODO;
-	// it will need this capability + the push service's allowedHosts once built).
+	// SPEC MS-12: exactly content:read and email:send. No ctx.http calls, so
+	// no network:request and no allowed hosts. Web push sending is not built
+	// yet (src/push.ts); adding it needs a new major version (SPEC M8).
 	"capabilities": ["content:read", "email:send"],
 	"allowedHosts": [],
 	"storage": {
@@ -25,10 +29,7 @@
 		},
 		"subscriptions": {
 			"indexes": ["fanId", "topic", "channel"],
-			// `subKey` = `${fanId}:${topic}:${channel}` — a synthetic
-			// composite dedup key, same pattern as dashcommerce's
-			// `coupon_usage.dedupKey` (flat-string uniqueIndexes are the
-			// safe, already-proven mechanism in this codebase).
+			// `subKey` = `${fanId}:${topic}:${channel}`, a composite dedup key.
 			"uniqueIndexes": ["subKey"]
 		},
 		"consent_log": {
@@ -43,10 +44,109 @@
 		},
 		"reminder_sends": {
 			"indexes": ["fanId", "refId"],
-			// `sendKey` = `${fanId}:${refId}:${kind}` — dedup so a reminder
-			// sweep that runs more often than the reminder window is wide
-			// never double-sends the same fan the same reminder.
+			// `sendKey` = `${fanId}:${refId}:${kind}`, so a sweep that runs more
+			// often than the reminder window never sends the same message twice.
 			"uniqueIndexes": ["sendKey"]
+		}
+	},
+
+	"admin": {
+		// Rendered by EmDash's generated plugin settings form and writable
+		// through the admin settings API, so set-up stays scriptable.
+		// Defaults must match DEFAULT_SETTINGS in src/settings.ts
+		// (tests/unit/build.test.ts checks this).
+		"settingsSchema": {
+			"fixturesCollection": {
+				"type": "string",
+				"label": "Fixtures collection",
+				"description": "Collection slug holding fixtures and results. Pre-match reminders and full-time results come from here.",
+				"default": "fixtures_results"
+			},
+			"eventsCollection": {
+				"type": "string",
+				"label": "Events collection",
+				"description": "Collection slug holding club events (dinners, open days). They get a reminder before they start. Clear it if the site has no events.",
+				"default": "events"
+			},
+			"newsCollection": {
+				"type": "string",
+				"label": "News collection",
+				"description": "Collection slug whose newly published entries are emailed to news subscribers.",
+				"default": "news"
+			},
+			"teamsCollection": {
+				"type": "string",
+				"label": "Teams collection",
+				"description": "Collection slug holding clubs or teams, used for team names in emails. Clear it if the site has none.",
+				"default": "clubs"
+			},
+			"topics": {
+				"type": "string",
+				"multiline": true,
+				"label": "Topics",
+				"description": "Topic ids fans can subscribe to, separated by commas or new lines. Lower-case letters, digits and underscores.",
+				"default": "squads, competitions, news, events, store_drops, membership_ticket_reminders"
+			},
+			"fixtureTopic": {
+				"type": "string",
+				"label": "Topic for match reminders and results",
+				"default": "competitions"
+			},
+			"eventTopic": {
+				"type": "string",
+				"label": "Topic for event reminders",
+				"default": "events"
+			},
+			"newsTopic": {
+				"type": "string",
+				"label": "Topic for news emails",
+				"default": "news"
+			},
+			"preMatchHours": {
+				"type": "number",
+				"label": "Pre-match reminder (hours before)",
+				"description": "Send the reminder once kick-off is this many hours away or less.",
+				"min": 1,
+				"max": 168,
+				"default": 24
+			},
+			"resultWindowHours": {
+				"type": "number",
+				"label": "Full-time result window (hours)",
+				"description": "Only send a result for matches that kicked off this many hours ago or less, so new subscribers are not sent old results.",
+				"min": 1,
+				"max": 336,
+				"default": 48
+			},
+			"publishedOnly": {
+				"type": "boolean",
+				"label": "Published entries only",
+				"description": "Never send reminders or results for draft fixtures and events.",
+				"default": true
+			},
+			"confirmUrl": {
+				"type": "string",
+				"label": "Confirmation link",
+				"description": "Page on your site that confirms a subscription, with {token} where the code goes, for example https://club.example.test/confirm?token={token}. Leave empty to email the code on its own.",
+				"default": ""
+			},
+			"unsubscribeUrl": {
+				"type": "string",
+				"label": "Unsubscribe link",
+				"description": "Page on your site that unsubscribes in one click, with {token} where the code goes. Every reminder, result and news email carries it. Leave empty to email the code on its own.",
+				"default": ""
+			},
+			"preferencesUrl": {
+				"type": "string",
+				"label": "Preferences link",
+				"description": "Preference-centre page on your site, with {token} where the code goes. Leave empty to email the code on its own.",
+				"default": ""
+			},
+			"cronSecret": {
+				"type": "secret",
+				"label": "Cron trigger secret",
+				"description": "Only needed when the site calls the cron-trigger route itself. At least 16 characters, for example from `openssl rand -hex 32`."
+			}
 		}
 	}
 }

@@ -1,79 +1,132 @@
 /**
- * `runReminderSweep` — the core reminder logic, shared by the `cron`
- * hook and the `cron-trigger` route (see plugin.ts) so there is
- * exactly one implementation, per the spec's requirement.
+ * The reminder sweep, shared by the `cron` hook and the `cron-trigger`
+ * route (plugin.ts) so there is one implementation.
  *
- * Topic mapping (documented, since the spec left this to judgment):
- *   - `events` collection rows      -> topic "events"        (pre-kickoff only;
- *     an events-collection row is a ticketed event, not a competitive
- *     fixture, so it has no full-time result to report)
- *   - `fixtures_results` collection -> topic "competitions"   (both
- *     pre-kickoff AND full-time-result reminders). "competitions" reads
- *     more naturally than "squads" for "your team's match is coming up
- *     / here's the final score" copy that isn't specific to one squad;
- *     "squads" is left for a future squad-specific subscription feature
- *     this milestone doesn't build.
+ * What is sent, all from settings (settings.ts):
+ *   - fixtures collection -> `fixtureTopic`: a pre-match reminder when
+ *     kick-off is within `preMatchHours`, and a full-time result once the
+ *     fixture is marked full time, if it kicked off within
+ *     `resultWindowHours` (so a new subscriber is not mailed old results);
+ *   - events collection -> `eventTopic`: a reminder within `preMatchHours`
+ *     of the start. Events have no result. A site that saved an empty
+ *     `eventsCollection` has switched events off, and nothing is read.
  *
- * Pre-kickoff window: next 24 hours from "now" (documented per spec's
- * "pick a reasonable window"). A fixture/event already inside that
- * window keeps re-qualifying every sweep run until reminder_sends'
- * sendKey dedup blocks the repeat send — that's the mechanism, not a
- * bug: the sweep is meant to be safe to run as often as the host likes.
+ * Every email ends with a signed one-click unsubscribe code or link.
+ *
+ * Only confirmed (double opt-in) email subscribers are mailed
+ * (fans.ts `emailSubscribersForTopic`). Each (fan, entry, kind) is sent at
+ * most once: `reminder_sends` has a unique `sendKey`, so the sweep is safe
+ * to run as often as the site likes.
  */
 
 import type { PluginContext } from "emdash/plugin";
-import { isUniqueViolation, type StorageCollection } from "./storage";
+import {
+	listAll,
+	teamNames,
+	toEventNotice,
+	toFixtureNotice,
+	type ContentReader,
+	type EventNotice,
+	type FixtureNotice,
+	type TeamNames,
+} from "./content";
 import { emailSubscribersForTopic } from "./fans";
-import type { ReminderKind, ReminderSend } from "./topics";
+import { linkFor, readSettings, type MatchdayConfig } from "./settings";
+import { isUniqueViolation, type StorageCollection } from "./storage";
+import type { ReminderKind, ReminderSend, Topic } from "./topics";
 import { reminderSendKey } from "./topics";
+import { signUnsubscribe, unsubscribeSecret } from "./unsubscribe";
 
-const PRE_KICKOFF_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours
+const HOUR_MS = 60 * 60 * 1000;
 
-const FINISHED_STATUSES = new Set(["ft", "completed", "full-time"]);
-
-/** Normalises a `fixtures_results.match_status` value the same way
- * emdash-sports/src/plugin.ts's `toStatus()` does, but we only need
- * the "is this finished" boolean here. */
-function isFinishedStatus(raw: unknown): boolean {
-	return FINISHED_STATUSES.has(String(raw ?? "").toLowerCase());
+/** One message that is due, before it is addressed to subscribers. */
+export interface DueReminder {
+	refId: string;
+	kind: ReminderKind;
+	topic: Topic;
+	subject: string;
+	text: string;
 }
 
-function teamName(ref: unknown): string {
-	if (!ref) return "TBC";
-	if (typeof ref === "string") return ref;
-	if (typeof ref === "object" && ref !== null) {
-		const r = ref as Record<string, unknown>;
-		return String(r.name ?? r.id ?? r.slug ?? "TBC");
+function matchLabel(f: FixtureNotice): string {
+	const home = f.home?.name ?? "TBC";
+	const away = f.away?.name ?? "TBC";
+	return `${home} v ${away}${f.competition ? ` (${f.competition})` : ""}`;
+}
+
+/** Pure: which pre-match and full-time messages are due for these fixtures at `now`. */
+export function dueFixtureReminders(fixtures: readonly FixtureNotice[], config: MatchdayConfig, now: number): DueReminder[] {
+	const due: DueReminder[] = [];
+	const preMatchEnd = now + config.preMatchHours * HOUR_MS;
+	const resultStart = now - config.resultWindowHours * HOUR_MS;
+	for (const f of fixtures) {
+		const label = matchLabel(f);
+		const isUpcoming = f.status === "upcoming" || f.status === "live";
+		if (isUpcoming && f.kickoff !== null && f.kickoff >= now && f.kickoff <= preMatchEnd) {
+			const venue = f.venue ? ` at ${f.venue}` : "";
+			due.push({
+				refId: f.id,
+				kind: "pre-kickoff",
+				topic: config.fixtureTopic,
+				subject: `Coming up: ${label}`,
+				text: `${label} kicks off${venue} at ${f.kickoffText ?? "a time to be confirmed"}.`,
+			});
+		}
+		const resultTime = f.kickoff ?? f.updated;
+		if (f.status === "ft" && resultTime !== null && resultTime >= resultStart && resultTime <= now) {
+			const home = f.home?.name ?? "TBC";
+			const away = f.away?.name ?? "TBC";
+			const text = f.score
+				? `Full time: ${home} ${f.score.home}, ${away} ${f.score.away}.`
+				: `Full time: ${home} v ${away}. The score will be on the website shortly.`;
+			due.push({ refId: f.id, kind: "full-time-result", topic: config.fixtureTopic, subject: `Full time: ${label}`, text });
+		}
 	}
-	return "TBC";
+	return due;
+}
+
+/** Pure: which pre-event reminders are due at `now`. */
+export function dueEventReminders(events: readonly EventNotice[], config: MatchdayConfig, now: number): DueReminder[] {
+	const end = now + config.preMatchHours * HOUR_MS;
+	return events
+		.filter((e) => e.start !== null && e.start >= now && e.start <= end)
+		.map((e) => ({
+			refId: e.id,
+			kind: "pre-kickoff" as const,
+			topic: config.eventTopic,
+			subject: `Coming up: ${e.title}`,
+			text: `${e.title} starts${e.venue ? ` at ${e.venue}` : ""} at ${e.startText ?? "a time to be confirmed"}.`,
+		}));
+}
+
+/**
+ * The end of every reminder, result and news email: why the fan gets it and
+ * a one-click way to stop it. The code unsubscribes this fan from this
+ * topic only (unsubscribe.ts).
+ */
+export async function emailFooter(config: MatchdayConfig, secret: string, fanId: string, topic: Topic): Promise<string> {
+	const code = await signUnsubscribe({ fanId, topic, channel: "email" }, secret);
+	const link = linkFor(config.unsubscribeUrl, code);
+	const how = link
+		? `To stop "${topic}" emails, open this link: ${link}`
+		: `To stop "${topic}" emails, enter this unsubscribe code on the club website.\nUnsubscribe code: ${code}`;
+	return `\n\nYou are getting this because you confirmed "${topic}" updates.\n${how}`;
 }
 
 function reminderSendsStore(ctx: PluginContext): StorageCollection<ReminderSend> {
 	return (ctx.storage as unknown as { reminder_sends: StorageCollection<ReminderSend> }).reminder_sends;
 }
 
-/** Attempts to claim a (fanId, refId, kind) reminder send by inserting
- * the dedup row first. Returns `true` if this call is the one that
- * gets to actually send (the `put` succeeded / no prior row existed);
- * `false` if someone/something already sent this exact reminder —
- * same atomicity pattern as ticket scans (`isUniqueViolation` on a
- * unique-indexed put, see `tickets/scan.test.ts`). */
-async function claimReminderSend(
-	ctx: PluginContext,
-	fanId: string,
-	refId: string,
-	kind: ReminderKind,
-): Promise<boolean> {
+/**
+ * Claims a (fan, entry, kind) send by writing its dedup row first. Returns
+ * true when this call may send. The unique `sendKey` index is the
+ * guarantee if two sweeps race past the existence check.
+ */
+export async function claimReminderSend(ctx: PluginContext, fanId: string, refId: string, kind: ReminderKind): Promise<boolean> {
 	const store = reminderSendsStore(ctx);
 	const key = reminderSendKey(fanId, refId, kind);
-
-	// Belt-and-braces existence check before the write (avoids a noisy
-	// thrown-and-caught exception on the common "already sent" path);
-	// the unique-index put below is still the actual correctness
-	// guarantee if two sweep runs race past this check simultaneously.
 	const existing = await store.query({ where: { sendKey: key }, limit: 1 });
 	if (existing.items[0]) return false;
-
 	const id = crypto.randomUUID();
 	try {
 		await store.put(id, { id, fanId, refId, kind, sendKey: key });
@@ -84,135 +137,68 @@ async function claimReminderSend(
 	}
 }
 
-interface EventRow {
-	id: string;
-	data: {
-		title?: string;
-		event_date?: string | null;
-		venue?: string | null;
-	};
-}
-
-interface FixtureRow {
-	id: string;
-	data: {
-		date?: string | null;
-		match_status?: string;
-		competition?: string | null;
-		venue?: string | null;
-		home_team?: unknown;
-		away_team?: unknown;
-		home_score?: number | string | null;
-		away_score?: number | string | null;
-	};
-}
-
-async function sendReminderEmail(
-	ctx: PluginContext,
-	to: string,
-	subject: string,
-	text: string,
-): Promise<void> {
-	if (!ctx.email) {
-		ctx.log.warn("emdash-matchday: email:send capability unavailable, skipping reminder email");
-		return;
-	}
+async function readCollection(ctx: PluginContext, content: ContentReader, collection: string | null, publishedOnly: boolean) {
+	// Switched off in settings: the site has no such collection.
+	if (collection === null) return [];
 	try {
-		await ctx.email.send({ to, subject, text });
+		return await listAll(content, collection, publishedOnly);
 	} catch (err) {
-		ctx.log.warn("emdash-matchday: failed to send reminder email", { to, err: String(err) });
+		// A site without this collection (no events, say) is not an error.
+		ctx.log.warn("matchday: could not read collection", { collection, err: String(err) });
+		return [];
 	}
 }
 
-/** Runs one full reminder sweep: pre-kickoff reminders for `events` +
- * `fixtures_results` rows inside the next 24h, and full-time-result
- * sends for newly-finished `fixtures_results` rows. Returns the count
- * of reminders actually sent (new, not deduped). */
-export async function runReminderSweep(ctx: PluginContext): Promise<number> {
+/** Runs one sweep. Returns the number of emails sent (not counting deduplicated ones). */
+export async function runReminderSweep(ctx: PluginContext, now: number = Date.now()): Promise<number> {
 	if (!ctx.content) {
-		ctx.log.warn("emdash-matchday: content:read capability unavailable, skipping reminder sweep");
+		ctx.log.warn("matchday: content:read is unavailable, skipping the reminder sweep");
 		return 0;
 	}
+	if (!ctx.email) {
+		ctx.log.warn("matchday: no email provider is configured, skipping the reminder sweep");
+		return 0;
+	}
+	const config = await readSettings(ctx.settings);
+	for (const warning of config.warnings) ctx.log.warn(`matchday settings: ${warning}`);
+	const content = ctx.content as unknown as ContentReader;
 
+	const [fixtureRows, eventRows, teamRows] = await Promise.all([
+		readCollection(ctx, content, config.fixturesCollection, config.publishedOnly),
+		readCollection(ctx, content, config.eventsCollection, config.publishedOnly),
+		readCollection(ctx, content, config.teamsCollection, false),
+	]);
+	const names: TeamNames = teamNames(teamRows);
+	const due = [
+		...dueEventReminders(eventRows.map(toEventNotice), config, now),
+		...dueFixtureReminders(
+			fixtureRows.map((row) => toFixtureNotice(row, names)),
+			config,
+			now,
+		),
+	];
+	if (due.length === 0) return 0;
+
+	const secret = await unsubscribeSecret(ctx);
+	const subscribersByTopic = new Map<Topic, Array<{ fanId: string; email: string }>>();
 	let sent = 0;
-	const now = Date.now();
-	const windowEnd = now + PRE_KICKOFF_WINDOW_MS;
-
-	// -- Pre-kickoff: events collection (topic "events") --------------------
-	const eventsResult = await ctx.content.list("events", { limit: 500 });
-	const eventRows = eventsResult.items as unknown as EventRow[];
-	const eventSubscribers = await emailSubscribersForTopic(ctx, "events");
-
-	for (const row of eventRows) {
-		const dateStr = row.data.event_date;
-		if (!dateStr) continue;
-		const t = Date.parse(dateStr);
-		if (!Number.isFinite(t)) continue;
-		if (t < now || t > windowEnd) continue; // not in the next-24h window
-
-		for (const subscriber of eventSubscribers) {
-			const claimed = await claimReminderSend(ctx, subscriber.fanId, row.id, "pre-kickoff");
-			if (!claimed) continue;
-			const title = row.data.title ?? "an upcoming event";
-			const venue = row.data.venue ? ` at ${row.data.venue}` : "";
-			await sendReminderEmail(
-				ctx,
-				subscriber.email,
-				`Reminder: ${title}`,
-				`${title} is coming up${venue}. Kick-off: ${dateStr}.`,
-			);
-			sent += 1;
+	for (const message of due) {
+		let subscribers = subscribersByTopic.get(message.topic);
+		if (!subscribers) {
+			subscribers = await emailSubscribersForTopic(ctx, message.topic);
+			subscribersByTopic.set(message.topic, subscribers);
 		}
-	}
-
-	// -- fixtures_results: pre-kickoff + full-time-result (topic "competitions") --
-	const fixturesResult = await ctx.content.list("fixtures_results", { limit: 500 });
-	const fixtureRows = fixturesResult.items as unknown as FixtureRow[];
-	const competitionSubscribers = await emailSubscribersForTopic(ctx, "competitions");
-
-	for (const row of fixtureRows) {
-		const home = teamName(row.data.home_team);
-		const away = teamName(row.data.away_team);
-		const competition = row.data.competition ?? "";
-		const label = `${home} v ${away}${competition ? ` — ${competition}` : ""}`;
-
-		// Pre-kickoff.
-		const dateStr = row.data.date;
-		if (dateStr) {
-			const t = Date.parse(dateStr);
-			if (Number.isFinite(t) && t >= now && t <= windowEnd) {
-				for (const subscriber of competitionSubscribers) {
-					const claimed = await claimReminderSend(ctx, subscriber.fanId, row.id, "pre-kickoff");
-					if (!claimed) continue;
-					const venue = row.data.venue ? ` at ${row.data.venue}` : "";
-					await sendReminderEmail(
-						ctx,
-						subscriber.email,
-						`Reminder: ${label}`,
-						`${label} is coming up${venue}. Kick-off: ${dateStr}.`,
-					);
-					sent += 1;
-				}
-			}
-		}
-
-		// Full-time result.
-		if (isFinishedStatus(row.data.match_status)) {
-			for (const subscriber of competitionSubscribers) {
-				const claimed = await claimReminderSend(ctx, subscriber.fanId, row.id, "full-time-result");
-				if (!claimed) continue;
-				const homeScore = row.data.home_score ?? "?";
-				const awayScore = row.data.away_score ?? "?";
-				await sendReminderEmail(
-					ctx,
-					subscriber.email,
-					`Full time: ${label}`,
-					`Final score — ${home} ${homeScore} - ${awayScore} ${away}.`,
-				);
+		for (const subscriber of subscribers) {
+			if (!(await claimReminderSend(ctx, subscriber.fanId, message.refId, message.kind))) continue;
+			try {
+				const footer = await emailFooter(config, secret, subscriber.fanId, message.topic);
+				await ctx.email.send({ to: subscriber.email, subject: message.subject, text: message.text + footer });
 				sent += 1;
+			} catch (err) {
+				// The claim stays, so a failing address is not retried every sweep.
+				ctx.log.warn("matchday: failed to send a reminder", { refId: message.refId, err: String(err) });
 			}
 		}
 	}
-
 	return sent;
 }

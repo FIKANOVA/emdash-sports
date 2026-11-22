@@ -1,64 +1,160 @@
-# emdash-matchday
+# MatchSheet Matchday
 
-Fan-communications layer for [EmDash CMS](https://emdashcms.com) sports/club
-sites: an email-keyed fan identity, a topic × channel preference centre with
-double opt-in and a consent log (Kenya DPA 2019-shaped, generically useful
-anywhere), match/event reminders, and publish-hook news fan-out.
+Fan emails for club sites on [EmDash](https://emdashcms.com): a pre-match
+reminder, the full-time result, event reminders and news, sent only to fans
+who confirmed their address. Fans manage their own topics through a
+preference centre, and every consent change is logged.
 
-Built for [Nondescripts RFC](https://nondies.co.ke); designed to be generic
-and reusable by any EmDash-powered site. Pairs with `@fikanova/emdash-sports`
-for fixture data when present but does not require it, and joins to a
-commerce plugin's customer records by **email address** rather than shared
-storage — see "Why email-joined, not storage-shared" below.
+Part of [MatchSheet](https://github.com/FIKANOVA/emdash-sports), with
+MatchSheet Sports (fixtures, results, tables) and MatchSheet Roles. Matchday
+works on its own; it reads the same fixtures collection as Sports, so the
+two share data without sharing storage.
+
+- Registry slug: `matchday`. Package: `@matchsheet/matchday`.
+- Capabilities: `content:read` and `email:send` only. No network access, no
+  allowed hosts.
+- Sandboxed plugin, EmDash 1.5 or later.
 
 ## Install
 
+From the admin: **Plugins → Registry**, search "MatchSheet", install
+**MatchSheet Matchday**. The consent dialog lists two capabilities: read
+content and send email.
+
+An email provider must be configured on the site (for example the Cloudflare
+email service or another `email:deliver` plugin). Without one, no
+confirmation email can go out, so nobody can subscribe, and Matchday logs a
+warning instead of sending.
+
+## Settings
+
+All settings are in the plugin's settings form in the admin, and are
+writable through the admin settings API, so set-up can be scripted. A site
+created from the MatchSheet club template needs no changes.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `fixturesCollection` | `fixtures_results` | Fixtures and results. Pre-match reminders and full-time results come from here. |
+| `eventsCollection` | `events` | Club events. Each gets a reminder before it starts. Save it empty if the site has no events, and the sweep will not read it. |
+| `newsCollection` | `news` | Newly published entries are emailed to news subscribers. |
+| `teamsCollection` | `clubs` | Turns team ids and slugs into names in emails. Save it empty if the site has none. |
+| `topics` | `squads, competitions, news, events, store_drops, membership_ticket_reminders` | Topic ids fans may subscribe to. Commas or new lines. |
+| `fixtureTopic` | `competitions` | Topic whose subscribers get match reminders and results. |
+| `eventTopic` | `events` | Topic whose subscribers get event reminders. |
+| `newsTopic` | `news` | Topic whose subscribers get news emails. |
+| `preMatchHours` | `24` | A reminder goes out once kick-off is this many hours away or less. |
+| `resultWindowHours` | `48` | Results are only sent for matches that kicked off this recently, so a new subscriber is not sent last season. |
+| `publishedOnly` | `true` | Drafts never trigger an email. |
+| `confirmUrl` | (empty) | Your confirmation page, with `{token}` where the code goes, e.g. `https://club.example.test/confirm?token={token}`. Empty: the email carries the code and the fan enters it on your site. |
+| `unsubscribeUrl` | (empty) | Your one-click unsubscribe page, with `{token}`. Every reminder, result and news email links to it. Empty: the email carries the code. |
+| `preferencesUrl` | (empty) | Your preference-centre page, with `{token}`. Empty: the email carries the code. |
+| `cronSecret` | (none) | Secret for the `cron-trigger` route. Stored encrypted. Only needed if the site calls that route. |
+
+An existing site maps its own names. For example, a site whose news lives in
+`posts` sets `newsCollection` to `posts`. Invalid values fall back to the
+default and are logged as warnings. Link templates must be `https://`
+(plain `http://` only for `localhost`) and contain `{token}`; anything else
+is ignored with a warning and the bare code is sent instead.
+
+Each page in a link template reads `token` from its URL and calls the
+matching route below (`verify`, `unsubscribe` or `account`).
+
+## Fields the plugin reads
+
+Fixtures, the same contract as MatchSheet Sports:
+
+- `date` (or `kickoff`): kick-off as an ISO date and time.
+- `match_status` (or `status`): `upcoming`, `live`, `ft` (also `completed`,
+  `full-time`, `result`), or `cancelled` (also `postponed`, `abandoned`).
+- `home_team`, `away_team`: a team entry id or slug, a name, or an object
+  with `id`, `slug` or `name`.
+- `home_score`, `away_score`: the final score.
+- `competition`, `venue`: optional text for the email.
+
+Events: `title`, `event_date` (or `date`), `venue`.
+News: `title` and `excerpt`.
+
+## How fans subscribe
+
+All routes are under `/_emdash/api/plugins/matchday/`. The public ones take
+JSON and validate every field.
+
+| Route | Input | Notes |
+|---|---|---|
+| `subscribe` | `email`, `topics[]`, `channels[]` | Channels: `email`, `web_push`. Emails the address a confirmation code (or a `confirmUrl` link) and adds nothing yet. Always answers `{ "sent": true }`, whether the address is new, pending or already confirmed, and never returns the code. |
+| `verify` | `token` | The code from the confirmation email. Confirms the address and adds the topics it was sent for. Single use, 24 hours. A confirmed fan adding topics confirms them the same way. |
+| `unsubscribe` | `token`, or `email` with optional `topic` and `channel` | With the `token` from the end of any email: unsubscribes at once from that topic (or from everything, for a code sent without a topic). With an `email`: mails that address a one-click code and changes nothing, answering `{ "sent": true }` whether or not the address is known. |
+| `account/request-link` | `email` | Emails a 2-hour preference-centre code to a known address. Same answer either way. |
+| `account` | `token` | Current subscriptions and the site's topics. |
+| `account/update` | `token`, `topics[]`, `channels[]` | Replaces the fan's subscriptions with this set. |
+| `push/subscribe` | `token`, `endpoint`, `p256dh`, `auth` | Stores a browser push subscription (sending is not built yet). |
+| `cron-trigger` | `secret` | Runs one reminder sweep. Public but secret-gated. |
+| `admin/settings` | `cronSecret` | Admin session required. Saves the cron secret. |
+
+## When emails go out
+
+The reminder sweep runs every 15 minutes as a plugin cron task, scheduled
+when the plugin is activated. Each run:
+
+1. reads fixtures and events from the collections in settings;
+2. finds what is due: matches and events starting within `preMatchHours`,
+   and matches marked full time that kicked off within `resultWindowHours`;
+3. emails each **confirmed** subscriber of the matching topic once per
+   message. A `reminder_sends` row with a unique key records each send, so
+   running the sweep more often never sends twice.
+
+News emails go out when an entry in `newsCollection` is published, once per
+fan per entry, so republishing after an edit does not mail fans again.
+
+### Cron on Cloudflare Workers
+
+EmDash runs plugin cron tasks from its Worker `scheduled()` handler
+(`createScheduledHandler` in `@emdash-cms/cloudflare` 1.5). The site needs a
+Cron Trigger in its Wrangler configuration and must export that handler.
+If a host cannot do that, call `cron-trigger` on a schedule instead, with
+the secret saved in `cronSecret`.
+
+## Privacy and consent
+
+- Fans are keyed by email address in the plugin's own storage. A shop or
+  membership system joins on the same address; nothing is shared between
+  plugins' storage.
+- `consent_log` is append-only: subscribe, verify, unsubscribe and global
+  unsubscribe, with a timestamp. It is written for data-protection records
+  such as those the Kenya Data Protection Act 2019 expects.
+- Double opt-in proves control of the address: the code only travels in the
+  email, and no public route returns it or says whether an address is known.
+- Every reminder, result and news email ends with a signed unsubscribe code
+  for that fan and topic. Codes are not stored, never expire and can only
+  remove subscriptions. The signing secret is generated on first use and
+  kept in the plugin's KV.
+- Addresses and codes are kept out of the plugin's logs.
+
+## What this plugin does not do
+
+- No SMS.
+- Web push subscriptions are stored but no push is sent. Sending needs VAPID
+  signing, payload encryption and the `network:request` capability, which
+  would widen access and so needs a new major version.
+- No `List-Unsubscribe` header: EmDash 1.5's `ctx.email.send` takes no
+  custom headers. The one-click code or link is in the body instead.
+- No rate limit on `subscribe` or `unsubscribe` requests. Each one mails
+  only the address given, but a site that sees abuse should put the routes
+  behind Turnstile or a WAF rate rule.
+- Shop receipts and tickets are not sent from here.
+
+## Development
+
 ```sh
-npm install @fikanova/emdash-matchday
+pnpm --filter @matchsheet/matchday typecheck
+pnpm --filter @matchsheet/matchday test          # unit tests in Node, plugin tests in workerd
+pnpm --filter @matchsheet/matchday validate
+pnpm --filter @matchsheet/matchday build
+pnpm --filter @matchsheet/matchday bundle:check
 ```
 
-**`astro.config.mjs`:**
+See `AGENTS.md` before changing the plugin.
 
-```js
-import matchday from "@fikanova/emdash-matchday";
-import { sandbox } from "@emdash-cms/cloudflare";
+## Licence
 
-emdash({
-  sandboxed: [matchday],
-  sandboxRunner: sandbox(),
-});
-```
-
-## Why email-joined, not storage-shared
-
-`PluginContext.storage` is scoped to the declaring plugin — one plugin
-cannot read or write another plugin's storage collections, and EmDash's
-fixed hook set has no generic cross-plugin domain event. A fan-comms plugin
-that needed to read a commerce plugin's `customers` table directly could
-never actually be standalone. This plugin sidesteps that: its own `fans`
-collection is keyed by email, exactly like most commerce plugins' customer
-records — the two systems are joined at read time by matching email
-addresses, never by a shared row or direct storage access. "Upgrades a
-lightweight fan record on first purchase" means exactly that: nothing to
-merge, the same email already exists in both places.
-
-## Cron on Cloudflare Workers
-
-The pinned `@emdash-cms/cloudflare` release this was built against does not
-export a `scheduled()` handler, so `ctx.cron.schedule()` fires in local dev
-(the in-process scheduler) but not on deployed Workers. The `cron-trigger`
-route is the production workaround: a Cloudflare Cron Trigger's `scheduled()`
-export in the host site's `src/worker.ts` calls this route on a schedule,
-authenticated by a shared secret (`settings:matchdayCronSecret`). See the
-host site's `docs/MANUAL_STEPS.md` for the exact wiring.
-
-## What this plugin cannot do
-
-- No SMS channel (email + web push only, per spec).
-- Web push sends are unencrypted-payload "wake and show a generic
-  notification" pushes, not per-message encrypted content — simpler and
-  broadly supported, but a push can't carry rich per-event copy the way
-  email can. Full RFC 8291 payload encryption is a follow-up.
-- Does not send DashCommerce receipts/ticket QRs/order confirmations —
-  those remain in the commerce plugin's own transactional-email code,
-  deliberately kept separate from marketing sends (SPEC.md §7).
+MIT. See `LICENSE`.

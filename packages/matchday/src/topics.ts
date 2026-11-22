@@ -1,26 +1,17 @@
 /**
- * Fixed vocabularies for topics/channels, and the storage row shapes
- * for all six declared collections (emdash-plugin.jsonc is the source
- * of truth for collection/index names — these types describe the row
- * shape stored inside them, not the storage config itself).
+ * Channels, topics and the row shapes for the six storage collections
+ * declared in emdash-plugin.jsonc (the manifest is the source of truth for
+ * collection and index names; these types describe the rows inside them).
  */
 
-export const TOPICS = [
-	"squads",
-	"competitions",
-	"news",
-	"events",
-	"store_drops",
-	"membership_ticket_reminders",
-] as const;
-export type Topic = (typeof TOPICS)[number];
+/**
+ * Topic ids are not fixed: the site lists them in the `topics` setting
+ * (settings.ts). A topic is any id that setting accepts.
+ */
+export type Topic = string;
 
 export const CHANNELS = ["email", "web_push"] as const;
 export type Channel = (typeof CHANNELS)[number];
-
-export function isTopic(v: unknown): v is Topic {
-	return typeof v === "string" && (TOPICS as readonly string[]).includes(v);
-}
 
 export function isChannel(v: unknown): v is Channel {
 	return typeof v === "string" && (CHANNELS as readonly string[]).includes(v);
@@ -57,17 +48,21 @@ export interface ConsentLogRow {
 	at: string;
 }
 
-export type TokenPurpose = "double-opt-in" | "account-access" | "unsubscribe";
+/**
+ * Stored, single-use tokens. Unsubscribe codes are not stored: they are
+ * signed (unsubscribe.ts), so every email can carry one without a row.
+ */
+export type TokenPurpose = "double-opt-in" | "account-access";
 
 export interface VerificationToken {
 	id: string;
 	fanId: string;
 	purpose: TokenPurpose;
 	expiresAt: string;
-	/** Only set for `"unsubscribe"`-purpose tokens: which (topic, channel)
-	 * pair the link should remove. Absent for double-opt-in/account-access. */
-	topic?: Topic;
-	channel?: Channel;
+	/** Double opt-in only: the subscriptions this confirmation adds. Rows
+	 * from 0.1.x have none, because their subscriptions already exist. */
+	topics?: Topic[];
+	channels?: Channel[];
 }
 
 export interface PushSubscription {
@@ -79,7 +74,8 @@ export interface PushSubscription {
 	createdAt: string;
 }
 
-export type ReminderKind = "pre-kickoff" | "full-time-result";
+/** `news-email` marks a news fan-out, so republishing an entry does not mail it twice. */
+export type ReminderKind = "pre-kickoff" | "full-time-result" | "news-email";
 
 export interface ReminderSend {
 	id: string;

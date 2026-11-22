@@ -1,9 +1,8 @@
 /**
  * Storage-layer utilities.
  *
- * Copied (not cross-imported) from dashcommerce's
- * `src/util/storage.ts` — these are separate npm packages, and a
- * sandboxed plugin should not depend on another plugin's internals.
+ * Kept local rather than shared: a sandboxed plugin should not depend on
+ * another plugin's internals.
  */
 
 /**

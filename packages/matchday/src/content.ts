@@ -1,0 +1,171 @@
+// content.ts: read site entries for the reminder sweep and map them to
+// the shapes the sweep needs.
+//
+// Collection names arrive from settings (settings.ts); nothing here names
+// one. Field names inside an entry are the documented contract (README,
+// "Fields the plugin reads") and match MatchSheet Sports, so one fixtures
+// collection feeds both plugins.
+
+import type { MatchStatus, Scoreline, TeamRef } from "@matchsheet/core";
+
+/** The slice of an EmDash content item the sweep reads. */
+export interface ContentRow {
+	id: string;
+	slug: string | null;
+	status: string;
+	data: Record<string, unknown>;
+	updatedAt?: string;
+}
+
+/** The slice of `ctx.content` the sweep needs, so tests can supply a fake. */
+export interface ContentReader {
+	list(
+		collection: string,
+		options?: { limit?: number; cursor?: string },
+	): Promise<{ items: ContentRow[]; cursor?: string; hasMore: boolean }>;
+}
+
+const PAGE_SIZE = 100;
+const MAX_ROWS = 5000;
+
+/** Every entry of a collection, page by page, up to a safety cap. */
+export async function listAll(content: ContentReader, collection: string, publishedOnly: boolean): Promise<ContentRow[]> {
+	const rows: ContentRow[] = [];
+	let cursor: string | undefined;
+	do {
+		const page = await content.list(collection, { limit: PAGE_SIZE, cursor });
+		for (const row of page.items) if (!publishedOnly || row.status === "published") rows.push(row);
+		cursor = page.hasMore ? page.cursor : undefined;
+	} while (cursor && rows.length < MAX_ROWS);
+	return rows;
+}
+
+// -- Value helpers -----------------------------------------------------------
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function toText(value: unknown): string | null {
+	if (typeof value === "string") return value.trim() === "" ? null : value.trim();
+	if (typeof value === "number" && Number.isFinite(value)) return String(value);
+	return null;
+}
+
+function toNum(value: unknown): number | null {
+	if (value === null || value === undefined || value === "") return null;
+	const n = Number(value);
+	return Number.isFinite(n) ? n : null;
+}
+
+function toTime(value: unknown): number | null {
+	const text = toText(value);
+	if (!text) return null;
+	const t = Date.parse(text);
+	return Number.isFinite(t) ? t : null;
+}
+
+/** Same status vocabulary as MatchSheet Sports. */
+export function toStatus(raw: unknown): MatchStatus {
+	const s = String(raw ?? "").trim().toLowerCase();
+	if (s === "ft" || s === "completed" || s === "full-time" || s === "full time" || s === "result") return "ft";
+	if (s === "live" || s === "in-play") return "live";
+	if (s === "cancelled" || s === "postponed" || s === "abandoned") return "cancelled";
+	return "upcoming";
+}
+
+// -- Teams -------------------------------------------------------------------
+
+/** Team names keyed by lower-cased entry id and slug. */
+export type TeamNames = Map<string, string>;
+
+export function teamNames(rows: readonly ContentRow[]): TeamNames {
+	const names: TeamNames = new Map();
+	for (const row of rows) {
+		const name = toText(row.data.name) ?? toText(row.data.title) ?? toText(row.data.short_name);
+		if (!name) continue;
+		names.set(row.id.toLowerCase(), name);
+		if (row.slug) names.set(row.slug.toLowerCase(), name);
+	}
+	return names;
+}
+
+/** A stored team reference (string id, slug or name, or an object) as a core TeamRef. */
+export function teamRef(ref: unknown, names: TeamNames): TeamRef | null {
+	const r = isRecord(ref) ? ref : null;
+	const key = r ? (toText(r.id) ?? toText(r.slug) ?? toText(r.name)) : toText(ref);
+	if (!key) return null;
+	const name = (r && (toText(r.name) ?? toText(r.title))) ?? names.get(key.toLowerCase()) ?? key;
+	return { id: key, name, slug: r ? toText(r.slug) : null };
+}
+
+// -- Fixtures and events -----------------------------------------------------
+
+/** A fixture as the sweep sees it. Uses the core model's types (SPEC M4). */
+export interface FixtureNotice {
+	id: string;
+	/** Kick-off as stored, for the email text. */
+	kickoffText: string | null;
+	/** Kick-off in epoch milliseconds, when it parses. */
+	kickoff: number | null;
+	/** Last edit time, used as the result time when there is no kick-off. */
+	updated: number | null;
+	status: MatchStatus;
+	home: TeamRef | null;
+	away: TeamRef | null;
+	/** Final score, when entered directly. */
+	score: Scoreline | null;
+	competition: string | null;
+	venue: string | null;
+}
+
+export function toFixtureNotice(row: ContentRow, names: TeamNames): FixtureNotice {
+	const d = row.data;
+	const kickoffText = toText(d.date) ?? toText(d.kickoff);
+	const home = toNum(d.home_score);
+	const away = toNum(d.away_score);
+	const competition = isRecord(d.competition)
+		? (toText(d.competition.name) ?? toText(d.competition.title) ?? toText(d.competition.slug))
+		: toText(d.competition);
+	return {
+		id: row.id,
+		kickoffText,
+		kickoff: toTime(kickoffText),
+		updated: toTime(row.updatedAt),
+		status: toStatus(d.match_status ?? d.status),
+		home: teamRef(d.home_team, names),
+		away: teamRef(d.away_team, names),
+		score: home === null || away === null ? null : { home, away },
+		competition,
+		venue: toText(d.venue),
+	};
+}
+
+/** A non-match event (a dinner, a sevens day) that gets a pre-event reminder only. */
+export interface EventNotice {
+	id: string;
+	title: string;
+	startText: string | null;
+	start: number | null;
+	venue: string | null;
+}
+
+export function toEventNotice(row: ContentRow): EventNotice {
+	const d = row.data;
+	const startText = toText(d.event_date) ?? toText(d.date) ?? toText(d.start);
+	return {
+		id: row.id,
+		title: toText(d.title) ?? toText(d.name) ?? "An upcoming event",
+		startText,
+		start: toTime(startText),
+		venue: toText(d.venue),
+	};
+}
+
+/** Title and summary of a published news entry, for the fan-out email. */
+export function newsSummary(content: Record<string, unknown>): { title: string; excerpt: string } {
+	const data = isRecord(content.data) ? content.data : {};
+	const title = toText(content.title) ?? toText(data.title) ?? "New post";
+	const excerpt = toText(content.excerpt) ?? toText(data.excerpt) ?? "Read the latest post on our website.";
+	return { title, excerpt };
+}

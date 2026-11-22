@@ -1,12 +1,12 @@
-// src/plugin.ts — the SandboxedPlugin wiring: hooks and routes, in the
-// same authoring shape as packages/emdash-sports/src/plugin.ts (type-only
-// import from emdash/plugin, `satisfies SandboxedPlugin`, hooks/routes
-// return plain data or throw a plain `Error` — this plugin never imports
-// `PluginRouteError`, that helper belongs to the OTHER (native-format)
-// dashcommerce plugin, not this sandboxed one).
+// plugin.ts: the SandboxedPlugin wiring for MatchSheet Matchday: hooks and
+// routes. Route handlers are exported so unit tests can call them with a
+// fake context; the routes map below only adapts them.
+//
+// Capabilities: content:read (fixtures, events, teams, the news hook) and
+// email:send. Nothing here calls ctx.http, so there are no allowed hosts.
 import type { PluginContext, SandboxedPlugin } from "emdash/plugin";
-import { z } from "astro/zod";
 import { logConsent } from "./consent";
+import { newsSummary } from "./content";
 import {
 	emailSubscribersForTopic,
 	findFanByEmail,
@@ -19,23 +19,41 @@ import {
 	removeSubscription,
 	upsertSubscription,
 } from "./fans";
+import {
+	parseAccountUpdate,
+	parseAdminSettings,
+	parseCronTrigger,
+	parsePushSubscribe,
+	parseRequestLink,
+	parseSubscribe,
+	parseToken,
+	parseUnsubscribe,
+} from "./input";
 import { upsertPushSubscription } from "./push";
-import { runReminderSweep } from "./reminders";
+import { claimReminderSend, emailFooter, runReminderSweep } from "./reminders";
+import { CRON_SECRET_SETTING, linkFor, readCronSecret, readSettings } from "./settings";
 import { isUniqueViolation } from "./storage";
-import { CHANNELS, TOPICS, isChannel, isTopic } from "./topics";
-import type { Channel, Topic, VerificationToken } from "./topics";
+import type { VerificationToken } from "./topics";
 import { expiryFromNow, generateToken, isExpired } from "./tokens";
+import { readUnsubscribe, signUnsubscribe, unsubscribeSecret } from "./unsubscribe";
 
-// -- Shared token helpers --------------------------------------------------
+/** Name of the recurring cron task that runs the reminder sweep. */
+export const SWEEP_TASK = "reminder-sweep";
+/** Every 15 minutes. Reminder windows are hours wide, so this is plenty. */
+export const SWEEP_SCHEDULE = "*/15 * * * *";
+
+// -- Tokens ----------------------------------------------------------------
 
 function tokensStore(ctx: PluginContext) {
-	return (ctx.storage as unknown as {
-		verification_tokens: {
-			get(id: string): Promise<VerificationToken | null>;
-			put(id: string, data: VerificationToken): Promise<void>;
-			delete(id: string): Promise<boolean>;
-		};
-	}).verification_tokens;
+	return (
+		ctx.storage as unknown as {
+			verification_tokens: {
+				get(id: string): Promise<VerificationToken | null>;
+				put(id: string, data: VerificationToken): Promise<void>;
+				delete(id: string): Promise<boolean>;
+			};
+		}
+	).verification_tokens;
 }
 
 async function mintToken(
@@ -43,22 +61,14 @@ async function mintToken(
 	fanId: string,
 	purpose: VerificationToken["purpose"],
 	hoursValid: number,
+	extra: Pick<VerificationToken, "topics" | "channels"> = {},
 ): Promise<string> {
 	const id = generateToken(32);
-	const row: VerificationToken = {
-		id,
-		fanId,
-		purpose,
-		expiresAt: expiryFromNow(hoursValid),
-	};
-	await tokensStore(ctx).put(id, row);
+	await tokensStore(ctx).put(id, { id, fanId, purpose, expiresAt: expiryFromNow(hoursValid), ...extra });
 	return id;
 }
 
-/** Looks up + validates a token for an expected purpose. Throws a
- * plain Error (not PluginRouteError) for any invalid state, per this
- * plugin's error-handling convention. Deletes expired tokens found
- * along the way so they don't linger. */
+/** Looks up a token for an expected purpose, deleting it if it has expired. */
 async function requireToken(
 	ctx: PluginContext,
 	token: string,
@@ -74,367 +84,301 @@ async function requireToken(
 	return row;
 }
 
-async function maybeSendVerificationEmail(ctx: PluginContext, email: string, token: string): Promise<void> {
+async function sendOrWarn(ctx: PluginContext, to: string, subject: string, text: string, what: string): Promise<void> {
 	if (!ctx.email) {
-		ctx.log.warn("emdash-matchday: email:send capability unavailable, skipping verification email");
+		ctx.log.warn(`matchday: no email provider is configured, skipping the ${what} email`);
 		return;
 	}
 	try {
-		await ctx.email.send({
-			to: email,
-			subject: "Confirm your subscription",
-			// The site builds the actual verification URL (this plugin
-			// doesn't know its own public origin) -- same reasoning as
-			// orders-public.ts's draft-id pattern: return the raw token,
-			// let the caller construct the link. Here we can only give
-			// fans the raw token in the email body as a fallback; the
-			// `subscribe` route response also returns it so the site can
-			// build a proper link and re-send/display it if it wants.
-			text: `Use this code to confirm your subscription: ${token}`,
-		});
+		await ctx.email.send({ to, subject, text });
 	} catch (err) {
-		ctx.log.warn("emdash-matchday: failed to send verification email", { email, err: String(err) });
+		// The address is left out of the log on purpose.
+		ctx.log.warn(`matchday: failed to send the ${what} email`, { err: String(err) });
 	}
 }
 
-async function maybeSendAccessLinkEmail(ctx: PluginContext, email: string, token: string): Promise<void> {
-	if (!ctx.email) {
-		ctx.log.warn("emdash-matchday: email:send capability unavailable, skipping account-access email");
-		return;
-	}
-	try {
-		await ctx.email.send({
-			to: email,
-			subject: "Your preference-centre access link",
-			text: `Use this code to access your preferences: ${token}`,
-		});
-	} catch (err) {
-		ctx.log.warn("emdash-matchday: failed to send account-access email", { email, err: String(err) });
-	}
+function siteName(ctx: PluginContext): string {
+	const name = (ctx.site as { name?: unknown } | undefined)?.name;
+	return typeof name === "string" && name.trim() !== "" ? name.trim() : "the club";
 }
 
-// -- Zod schemas ------------------------------------------------------------
+// -- Route logic -----------------------------------------------------------
 
-const topicEnum = z.enum(TOPICS);
-const channelEnum = z.enum(CHANNELS);
+/** Topic ids as a readable list for email copy: "news, events and squads". */
+function topicList(topics: readonly string[]): string {
+	if (topics.length <= 1) return topics.join("");
+	return `${topics.slice(0, -1).join(", ")} and ${topics[topics.length - 1]}`;
+}
 
-const subscribeInput = z.object({
-	email: z.string().email(),
-	topics: z.array(topicEnum).min(1),
-	channels: z.array(channelEnum).min(1),
-});
+/** The part of an email that hands over a code: a link when the site set a template, else the code. */
+function codeLines(template: string | null, token: string, action: string): string {
+	const link = linkFor(template, token);
+	return link ? `Open this link to ${action}:\n${link}` : `Enter this code on the club website to ${action}.\nCode: ${token}`;
+}
 
-const verifyInput = z.object({ token: z.string().min(1) });
-
-const unsubscribeInput = z.object({
-	token: z.string().min(1).optional(),
-	email: z.string().email().optional(),
-	topic: topicEnum.optional(),
-	channel: channelEnum.optional(),
-});
-
-const accountInput = z.object({ token: z.string().min(1) });
-
-const requestLinkInput = z.object({ email: z.string().email() });
-
-const accountUpdateInput = z.object({
-	token: z.string().min(1),
-	topics: z.array(topicEnum),
-	channels: z.array(channelEnum),
-});
-
-const pushSubscribeInput = z.object({
-	token: z.string().min(1),
-	endpoint: z.string().min(1),
-	p256dh: z.string().min(1),
-	auth: z.string().min(1),
-});
-
-const cronTriggerInput = z.object({ secret: z.string().min(1) });
-
-// -- Route logic --------------------------------------------------------
-// Exported (not just used by the routes map below) so tests can call
-// these directly against a fake PluginContext without going through
-// the SandboxedPlugin RPC boundary.
-
-export async function handleSubscribe(input: z.infer<typeof subscribeInput>, ctx: PluginContext) {
-	const { email, topics, channels } = input;
+/**
+ * Public. Asks the owner of the address to confirm, and does nothing else:
+ * subscriptions are only added by `verify`, with the token from the email.
+ * The answer is the same whatever the address's state, and the token is
+ * never returned, so nobody can confirm an address they cannot read.
+ */
+export async function handleSubscribe(input: unknown, ctx: PluginContext) {
+	const config = await readSettings(ctx.settings);
+	const { email, topics, channels } = parseSubscribe(input, config.topics);
 	const fan = await findOrCreateFan(ctx, email);
 
-	for (const topic of topics as Topic[]) {
-		for (const channel of channels as Channel[]) {
-			const { created } = await upsertSubscription(ctx, fan.id, topic, channel);
-			if (created) {
-				await logConsent(ctx, { fanId: fan.id, action: "subscribe", topic, channel });
-			}
-		}
-	}
-
-	if (!fan.data.verifiedAt) {
-		const token = await mintToken(ctx, fan.id, "double-opt-in", 24);
-		await maybeSendVerificationEmail(ctx, fan.data.email, token);
-		return { fanId: fan.id, verified: false, verificationToken: token };
-	}
-
-	return { fanId: fan.id, verified: true };
+	const token = await mintToken(ctx, fan.id, "double-opt-in", 24, { topics, channels });
+	await sendOrWarn(
+		ctx,
+		fan.data.email,
+		"Confirm your subscription",
+		`Please confirm that you want ${topicList(topics)} updates from ${siteName(ctx)}.\n\n${codeLines(config.confirmUrl, token, "confirm")}\n\nThe code works for 24 hours. If you did not ask for this, ignore this email and nothing will change.`,
+		"confirmation",
+	);
+	return { sent: true };
 }
 
-export async function handleVerify(input: z.infer<typeof verifyInput>, ctx: PluginContext) {
-	const row = await requireToken(ctx, input.token, "double-opt-in");
-	await markFanVerified(ctx, row.fanId);
-	await logConsent(ctx, { fanId: row.fanId, action: "verify" });
-	await tokensStore(ctx).delete(input.token);
+/** Public. Confirms the address and adds the subscriptions the token was minted for. */
+export async function handleVerify(input: unknown, ctx: PluginContext) {
+	const config = await readSettings(ctx.settings);
+	const { token } = parseToken(input);
+	const row = await requireToken(ctx, token, "double-opt-in");
+	await tokensStore(ctx).delete(token);
 
 	const fan = await getFan(ctx, row.fanId);
-	return { verified: true, email: fan?.email ?? null };
-}
-
-export async function handleUnsubscribe(input: z.infer<typeof unsubscribeInput>, ctx: PluginContext) {
-	// Mode (a): token-based -- removes exactly the subscription the
-	// unsubscribe token was minted for.
-	if (input.token) {
-		const row = await requireToken(ctx, input.token, "unsubscribe");
-		await tokensStore(ctx).delete(input.token);
-		if (row.topic && row.channel) {
-			await removeSubscription(ctx, row.fanId, row.topic, row.channel);
-			await logConsent(ctx, { fanId: row.fanId, action: "unsubscribe", topic: row.topic, channel: row.channel });
-			return { unsubscribed: true };
+	if (!fan) throw new Error("Fan not found");
+	if (!fan.verifiedAt) {
+		await markFanVerified(ctx, row.fanId);
+		await logConsent(ctx, { fanId: row.fanId, action: "verify" });
+	}
+	// Topics removed from the site since the email went out are skipped.
+	const topics = (row.topics ?? []).filter((topic) => config.topics.includes(topic));
+	for (const topic of topics) {
+		for (const channel of row.channels ?? []) {
+			const { created } = await upsertSubscription(ctx, row.fanId, topic, channel);
+			if (created) await logConsent(ctx, { fanId: row.fanId, action: "subscribe", topic, channel });
 		}
-		// Token minted without a specific topic/channel -- treat as a
-		// global unsubscribe (same semantics as mode (b) with no topic).
-		await removeAllEmailSubscriptions(ctx, row.fanId);
-		await logConsent(ctx, { fanId: row.fanId, action: "global-unsubscribe" });
-		return { unsubscribed: true };
 	}
-
-	// Mode (b): direct email (+ optional topic/channel).
-	if (!input.email) throw new Error("Either token or email is required");
-	const fan = await findFanByEmail(ctx, input.email);
-	if (!fan) return { unsubscribed: true }; // don't leak whether the address exists
-
-	if (input.topic) {
-		const channel = input.channel ?? "email";
-		await removeSubscription(ctx, fan.id, input.topic, channel);
-		await logConsent(ctx, { fanId: fan.id, action: "unsubscribe", topic: input.topic, channel });
-		return { unsubscribed: true };
-	}
-
-	// No topic -- global unsubscribe: remove ALL email-channel subscriptions.
-	await removeAllEmailSubscriptions(ctx, fan.id);
-	await logConsent(ctx, { fanId: fan.id, action: "global-unsubscribe" });
-	return { unsubscribed: true };
+	return { verified: true, email: fan.email };
 }
 
-export async function handleAccount(input: z.infer<typeof accountInput>, ctx: PluginContext) {
-	const row = await requireToken(ctx, input.token, "account-access");
+/**
+ * Public. With a signed `token` (from the end of any email), unsubscribes at
+ * once. With an `email`, mails that address a one-click unsubscribe code
+ * instead of acting, so nobody can unsubscribe someone else; the answer is
+ * the same whether or not the address is known.
+ */
+export async function handleUnsubscribe(input: unknown, ctx: PluginContext) {
+	const config = await readSettings(ctx.settings);
+	const parsed = parseUnsubscribe(input, config.topics);
+	const secret = await unsubscribeSecret(ctx);
+
+	if (parsed.token) {
+		const scope = await readUnsubscribe(parsed.token, secret);
+		if (!scope) throw new Error("Unsubscribe code is not valid");
+		if (scope.topic) {
+			await removeSubscription(ctx, scope.fanId, scope.topic, scope.channel);
+			await logConsent(ctx, { fanId: scope.fanId, action: "unsubscribe", topic: scope.topic, channel: scope.channel });
+		} else {
+			await removeAllEmailSubscriptions(ctx, scope.fanId);
+			await logConsent(ctx, { fanId: scope.fanId, action: "global-unsubscribe" });
+		}
+		return { unsubscribed: true };
+	}
+
+	const fan = parsed.email ? await findFanByEmail(ctx, parsed.email) : null;
+	if (fan) {
+		const topic = parsed.topic ?? null;
+		const code = await signUnsubscribe({ fanId: fan.id, topic, channel: topic ? (parsed.channel ?? "email") : "email" }, secret);
+		const what = topic ? `"${topic}" updates` : "all email updates";
+		await sendOrWarn(
+			ctx,
+			fan.data.email,
+			"Unsubscribe from club updates",
+			`Someone asked to stop ${what} from ${siteName(ctx)} to this address.\n\n${codeLines(config.unsubscribeUrl, code, "unsubscribe")}\n\nIf this was not you, ignore this email and nothing will change.`,
+			"unsubscribe",
+		);
+	}
+	// The same response whether or not the address is known.
+	return { sent: true };
+}
+
+export async function handleAccount(input: unknown, ctx: PluginContext) {
+	const { token } = parseToken(input);
+	const row = await requireToken(ctx, token, "account-access");
 	const fan = await getFan(ctx, row.fanId);
 	if (!fan) throw new Error("Fan not found");
 
 	const subs = await listFanSubscriptions(ctx, row.fanId);
-	const subscriptions = subs.map((s) => ({ topic: s.data.topic, channel: s.data.channel }));
-
-	const pushStore = (ctx.storage as unknown as {
-		push_subscriptions: { query(opts: { where: Record<string, unknown>; limit?: number }): Promise<{ items: unknown[] }> };
-	}).push_subscriptions;
-	const pushRows = await pushStore.query({ where: { fanId: row.fanId }, limit: 10 });
+	const pushStore = (
+		ctx.storage as unknown as {
+			push_subscriptions: { query(opts: { where: Record<string, unknown>; limit?: number }): Promise<{ items: unknown[] }> };
+		}
+	).push_subscriptions;
+	const pushRows = await pushStore.query({ where: { fanId: row.fanId }, limit: 1 });
+	const config = await readSettings(ctx.settings);
 
 	return {
 		email: fan.email,
 		verified: Boolean(fan.verifiedAt),
-		subscriptions,
+		subscriptions: subs.map((s) => ({ topic: s.data.topic, channel: s.data.channel })),
 		hasPushSubscription: pushRows.items.length > 0,
+		availableTopics: config.topics,
 	};
 }
 
-export async function handleRequestLink(input: z.infer<typeof requestLinkInput>, ctx: PluginContext) {
-	const fan = await findFanByEmail(ctx, input.email);
+export async function handleRequestLink(input: unknown, ctx: PluginContext) {
+	const config = await readSettings(ctx.settings);
+	const { email } = parseRequestLink(input);
+	const fan = await findFanByEmail(ctx, email);
 	if (fan) {
 		const token = await mintToken(ctx, fan.id, "account-access", 2);
-		await maybeSendAccessLinkEmail(ctx, fan.data.email, token);
+		await sendOrWarn(
+			ctx,
+			fan.data.email,
+			"Your preferences link",
+			`You asked to change your updates from ${siteName(ctx)}.\n\n${codeLines(config.preferencesUrl, token, "choose your updates")}\n\nIt works for 2 hours. If you did not ask for this, ignore this email.`,
+			"account access",
+		);
 	}
-	// Always the same response regardless of whether the fan exists --
-	// don't leak whether an address is subscribed.
+	// The same response whether or not the address is known.
 	return { sent: true };
 }
 
-export async function handleAccountUpdate(input: z.infer<typeof accountUpdateInput>, ctx: PluginContext) {
-	const row = await requireToken(ctx, input.token, "account-access");
-	const wanted = new Set<string>();
-	for (const topic of input.topics as Topic[]) {
-		for (const channel of input.channels as Channel[]) {
-			wanted.add(`${topic}:${channel}`);
-		}
+export async function handleAccountUpdate(input: unknown, ctx: PluginContext) {
+	const config = await readSettings(ctx.settings);
+	const parsed = parseAccountUpdate(input, config.topics);
+	const row = await requireToken(ctx, parsed.token, "account-access");
+
+	const wanted = new Map<string, { topic: string; channel: (typeof parsed.channels)[number] }>();
+	for (const topic of parsed.topics) {
+		for (const channel of parsed.channels) wanted.set(`${topic}\u0000${channel}`, { topic, channel });
 	}
-
 	const current = await listFanSubscriptions(ctx, row.fanId);
-	const currentKeys = new Set(current.map((s) => `${s.data.topic}:${s.data.channel}`));
+	const currentKeys = new Set(current.map((s) => `${s.data.topic}\u0000${s.data.channel}`));
 
-	// Add missing.
-	for (const key of wanted) {
+	for (const [key, { topic, channel }] of wanted) {
 		if (currentKeys.has(key)) continue;
-		const [topic, channel] = key.split(":") as [Topic, Channel];
 		const { created } = await upsertSubscription(ctx, row.fanId, topic, channel);
 		if (created) await logConsent(ctx, { fanId: row.fanId, action: "subscribe", topic, channel });
 	}
-
-	// Remove no-longer-wanted.
 	for (const sub of current) {
-		const key = `${sub.data.topic}:${sub.data.channel}`;
-		if (wanted.has(key)) continue;
+		if (wanted.has(`${sub.data.topic}\u0000${sub.data.channel}`)) continue;
 		await removeSubscription(ctx, row.fanId, sub.data.topic, sub.data.channel);
 		await logConsent(ctx, { fanId: row.fanId, action: "unsubscribe", topic: sub.data.topic, channel: sub.data.channel });
 	}
-
 	return { updated: true };
 }
 
-export async function handlePushSubscribe(input: z.infer<typeof pushSubscribeInput>, ctx: PluginContext) {
-	const row = await requireToken(ctx, input.token, "account-access");
+export async function handlePushSubscribe(input: unknown, ctx: PluginContext) {
+	const parsed = parsePushSubscribe(input);
+	const row = await requireToken(ctx, parsed.token, "account-access");
 	const result = await upsertPushSubscription(ctx, {
 		fanId: row.fanId,
-		endpoint: input.endpoint,
-		p256dh: input.p256dh,
-		auth: input.auth,
+		endpoint: parsed.endpoint,
+		p256dh: parsed.p256dh,
+		auth: parsed.auth,
 	});
 	return { subscribed: true, created: result.created };
 }
 
-export async function handleCronTrigger(input: z.infer<typeof cronTriggerInput>, ctx: PluginContext) {
-	const expected = await ctx.kv.get<string>("settings:matchdayCronSecret");
-	if (!expected || input.secret !== expected) {
-		throw new Error("Invalid or unconfigured cron secret");
-	}
+/** Constant-time string comparison, so the secret cannot be guessed byte by byte. */
+function sameSecret(a: string, b: string): boolean {
+	const enc = new TextEncoder();
+	const x = enc.encode(a);
+	const y = enc.encode(b);
+	let diff = x.length ^ y.length;
+	for (let i = 0; i < Math.max(x.length, y.length); i += 1) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+	return diff === 0;
+}
+
+export async function handleCronTrigger(input: unknown, ctx: PluginContext) {
+	const { secret } = parseCronTrigger(input);
+	const expected = await readCronSecret(ctx.settings, ctx.kv);
+	if (!expected || !sameSecret(secret, expected)) throw new Error("Invalid or unconfigured cron secret");
 	const remindersSent = await runReminderSweep(ctx);
 	return { remindersSent, ranAt: new Date().toISOString() };
 }
 
-const adminSettingsInput = z.object({
-	matchdayCronSecret: z.string().min(16, "Must be at least 16 characters — use `openssl rand -hex 32`."),
-});
-
-/** Writes the shared secret `cron-trigger` compares incoming calls
- * against. Deliberately NOT `public: true` (see the routes map below) —
- * this requires a normal authenticated EmDash admin session, unlike
- * `cron-trigger` itself which is secret-gated instead of session-gated
- * because it's called by the host site's own worker.ts, not a browser. */
-export async function handleAdminSettings(input: z.infer<typeof adminSettingsInput>, ctx: PluginContext) {
-	await ctx.kv.set("settings:matchdayCronSecret", input.matchdayCronSecret);
+/** Saves the `cron-trigger` secret. Admin session required (not public). */
+export async function handleAdminSettings(input: unknown, ctx: PluginContext) {
+	const { cronSecret } = parseAdminSettings(input);
+	await ctx.settings.set(CRON_SECRET_SETTING, cronSecret);
 	return { saved: true };
 }
 
-// -- SandboxedPlugin default export -----------------------------------
+/** Mails a newly published news entry to its confirmed subscribers, once per fan. */
+export async function handleNewsPublished(event: { collection: string; content: Record<string, unknown> }, ctx: PluginContext) {
+	const config = await readSettings(ctx.settings);
+	if (event.collection !== config.newsCollection) return 0;
+	if (!ctx.email) {
+		ctx.log.warn("matchday: no email provider is configured, skipping the news fan-out");
+		return 0;
+	}
+	const entryId = typeof event.content.id === "string" ? event.content.id : null;
+	const { title, excerpt } = newsSummary(event.content);
+	const secret = await unsubscribeSecret(ctx);
+	let sent = 0;
+	for (const subscriber of await emailSubscribersForTopic(ctx, config.newsTopic)) {
+		if (entryId && !(await claimReminderSend(ctx, subscriber.fanId, entryId, "news-email"))) continue;
+		try {
+			const footer = await emailFooter(config, secret, subscriber.fanId, config.newsTopic);
+			await ctx.email.send({ to: subscriber.email, subject: `New post: ${title}`, text: excerpt + footer });
+			sent += 1;
+		} catch (err) {
+			ctx.log.warn("matchday: failed to send a news email", { err: String(err) });
+		}
+	}
+	return sent;
+}
 
-export default {
+/** Schedules the recurring sweep. Safe to repeat: the task is keyed by name. */
+async function scheduleSweep(ctx: PluginContext): Promise<void> {
+	if (!ctx.cron) return;
+	await ctx.cron.schedule(SWEEP_TASK, { schedule: SWEEP_SCHEDULE });
+}
+
+// -- SandboxedPlugin default export -----------------------------------------
+
+const plugin: SandboxedPlugin = {
 	hooks: {
-		// This won't fire on deployed Workers per the known limitation
-		// (README.md's "Cron on Cloudflare Workers" section) but WILL
-		// fire in local `astro dev` -- implemented fully, not stubbed,
-		// and shares runReminderSweep with the cron-trigger route so
-		// there is exactly one sweep implementation.
-		cron: async (_event, ctx) => {
+		"plugin:activate": async (_event, ctx) => {
+			await scheduleSweep(ctx);
+		},
+
+		// Runs where the host runs plugin cron: in `astro dev`, and on Workers
+		// when the site exports EmDash's scheduled() handler with a Cron
+		// Trigger. The `cron-trigger` route is the fallback for other hosts.
+		cron: async (event, ctx) => {
+			if (event.name !== SWEEP_TASK) return;
 			await runReminderSweep(ctx);
 		},
 
-		// Marketing fan-out must never block the actual content publish
-		// -- errorPolicy: "continue" (docs.emdashcms.com/plugins/creating-plugins/hooks/),
-		// same config-object shape as emdash-sports's content:afterSave.
+		// A fan-out must never block the publish itself.
 		"content:afterPublish": {
 			errorPolicy: "continue",
 			handler: async (event, ctx) => {
-				if (event.collection !== "posts") return;
-				const content = event.content as Record<string, unknown> | undefined;
-				const title = (content as any)?.title ?? (content as any)?.data?.title ?? "New post";
-				const excerpt =
-					(content as any)?.excerpt ?? (content as any)?.data?.excerpt ?? "Check out our latest post.";
-
-				const subscribers = await emailSubscribersForTopic(ctx, "news");
-				for (const subscriber of subscribers) {
-					try {
-						if (!ctx.email) {
-							ctx.log.warn("emdash-matchday: email:send capability unavailable, skipping news fan-out");
-							break;
-						}
-						await ctx.email.send({
-							to: subscriber.email,
-							subject: `New post: ${title}`,
-							text: String(excerpt),
-						});
-					} catch (err) {
-						ctx.log.warn("emdash-matchday: failed to send news fan-out email", {
-							to: subscriber.email,
-							err: String(err),
-						});
-					}
-				}
+				await handleNewsPublished(event, ctx);
 			},
 		},
 	},
 
 	routes: {
-		subscribe: {
-			public: true,
-			input: subscribeInput,
-			handler: async (routeCtx, ctx) => handleSubscribe(routeCtx.input as z.infer<typeof subscribeInput>, ctx),
-		},
-
-		verify: {
-			public: true,
-			input: verifyInput,
-			handler: async (routeCtx, ctx) => handleVerify(routeCtx.input as z.infer<typeof verifyInput>, ctx),
-		},
-
-		unsubscribe: {
-			public: true,
-			input: unsubscribeInput,
-			handler: async (routeCtx, ctx) => handleUnsubscribe(routeCtx.input as z.infer<typeof unsubscribeInput>, ctx),
-		},
-
-		// GET -- input schema is REQUIRED for GET query params to reach
-		// routeCtx.input at all, per emdash-sports/src/plugin.ts's `standings`
-		// route comment (confirmed the hard way in this codebase).
-		account: {
-			public: true,
-			input: accountInput,
-			handler: async (routeCtx, ctx) => handleAccount(routeCtx.input as z.infer<typeof accountInput>, ctx),
-		},
-
-		"account/request-link": {
-			public: true,
-			input: requestLinkInput,
-			handler: async (routeCtx, ctx) => handleRequestLink(routeCtx.input as z.infer<typeof requestLinkInput>, ctx),
-		},
-
-		"account/update": {
-			public: true,
-			input: accountUpdateInput,
-			handler: async (routeCtx, ctx) => handleAccountUpdate(routeCtx.input as z.infer<typeof accountUpdateInput>, ctx),
-		},
-
-		"push/subscribe": {
-			public: true,
-			input: pushSubscribeInput,
-			handler: async (routeCtx, ctx) => handlePushSubscribe(routeCtx.input as z.infer<typeof pushSubscribeInput>, ctx),
-		},
-
-		// Secret-gated (settings:matchdayCronSecret) rather than
-		// `public: false` -- this route IS meant to be called
-		// unauthenticated, by the host site's own worker.ts scheduled()
-		// handler, per README.md's "Cron on Cloudflare Workers" workaround.
-		"cron-trigger": {
-			public: true,
-			input: cronTriggerInput,
-			handler: async (routeCtx, ctx) => handleCronTrigger(routeCtx.input as z.infer<typeof cronTriggerInput>, ctx),
-		},
-
-		// No `public: true` -- requires a real admin session, unlike
-		// cron-trigger above. Sets the shared secret cron-trigger checks.
-		"admin/settings": {
-			input: adminSettingsInput,
-			handler: async (routeCtx, ctx) => handleAdminSettings(routeCtx.input as z.infer<typeof adminSettingsInput>, ctx),
-		},
+		subscribe: { public: true, handler: async (routeCtx, ctx) => handleSubscribe(routeCtx.input, ctx) },
+		verify: { public: true, handler: async (routeCtx, ctx) => handleVerify(routeCtx.input, ctx) },
+		unsubscribe: { public: true, handler: async (routeCtx, ctx) => handleUnsubscribe(routeCtx.input, ctx) },
+		account: { public: true, handler: async (routeCtx, ctx) => handleAccount(routeCtx.input, ctx) },
+		"account/request-link": { public: true, handler: async (routeCtx, ctx) => handleRequestLink(routeCtx.input, ctx) },
+		"account/update": { public: true, handler: async (routeCtx, ctx) => handleAccountUpdate(routeCtx.input, ctx) },
+		"push/subscribe": { public: true, handler: async (routeCtx, ctx) => handlePushSubscribe(routeCtx.input, ctx) },
+		// Public but secret-gated: called by the site's own scheduler, not a browser.
+		"cron-trigger": { public: true, handler: async (routeCtx, ctx) => handleCronTrigger(routeCtx.input, ctx) },
+		// Admin session required.
+		"admin/settings": { handler: async (routeCtx, ctx) => handleAdminSettings(routeCtx.input, ctx) },
 	},
-} satisfies SandboxedPlugin;
+};
 
-// Re-exported for tests (isUniqueViolation, isTopic, isChannel, normalizeEmail
-// are exercised directly rather than only through route handlers).
-export { isUniqueViolation, isTopic, isChannel, normalizeEmail };
+export default plugin;
+
+// Re-exported for tests.
+export { isUniqueViolation, normalizeEmail };

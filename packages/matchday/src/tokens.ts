@@ -7,8 +7,7 @@
  * looking it up is a direct storage `get(id)`.
  *
  * We additionally HMAC-sign the token value itself (Web Crypto only —
- * this plugin is sandboxed and must be Node-`crypto`-free, per
- * dashcommerce's `stripe/webhook-verify.ts`) so a token handed back to
+ * this plugin is sandboxed and must be free of Node `crypto`) so a token handed back to
  * a caller carries tamper-evidence independent of the storage lookup.
  * In practice the storage lookup alone is sufficient (an attacker
  * cannot enumerate random 128-bit tokens), but signing costs nothing
@@ -16,9 +15,7 @@
  * unit-test in isolation from storage.
  */
 
-// Alphabet excludes visually-ambiguous characters (0/O, 1/I/L) — same
-// convention as dashcommerce's `tickets/reference.ts`, useful here too
-// since a verification token may end up copy-typed from an email on a
+// Alphabet excludes visually ambiguous characters (0/O, 1/I/L), since a verification token may end up copy-typed from an email on a
 // phone screen if a mail client mangles the link.
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
 
@@ -58,7 +55,7 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
 	return diff === 0;
 }
 
-async function hmacSha256Hex(secret: string, data: string): Promise<string> {
+export async function hmacSha256Hex(secret: string, data: string): Promise<string> {
 	const encoder = new TextEncoder();
 	const key = await crypto.subtle.importKey(
 		"raw",
@@ -80,8 +77,7 @@ export async function signPayload(payload: string, secret: string): Promise<stri
 
 /** Verifies a `${payload}.${signatureHex}` string produced by
  * `signPayload`. Returns the original payload on success, or `null` if
- * the signature is missing/tampered. Constant-time comparison, same
- * technique as `webhook-verify.ts#verifyStripeSignature`. */
+ * the signature is missing/tampered. Constant-time comparison. */
 export async function verifyPayload(signed: string, secret: string): Promise<string | null> {
 	const idx = signed.lastIndexOf(".");
 	if (idx === -1) return null;
