@@ -1,3 +1,10 @@
+// LEGACY (0.1.x), FROZEN. The plugin no longer imports this file: scoring
+// and tables now come from @matchsheet/core. It stays only as the "before"
+// side of core's MS-7 parity test (packages/core/tests/parity.test.ts),
+// which imports it by relative path. It is not bundled (nothing in
+// src/plugin.ts reaches it) and is excluded from this package's typecheck,
+// as core checks it with tsconfig.parity.json. Remove it once the parity
+// test keeps its own copy.
 // standings.ts — the standings engine (BUILD_PLAN.md M3 items 2-4).
 //
 // Deliberately reuses the shape already proven in the site's own
@@ -7,7 +14,7 @@
 // instead of computed inline on every page request. Site-specific
 // resolution (club/squad aliasing, seed-key fallbacks) stays in the site's
 // src/lib/refs.ts and src/lib/matches.ts; this module only needs already-
-// normalised Match[] input, so it has zero Nondies-specific code.
+// normalised Match[] input, so it has zero club-specific code.
 
 import { computeBonusPoints, resultPoints, type PointsScheme } from "./scoring";
 

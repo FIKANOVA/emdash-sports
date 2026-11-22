@@ -1,22 +1,22 @@
 {
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
-	"slug": "emdash-sports",
-	// TODO: replace with a real Atmosphere (Bluesky) account DID/handle before
-	// this plugin is ever published to the registry/marketplace (SPEC.md §4:
-	// "own repo, MIT, separate publish"). Not needed for `build`/`validate`/
-	// local trusted-mode use against this site -- only `publish` enforces
-	// publisher pinning. Fikanova doesn't have an Atmosphere account set up
-	// yet; this is a fresh-session TODO, not a blocker for shipping M3.
-	"publisher": "fikanova.co.ke",
+	"slug": "sports",
+	// PLACEHOLDER. Replace with the Fikanova Atmosphere account DID before the
+	// first registry release (SPEC M8, founder task FD-9). `build`, `validate`
+	// and `bundle` do not check it; `publish` and automated-release setup
+	// refuse to run when it does not match the signed-in account.
+	"publisher": "did:plc:replace-with-fikanova-atmosphere-did",
 
 	"license": "MIT",
 	"author": { "name": "Fikanova Limited", "url": "https://fikanova.co.ke" },
 	"security": { "email": "security@fikanova.co.ke" },
 
-	"name": "emdash-sports",
-	"description": "Reusable sports-club framework for EmDash: configurable standings engine (rugby union 15s/7s built-in, extensible), manual override rows, pool-to-knockout seeding, and ICS calendar feeds. Works for any club/sport via config -- nothing club-specific lives in the plugin.",
-	"keywords": ["sports", "rugby", "standings", "ics", "league-table"],
+	"name": "MatchSheet Sports",
+	"description": "Fixtures, results, league tables and calendar feeds for any club and sport. Rugby union, sevens and football packs built in.",
+	// The registry allows at most five keywords. "results" and "club" are
+	// covered by the description; package.json carries the full list.
+	"keywords": ["sports", "rugby", "football", "fixtures", "league table"],
 	"repo": "https://github.com/FIKANOVA/emdash-sports",
 
 	"capabilities": ["content:read"],
@@ -27,6 +27,56 @@
 		},
 		"overrides": {
 			"indexes": ["competition", "teamId", ["competition", "teamId"]]
+		}
+	},
+
+	"admin": {
+		// Rendered by EmDash's generated plugin settings form and writable
+		// through the admin settings API, so set-up stays scriptable.
+		// Defaults must match DEFAULT_SETTINGS in src/settings.ts.
+		"settingsSchema": {
+			"fixturesCollection": {
+				"type": "string",
+				"label": "Fixtures collection",
+				"description": "Collection slug holding fixtures and results.",
+				"default": "fixtures_results"
+			},
+			"teamsCollection": {
+				"type": "string",
+				"label": "Teams collection",
+				"description": "Collection slug holding clubs or teams. Used for team names in tables and calendars. Optional.",
+				"default": "clubs"
+			},
+			"competitionsCollection": {
+				"type": "string",
+				"label": "Competitions collection",
+				"description": "Collection slug holding competitions, when fixtures reference one. Optional.",
+				"default": "competitions"
+			},
+			"defaultPack": {
+				"type": "select",
+				"label": "Default sport",
+				"description": "Sport pack for competitions not listed below.",
+				"options": [
+					{ "value": "rugby-union-15s", "label": "Rugby union (15s)" },
+					{ "value": "rugby-sevens", "label": "Rugby sevens" },
+					{ "value": "football", "label": "Football" }
+				],
+				"default": "rugby-union-15s"
+			},
+			"competitionPacks": {
+				"type": "string",
+				"multiline": true,
+				"label": "Sport per competition",
+				"description": "One line per competition: Competition = pack-id, optionally followed by a comma and a points-scheme id. Example: Five-a-side Cup = football",
+				"default": ""
+			},
+			"publishedOnly": {
+				"type": "boolean",
+				"label": "Published fixtures only",
+				"description": "Leave drafts out of tables and calendars. On by default because those routes are public; turn off only if drafts may be seen by anyone.",
+				"default": true
+			}
 		}
 	}
 }

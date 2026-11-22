@@ -1,0 +1,8 @@
+{
+  // The plugin-side MS-7 parity test imports the frozen 0.1.x engine, which
+  // predates noUncheckedIndexedAccess. Checked here on its own.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": false },
+  "include": ["tests/unit/parity.test.ts", "tests/shims.d.ts"],
+  "exclude": ["node_modules", "dist"]
+}

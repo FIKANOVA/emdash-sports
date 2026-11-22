@@ -1,44 +1,81 @@
 # Changelog
 
-All notable changes to `@fikanova/emdash-sports` are documented here.
-Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
+All notable changes to MatchSheet Sports (`@matchsheet/sports`, registry
+slug `sports`) are documented here. Format follows
+[Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 0.2.0 (unreleased)
+
+Rebuilt on `@matchsheet/core` as part of MatchSheet.
+
+### Breaking
+
+- Plugin slug is now `sports` (was `emdash-sports`); listing name
+  "MatchSheet Sports"; npm package `@matchsheet/sports` (was
+  `@fikanova/emdash-sports`). Route URLs move to
+  `/_emdash/api/plugins/sports/…`.
+- Plugin storage is namespaced by plugin id, so overrides stored by 0.1.x
+  must be moved with the new `migrate` route (README, "Upgrading from
+  emdash-sports 0.1").
+- Override storage ids now include season and group
+  (`competition::season::group::teamId`), so overrides for different
+  seasons no longer overwrite each other. `migrate` re-keys old records.
+- Draft fixtures are left out of the public `standings`, `ics`,
+  `ics-single` and `calendar` routes by default (`publishedOnly` is on).
+  0.1.x included drafts. Turn the setting off only if drafts may be public.
 
 ### Added
 
-- `./ics` subpath export (`package.json`) pointing directly at
-  `src/ics.ts`'s source -- lets site code (or any consumer) import
-  `buildIcsFeed`/`buildIcsSingleEvent` with zero plugin-runtime dependency,
-  sidestepping the dev-runtime gap logged below where the plugin's own
-  `ics`/`ics-single` routes don't behave as documented locally. This is the
-  concrete next step the M3 build log recommended: "the
-  `buildIcsFeed`/`buildIcsSingleEvent` functions are already pure and
-  importable straight into an Astro route." Used by the site's
-  `/calendar/[id].ics.ts` route (BUILD_PLAN.md M3 item 6's "Add to
-  calendar" UI, wired up after M4).
+- Settings (SPEC M3): `fixturesCollection`, `teamsCollection`,
+  `competitionsCollection`, `defaultPack`, `competitionPacks` (a sport pack
+  and optional points scheme per competition), `publishedOnly`. Declared in
+  `admin.settingsSchema`, so the admin's generated form and the settings API
+  both work.
+- Football and rugby sevens packs alongside rugby union 15s, from core.
+- Match events (SPEC M4): an `events` field on a fixture gives the score
+  when no score is entered.
+- Team names in tables and calendars from the teams collection; competitions
+  can be named by id, slug or name.
+- `calendar` route: a real `text/calendar` response for `webcal://`
+  subscriptions and single-fixture downloads.
+- `migrate` route (admins): one-off upgrade from 0.1.x storage, with dry run.
+- `config` route: settings as read, with warnings.
+- `overrides-list` route; `overrides` with `row: null` deletes an override.
+- Cache invalidation on fixture, team or competition save, delete, publish,
+  unpublish and restore, and when settings change.
+- Vitest tests: unit tests in Node, plugin tests in workerd with
+  `@emdash-cms/plugin-test`, a plugin-side MS-7 parity test against 0.1.x,
+  and build checks for MS-10, MS-12 and MS-22.
+- `AGENTS.md`.
 
-## 0.1.0 -- 2026-07-19
+### Security
 
-Initial release. BUILD_PLAN.md M3.
+- `ics-single` and `calendar?id=` honour `publishedOnly`: a draft fixture's
+  id gives "Fixture not found." (404 on `calendar`).
+- The public `standings` route caches only tables with at least one row, so
+  requests for made-up competitions, seasons or groups no longer add
+  storage rows.
 
-### Added
+### Changed
 
-- `scoring.ts`: scoring-event point values (try 5 / conversion 2 / penalty 3
-  / drop goal 3 / penalty try 7); `PointsScheme` registry with two built-in
-  schemes (`rugby-union-15s-league`: 4/2/0 + four-try and losing bonus
-  points; `rugby-sevens-tournament`: 3/2/1, no bonus).
-- `standings.ts`: `computeStandingsWithScheme` -- league/pool table
-  computation from completed matches under a configurable scheme, with
-  manual-override support (editor-corrected rows always win) and
-  pool-to-knockout seeding/bracket pairing for tournament formats.
-- `ics.ts`: RFC 5545 calendar feed generation (`buildIcsFeed`,
-  `buildIcsSingleEvent`).
-- `emdash-plugin.jsonc` manifest: `content:read` capability, `standings`
-  and `overrides` storage collections.
-- `src/plugin.ts`: `content:afterSave` hook (recomputes and caches
-  standings for the saved fixture's competition/season); `standings`,
-  `overrides`, `ics`, `ics-single` API routes.
-- Sandboxed-plugin format (current EmDash authoring shape: manifest +
-  `src/plugin.ts` built via `@emdash-cms/plugin-cli`), registered in the
-  site's `astro.config.mjs` under `sandboxed: []`.
+- Scoring, tables and seeding come from `@matchsheet/core`, bundled at build
+  time. The 0.1.x `scoring.ts` and `standings.ts` are no longer used by the
+  plugin and stay only as the reference for parity tests.
+- The standings `group` input is now honoured; tables can be sliced by pool.
+- Overrides route requires the `content:edit_any` permission; `migrate`
+  requires `plugins:manage`.
+- Route input is validated by hand for every route (no Zod in the bundle).
+
+### Fixed
+
+- Tables and feeds silently stopped at 100 fixtures: `content.list` is capped
+  at 100 per page and 0.1.x asked for 500 in one call. The plugin now follows
+  cursors.
+- Override queries were capped at 100 per page in the same way.
+- Season-specific overrides applied to every season.
+
+## 0.1.0 (2026-07-19)
+
+Initial version, developed inside a club site repository: rugby union 15s and
+sevens points schemes, standings with manual overrides, pool-to-knockout
+seeding, ICS feeds, `content:afterSave` cache recompute.

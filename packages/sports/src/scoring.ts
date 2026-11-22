@@ -1,9 +1,16 @@
+// LEGACY (0.1.x), FROZEN. The plugin no longer imports this file: scoring
+// and tables now come from @matchsheet/core. It stays only as the "before"
+// side of core's MS-7 parity test (packages/core/tests/parity.test.ts),
+// which imports it by relative path. It is not bundled (nothing in
+// src/plugin.ts reaches it) and is excluded from this package's typecheck,
+// as core checks it with tsconfig.parity.json. Remove it once the parity
+// test keeps its own copy.
 // scoring.ts — points-scheme registry and bonus-point computation.
 //
 // BUILD_PLAN.md M3 items 1-2: a per-match scoring-event log (try 5 /
 // conversion 2 / penalty 3 / drop goal 3 / penalty try 7) plus configurable
 // points schemes (15s league: 4/2/0 + bonus; 7s/10s tournament: 3/2/1, no
-// bonus). This module is club-agnostic — Nondies-specific competition names
+// bonus). This module is club-agnostic — club-specific competition names
 // and which scheme applies to which competition live in the site's own
 // config (astro.config.mjs), never hardcoded here.
 

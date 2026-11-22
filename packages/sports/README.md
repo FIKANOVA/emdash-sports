@@ -1,25 +1,30 @@
-# emdash-sports
+# MatchSheet Sports
 
-Reusable sports-club framework for [EmDash CMS](https://emdashcms.com): a
-configurable standings engine (rugby union 15s/7s built in, extensible to any
-points scheme), manual override rows for editor corrections, pool-to-knockout
-seeding, and ICS calendar feeds. Works for any club and sport via config --
-nothing club-specific lives in this plugin.
+Fixtures, results, league tables and calendar feeds for
+[EmDash](https://emdashcms.com) sites, for any club and any supported sport.
+Part of [MatchSheet](https://github.com/FIKANOVA/emdash-sports), an
+open-source sports suite for EmDash.
 
-Built for [Nondescripts RFC](https://nondies.co.ke); designed to be generic
-and reusable by any EmDash-powered club site.
+- **Sport packs:** rugby union (15s), rugby sevens and football are built
+  in. Each competition can use a different pack.
+- **Tables** computed from your fixtures, with bonus points and
+  tie-breakers from the sport pack, and manual override rows for results
+  you cannot enter.
+- **Calendar feeds** that fans can subscribe to.
+- **One permission:** the plugin only reads content (`content:read`). It
+  makes no network requests.
 
 ## Install
 
-```sh
-npm install @fikanova/emdash-sports
-```
+From the EmDash admin: **Plugins → Registry**, search for "sports", install
+**MatchSheet Sports**. The consent dialog lists one capability: reading
+content.
 
-**`astro.config.mjs`:**
+Or from npm, as a sandboxed plugin in `astro.config.mjs`:
 
 ```js
 import { d1, sandbox } from "@emdash-cms/cloudflare";
-import emdashSports from "@fikanova/emdash-sports";
+import sports from "@matchsheet/sports";
 import { defineConfig } from "astro/config";
 import emdash from "emdash/astro";
 
@@ -27,88 +32,126 @@ export default defineConfig({
 	integrations: [
 		emdash({
 			database: d1({ binding: "DB" }),
-			sandboxed: [emdashSports],
+			sandboxed: [sports],
 			sandboxRunner: sandbox(),
 		}),
 	],
 });
 ```
 
-`sandboxRunner` needs a Cloudflare `worker_loaders` binding in
-`wrangler.jsonc` (see the [Cloudflare sandbox runner
-docs](https://docs.emdashcms.com/plugins/creating-plugins/your-first-plugin/)).
-Without it, sandboxed plugins are skipped at startup -- move `emdashSports`
-into `plugins: []` to run in-process instead.
+`sandbox()` needs a `worker_loaders` binding in your Wrangler configuration;
+see EmDash's [plugin sandbox](https://docs.emdashcms.com/deployment/plugin-sandbox/)
+page.
 
-## What it does
+## Settings
 
-The plugin expects your `fixtures_results` (or equivalently-shaped) content
-to carry: `competition`, `season`, `group`, `match_status`/`status`,
-`home_team`/`away_team` (a reference, slug, or plain name string),
-`home_score`/`away_score`, and optionally `home_tries`/`away_tries` (needed
-for the 4-try bonus) and `points_scheme` (a `BUILT_IN_SCHEMES` key, defaults
-to `rugby-union-15s-league`).
+Open **Plugins → MatchSheet Sports → Settings**, or write them through
+EmDash's plugin settings API. A site created from the MatchSheet club
+starter needs no changes.
 
-### Hook: `content:afterSave`
+| Setting | Default | Meaning |
+|---|---|---|
+| `fixturesCollection` | `fixtures_results` | Collection holding fixtures and results. |
+| `teamsCollection` | `clubs` | Collection holding clubs or teams, used for names in tables and calendars. Optional. |
+| `competitionsCollection` | `competitions` | Collection holding competitions, when fixtures reference one. Optional. |
+| `defaultPack` | `rugby-union-15s` | Sport for competitions not listed in `competitionPacks`: `rugby-union-15s`, `rugby-sevens` or `football`. |
+| `competitionPacks` | empty | One line per competition, see below. |
+| `publishedOnly` | on | Leave draft fixtures out of tables and calendars, including single-fixture calendar links. The table and calendar routes are public, so turn this off only if drafts may be seen by anyone. |
 
-Recomputes and caches the standings table for a competition/season whenever
-a `fixtures_results` entry is saved. Errors are non-fatal
-(`errorPolicy: "continue"`) -- a broken recompute never blocks the
-underlying content save.
+`competitionPacks` takes one competition per line. The left side is the
+competition's id, slug or name (case does not matter); the right side is a
+sport-pack id and, optionally after a comma, a points-scheme id:
 
-### Routes
+```
+Fictional League = rugby-union-15s
+Fictional Sevens = rugby-sevens, rugby-sevens-tournament
+Five-a-side Cup = football
+```
 
-All mounted at `/_emdash/api/plugins/emdash-sports/<route>`.
+Problems in the settings (an unknown pack, a misspelt collection) are
+listed by the `config` route, and the plugin falls back to the defaults.
 
-| Route | Method | Purpose |
-| --- | --- | --- |
-| `standings` | GET/POST | Returns the cached table for `{ competition, season? }`, computing on demand if nothing's cached yet. Intended `public: true` (see Known limitations). |
-| `overrides` | POST | Admin-only. Stores an editor-corrected standings row that always wins over the computed one for that team. |
-| `ics` | GET/POST | Returns `{ ics, filename }` -- an RFC 5545 calendar feed for every fixture in a competition/season. Intended `public: true`. |
-| `ics-single` | GET/POST | Returns `{ ics, filename }` for one fixture by id. Intended `public: true`. |
+## Fixture fields
 
-Routes return plain JSON payloads rather than `Response` objects -- a
-`Response` is not structured-cloneable across the sandbox's Worker Loader
-RPC boundary in this environment (confirmed: attempting it surfaced as
-`Error: #<Response>`). A site route wrapping `ics`/`ics-single` should set
-its own `Content-Type: text/calendar` / `Content-Disposition` headers from
-the returned `{ ics, filename }`.
+The plugin reads these fields from each entry in the fixtures collection:
 
-## Points schemes
+| Field | Notes |
+|---|---|
+| `competition` | Text, or a reference to a competitions entry. Required; entries without it are ignored. |
+| `season`, `group` (or `pool`) | Text. Used to slice tables and feeds. |
+| `match_status` (or `status`) | `ft`, `completed`, `full-time` or `result` count in tables. `live`, `cancelled`, `postponed`, `abandoned` and anything else do not. |
+| `home_team`, `away_team` | A reference to a teams entry, its slug or name, or plain text. |
+| `home_score`, `away_score` | The final score. When both are set they are used as entered. |
+| `events` | Optional list of match events, `{ type, team: "home" \| "away", playerRef?, playerName?, minute?, period? }`, as an array or JSON text. When there is no score, the score is worked out from these with the sport pack's points. |
+| `home_tries`, `away_tries` | Optional try counts for rugby bonus points when no events are recorded. |
+| `date` (or `kickoff`) | ISO 8601 start time, for calendars. |
+| `venue` | Text, for calendars. |
+| `points_scheme` | Legacy (0.1.x). Used only when `competitionPacks` has no line for the competition. |
 
-Two built-in schemes (`src/scoring.ts`):
+## Routes
 
-- `rugby-union-15s-league` -- win 4 / draw 2 / loss 0, four-try bonus point,
-  losing-within-7 bonus point (the default).
-- `rugby-sevens-tournament` -- win 3 / draw 2 / loss 1, no bonus points.
+All routes are under `/_emdash/api/plugins/sports/`.
 
-Select per-fixture via a `points_scheme` field, or extend
-`BUILT_IN_SCHEMES`/pass your own `PointsScheme` object -- the registry is not
-a closed enum.
+| Route | Access | Purpose |
+|---|---|---|
+| `standings?competition=&season=&group=` | Public | The table as JSON: `{ competition, competitionName, season, group, pack, scheme, columns, rows, computedAt, truncated }`. Cached until a fixture, team or competition changes, or the settings change. Only tables with at least one row are cached. |
+| `calendar?competition=&season=&group=` | Public | A `text/calendar` feed. Use it as a `webcal://` subscription link. |
+| `calendar?id=` | Public | One fixture as a `.ics` download ("Add to calendar"). |
+| `ics?competition=&season=&group=` | Public | The same feed as JSON `{ ics, filename }`, for site code that sets its own headers (0.1.x contract). |
+| `ics-single?id=` | Public | One fixture as JSON `{ ics, filename }`. |
+| `overrides` | Editors (`content:edit_any`) | `POST { competition, teamId, season?, group?, teamName?, row }` saves a row that replaces the computed one. `row: null` removes it. |
+| `overrides-list` | Contributors and above (`content:read_drafts`) | Every stored override. |
+| `config` | `plugins:read` | Settings as the plugin reads them, with warnings. |
+| `migrate` | Admins (`plugins:manage`) | One-off upgrade from 0.1.x storage. See below. |
 
-## Manual overrides
+An override `row` has `played`, `won`, `drawn`, `lost`, `pointsFor`,
+`pointsAgainst`, `pointsDiff` (worked out when left out), `bonus` (0 when
+left out) and `points` (including bonus). An override without a season
+applies to every season of its competition.
 
-`POST overrides` with `{ competition, teamId, season?, group?, row }`
-stores an editor-corrected row that replaces the computed one for that team
-entirely on the next read -- for tables that include other clubs' results
-this plugin can't compute from its own site's fixtures.
+## Upgrading from emdash-sports 0.1
 
-## Known limitations (as of 2026-07-19)
+0.2.0 changes the plugin slug from `emdash-sports` to `sports`, so:
 
-Verified against this plugin's own dev environment (EmDash 0.16.1, local
-Astro dev server, Cloudflare Workers dev runtime via Miniflare): the
-`content:afterSave` hook did not fire on CLI-driven content create/update,
-`public: true` did not bypass route authentication, and GET query-string
-parameters were not parsed into `routeCtx.input` (POST with a JSON body
-worked correctly for all of the above). None of these reflect a bug in this
-plugin's own logic -- authenticated POST calls to every route returned
-correct, hand-verified results (a real 8-team standings table computed
-correctly from 22 fixtures). This matches a broader pattern of dev-runtime
-gaps already present in the consuming site (schema and menu mutation both
-crash with `require is not defined` in the same environment) and is
-expected to behave correctly on a real Cloudflare Workers deployment.
-Re-verify on a staging/production deploy before depending on the hook or
-public routes there.
+1. Route URLs move from `/_emdash/api/plugins/emdash-sports/…` to
+   `/_emdash/api/plugins/sports/…`. Update site code that calls them.
+2. If your fixtures collection is not called `fixtures_results`, set
+   `fixturesCollection` (and `teamsCollection`) in the settings.
+3. EmDash keeps plugin storage per plugin id, so the new plugin cannot see
+   the old plugin's manual overrides. Export them from the old install's
+   database, for example on Cloudflare D1:
+
+   ```sh
+   wrangler d1 execute <database> --remote --json \
+     --command "SELECT id, data FROM _plugin_storage WHERE plugin_id = 'emdash-sports' AND collection = 'overrides'"
+   ```
+
+   Then send the rows to the new plugin as an admin, first as a dry run:
+
+   ```http
+   POST /_emdash/api/plugins/sports/migrate
+   { "dryRun": true, "overrides": [ { "id": "…", "data": "{…}" } ] }
+   ```
+
+   Check the report (`imported`, `skippedExisting`, `invalid`), then send it
+   again without `dryRun`. Running it twice changes nothing.
+4. If the plugin id did not change (for example a local copy you renamed),
+   call `migrate` with no body: it re-keys existing overrides to the 0.2.0
+   ids and clears the standings cache.
+
+Cached tables are never migrated; they are recomputed on the next read.
+
+## Limits
+
+- `content.list` returns at most 100 entries a page; the plugin follows
+  pages up to 5,000 fixtures and sets `truncated: true` beyond that.
+- Calendar feeds give each match a two-hour slot.
+- Cricket and other innings-based sports are not supported.
+
+## Development
+
+See `AGENTS.md`. Checks: `pnpm test`, `pnpm typecheck`, `pnpm validate`,
+`pnpm build`, `pnpm bundle:check`.
 
 ## Licence
 
