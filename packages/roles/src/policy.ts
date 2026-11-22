@@ -1,181 +1,208 @@
-// policy.ts — pure, framework-free policy engine for emdash-roles.
+// Pure policy engine for MatchSheet Roles (SPEC M5).
 //
-// This is deliberately isolated from src/plugin.ts (the EmDash wiring) so it
-// can be unit-tested without any sandbox/host context, and so the "what does
-// this config actually allow" question has one unambiguous answer that both
-// the plugin's own routes and its hook-based enforcement call into.
+// No EmDash imports: everything here is plain data in, decision out, so the
+// rules can be unit-tested without a sandbox and the hooks, routes and admin
+// page all share one answer to "may this person do this?".
 //
-// BUILD_PLAN.md M4 / SPEC.md §4.5: "collection- and taxonomy-scoped roles
-// layered on top of EmDash's global Admin/Editor/Author/Contributor... config
-// maps role/group to collections it can read/write/publish, e.g. Academy Lead
-// -> squads/players/events filtered to the academy section."
-//
-// IMPORTANT — read before assuming this closes every gap: this engine can
-// only be *consulted* by code that actually runs it. EmDash's own admin UI,
-// REST API and MCP server dispatch content mutations through core middleware
-// that has no plugin extension point for authorization -- confirmed against
-// docs.emdashcms.com (hooks reference, capabilities reference, admin-panel
-// architecture notes) during M4 research: the only fixed gate is EmDash's
-// five built-in global roles (Subscriber/Contributor/Author/Editor/Admin),
-// and content:beforeSave/beforeDelete hook events carry no actor/user field.
-// See README.md's "What this plugin cannot do" section for the full,
-// deliberately blunt writeup of the enforcement boundary and the
-// operational mitigation (assign faction leads EmDash's own narrowest
-// matching global role, then use this plugin to scope which of *their own*
-// content shows up in group-aware surfaces and to police the routes/tools
-// that do call into it).
+// What the rules cover, and what they cannot:
+// - Saves (`content:beforeSave`) and publication changes
+//   (`content:beforePublish`, `beforeUnpublish`, `beforeSchedule`) carry the
+//   acting user in EmDash 1.5, so they can be scoped per group.
+// - Deletes (`content:beforeDelete`) carry no actor, so they cannot be scoped
+//   per person. Reading has no hook at all, so nothing here hides content.
 
-export type Action = "read" | "write" | "publish" | "delete";
+/** EmDash's built-in role levels (from @emdash-cms/auth). */
+export const ROLE = {
+	SUBSCRIBER: 10,
+	CONTRIBUTOR: 20,
+	AUTHOR: 30,
+	EDITOR: 40,
+	ADMIN: 50,
+} as const;
 
-/** A named permission group -- the thing an editor is assigned to, not an
- * EmDash user account itself. Mirrors SPEC.md's "Academy Lead", "Legends
- * Editor", "Store Manager" examples. */
+/** Longest reason EmDash accepts from a sandboxed plugin, in code points. */
+export const MAX_REASON_LENGTH = 500;
+
+/** A named group of volunteers and the collections they may touch. */
 export interface RoleGroup {
-	/** Stable id (slug), e.g. "academy-lead". Used as the storage key. */
+	/** Stable slug, e.g. "academy". Used as the storage key. */
 	id: string;
-	/** Human label shown in the admin UI, e.g. "Academy Lead". */
+	/** Name shown to editors, e.g. "Academy". */
 	label: string;
-	/** Collections this group may act on. Empty array = no collections
-	 * (a group with only a taxonomy filter and no collections is inert by
-	 * design -- there is nothing to scope without at least one collection). */
-	collections: string[];
-	/** Highest action this group may perform on its collections. Actions
-	 * below the ceiling in the ACTION_ORDER below are also implied (write
-	 * implies read; publish implies write+read; delete implies all three
-	 * below it) -- but nothing below a "delete" ceiling ever grants delete
-	 * itself (see actionAllowed's comment for the exact asymmetry). */
-	maxAction: Action;
-	/** Optional taxonomy-term scoping: if set, the group may only act on
-	 * entries carrying at least one of these terms in the named taxonomy.
-	 * Entries with no terms in this taxonomy at all are NOT scoped by this
-	 * group (fail-closed -- see entryInScope). */
-	taxonomyFilter?: {
-		taxonomy: string;
-		termIds: string[];
-	};
-	/** Free-text note for the admin UI (why this group exists). */
+	/** Collections members may create and edit entries in. */
+	write: string[];
+	/** Collections members may publish, unpublish and schedule. */
+	publish: string[];
+	/** Optional note for admins: why the group exists. */
 	description?: string;
 }
 
-/** An editor's membership in a group. One user can belong to multiple
- * groups; effective permission is the union across all their groups
- * (a user assigned to both "Academy Lead" and "Legends Editor" can act on
- * either scope). */
+/** One user's membership of one group, keyed by EmDash user ID. */
 export interface Assignment {
 	userId: string;
 	groupId: string;
 }
 
-/** The minimal shape of a content entry this engine needs to decide
- * taxonomy-filtered scope. Kept narrow on purpose -- callers pass in
- * whatever they already fetched, no re-fetch inside the engine. */
-export interface ScopableEntry {
-	collection: string;
-	/** Term ids attached to this entry in the group's configured taxonomy,
-	 * if any were resolved by the caller. Absent/empty = entry carries no
-	 * terms in that taxonomy. */
-	termIds?: string[];
+/** The acting user as EmDash passes it to content hooks. */
+export interface Actor {
+	id: string;
+	role: number;
+	source?: string;
 }
 
-const ACTION_ORDER: Record<Action, number> = {
-	read: 0,
-	write: 1,
-	publish: 2,
-	delete: 3,
-};
+export type PublishAction = "publish" | "unpublish" | "schedule";
 
-/** Does `maxAction` cover `requested`? Delete sits above publish as the top
- * rung, but granting it is asymmetric on purpose: requesting "delete" is
- * only satisfied by a maxAction of exactly "delete" (a group ceilinged at
- * "publish" cannot delete, matching SPEC.md's implied caution around scoped
- * groups getting delete rights -- deletion is the one EmDash core action
- * with no undo path for the plugin to audit after the fact) -- but a group
- * that IS ceilinged at "delete" still implies read/write/publish below it,
- * same as any other rung ("this group can delete" obviously also means
- * "this group can view/edit/publish"). So the only asymmetry is: nothing
- * below "delete" ever grants "delete"; "delete" grants everything below it. */
-export function actionAllowed(maxAction: Action, requested: Action): boolean {
-	if (requested === "delete") return maxAction === "delete";
-	return ACTION_ORDER[maxAction] >= ACTION_ORDER[requested];
+export type Decision =
+	/** No actor: an internal write (seed, import, scheduler, another plugin). */
+	| { kind: "internal" }
+	/** EmDash Admin (role 50 or above): never restricted. */
+	| { kind: "admin" }
+	| { kind: "allow"; groupId: string }
+	| { kind: "deny"; reason: string };
+
+const SLUG_PATTERN = /^[a-z][a-z0-9_-]{0,63}$/;
+
+/** Groups the user belongs to, in the order the groups are stored. */
+export function groupsForUser(groups: RoleGroup[], assignments: Assignment[], userId: string): RoleGroup[] {
+	const ids = new Set(assignments.filter((a) => a.userId === userId).map((a) => a.groupId));
+	return groups.filter((g) => ids.has(g.id));
 }
 
-/** Is `entry` inside `group`'s taxonomy scope? Fail-closed: if the group
- * declares a taxonomyFilter, an entry with no resolved terms in that
- * taxonomy is OUT of scope, not in. A group with no taxonomyFilter at all
- * scopes its whole collection list unconditionally. */
-export function entryInScope(group: RoleGroup, entry: ScopableEntry): boolean {
-	if (!group.collections.includes(entry.collection)) return false;
-	if (!group.taxonomyFilter) return true;
-	const entryTerms = entry.termIds ?? [];
-	if (entryTerms.length === 0) return false;
-	return entryTerms.some((t) => group.taxonomyFilter?.termIds.includes(t));
-}
-
-export interface PolicyDecision {
-	allowed: boolean;
-	/** Which group (if any) granted the decision -- useful for audit
-	 * logging and for the admin UI's "why was this denied" explanation. */
-	grantedBy?: string;
-	reason?: string;
-}
-
-/** Core decision function: given a user's group memberships and a requested
- * action on an entry, decide allow/deny. Denies by default (no group, or no
- * group covers the entry/action, = deny) -- fail-closed, matching
- * SPEC.md §4.5's "riskiest plugin to get right, ships with tests for every
- * deny path." */
-export function evaluate(
+function decide(
+	actor: Actor | undefined,
+	collection: string,
 	groups: RoleGroup[],
 	assignments: Assignment[],
-	userId: string,
-	entry: ScopableEntry,
-	action: Action,
-): PolicyDecision {
-	const userGroupIds = new Set(assignments.filter((a) => a.userId === userId).map((a) => a.groupId));
-	if (userGroupIds.size === 0) {
-		return { allowed: false, reason: "user has no emdash-roles group assignment" };
+	pick: (g: RoleGroup) => string[],
+	describe: (labels: string, allowed: string[]) => string,
+): Decision {
+	if (!actor) return { kind: "internal" };
+	if (actor.role >= ROLE.ADMIN) return { kind: "admin" };
+	const mine = groupsForUser(groups, assignments, actor.id);
+	const granting = mine.find((g) => pick(g).includes(collection));
+	if (granting) return { kind: "allow", groupId: granting.id };
+	if (mine.length === 0) {
+		return {
+			kind: "deny",
+			reason: clampReason(
+				`MatchSheet Roles: you are not in any group, so you cannot change "${collection}". Ask a site admin to add you to a group.`,
+			),
+		};
 	}
-
-	for (const group of groups) {
-		if (!userGroupIds.has(group.id)) continue;
-		if (!entryInScope(group, entry)) continue;
-		if (!actionAllowed(group.maxAction, action)) continue;
-		return { allowed: true, grantedBy: group.id };
-	}
-
-	return { allowed: false, reason: "no assigned group covers this collection/scope/action" };
+	const labels = mine.map((g) => g.label).join(", ");
+	const allowed = [...new Set(mine.flatMap(pick))].sort();
+	return { kind: "deny", reason: clampReason(describe(labels, allowed)) };
 }
 
-/** Convenience: every collection a user's groups grant *any* access to,
- * union across groups. Used to drive "which collections should this group's
- * admin surface show" without re-deriving the set inline everywhere. */
-export function collectionsForUser(groups: RoleGroup[], assignments: Assignment[], userId: string): string[] {
-	const userGroupIds = new Set(assignments.filter((a) => a.userId === userId).map((a) => a.groupId));
+/** May this actor create or edit an entry in `collection`? */
+export function decideSave(
+	actor: Actor | undefined,
+	collection: string,
+	groups: RoleGroup[],
+	assignments: Assignment[],
+): Decision {
+	return decide(actor, collection, groups, assignments, (g) => g.write, (labels, allowed) =>
+		`MatchSheet Roles: you cannot save entries in "${collection}". Your groups (${labels}) can save in: ${
+			allowed.length > 0 ? allowed.join(", ") : "no collections"
+		}. Ask a site admin if you need access.`,
+	);
+}
+
+/** May this actor publish, unpublish or schedule an entry in `collection`? */
+export function decidePublish(
+	action: PublishAction,
+	actor: Actor | undefined,
+	collection: string,
+	groups: RoleGroup[],
+	assignments: Assignment[],
+): Decision {
+	return decide(actor, collection, groups, assignments, (g) => g.publish, (labels, allowed) =>
+		`MatchSheet Roles: you cannot ${action} entries in "${collection}". Your groups (${labels}) can ${action} in: ${
+			allowed.length > 0 ? allowed.join(", ") : "no collections"
+		}. Ask a site admin if you need access.`,
+	);
+}
+
+/**
+ * Make a reason safe for EmDash: no control characters, trimmed, and at most
+ * 500 code points (EmDash counts code points and rejects anything longer).
+ */
+export function clampReason(text: string): string {
+	let cleaned = "";
+	for (const ch of text) {
+		const code = ch.codePointAt(0) ?? 0;
+		cleaned += code < 32 || code === 127 ? " " : ch;
+	}
+	const points = [...cleaned.trim()];
+	if (points.length <= MAX_REASON_LENGTH) return points.join("");
+	return `${points.slice(0, MAX_REASON_LENGTH - 1).join("").trimEnd()}…`;
+}
+
+/** Split "news, Events ,academy" into unique, lower-case collection slugs. */
+export function parseCollectionList(value: unknown): string[] {
+	if (typeof value !== "string") return [];
 	const out = new Set<string>();
-	for (const group of groups) {
-		if (!userGroupIds.has(group.id)) continue;
-		for (const c of group.collections) out.add(c);
+	for (const part of value.split(",")) {
+		const slug = part.trim().toLowerCase();
+		if (slug) out.add(slug);
 	}
 	return [...out];
 }
 
-/** Validates a RoleGroup shape beyond what a Zod schema alone would catch --
- * e.g. an empty collections list combined with a taxonomyFilter is
- * ALWAYS-DENY (entryInScope's first check requires collections.includes),
- * which is very likely an editor mistake, not intent. Returns a list of
- * human-readable problems; empty = valid. Used by the admin route before
- * accepting a group edit, so misconfigured groups don't silently grant
- * nothing while looking configured. */
-export function lintGroup(group: RoleGroup): string[] {
-	const problems: string[] = [];
-	if (group.collections.length === 0) {
-		problems.push("Group has no collections -- it will never match any entry.");
+export type GroupInput = {
+	id?: unknown;
+	label?: unknown;
+	write?: unknown;
+	publish?: unknown;
+	description?: unknown;
+};
+
+/**
+ * Validate and normalise untrusted group input (from a route or a Block Kit
+ * form). Collection lists may be arrays or comma-separated strings.
+ */
+export function parseGroup(input: GroupInput): { ok: true; group: RoleGroup } | { ok: false; errors: string[] } {
+	const errors: string[] = [];
+	const id = typeof input.id === "string" ? input.id.trim().toLowerCase() : "";
+	const label = typeof input.label === "string" ? input.label.trim() : "";
+	const toList = (v: unknown): string[] =>
+		Array.isArray(v) ? parseCollectionList(v.filter((x) => typeof x === "string").join(",")) : parseCollectionList(v);
+	const write = toList(input.write);
+	const publish = toList(input.publish);
+	const description = typeof input.description === "string" ? input.description.trim() : "";
+
+	if (!SLUG_PATTERN.test(id)) {
+		errors.push("Group ID must start with a letter and use only lower-case letters, digits, - or _ (up to 64).");
 	}
-	if (group.taxonomyFilter && group.taxonomyFilter.termIds.length === 0) {
-		problems.push("Taxonomy filter is set but has no term ids -- this group will match nothing (fail-closed).");
+	if (label.length === 0 || label.length > 80) errors.push("Group name must be 1 to 80 characters.");
+	for (const slug of [...write, ...publish]) {
+		if (!SLUG_PATTERN.test(slug)) errors.push(`"${slug}" is not a valid collection slug.`);
 	}
-	if (!group.label.trim()) {
-		problems.push("Group label is empty.");
+	if (write.length === 0 && publish.length === 0) {
+		errors.push("Give the group at least one collection to save or publish in.");
 	}
-	return problems;
+	if (description.length > 500) errors.push("Description must be 500 characters or fewer.");
+	if (errors.length > 0) return { ok: false, errors };
+
+	const group: RoleGroup = { id, label, write, publish };
+	if (description) group.description = description;
+	return { ok: true, group };
+}
+
+/**
+ * Warnings for a valid but probably mistaken group. Publishing a collection
+ * the group cannot save in is allowed, but it is rarely what an admin means.
+ */
+export function groupWarnings(group: RoleGroup): string[] {
+	const warnings: string[] = [];
+	const notWritable = group.publish.filter((c) => !group.write.includes(c));
+	if (notWritable.length > 0) {
+		warnings.push(`Members can publish but not save in: ${notWritable.join(", ")}.`);
+	}
+	return warnings;
+}
+
+/** Storage key for an assignment. User IDs are opaque, so join with a separator they cannot contain in practice. */
+export function assignmentKey(userId: string, groupId: string): string {
+	return `${groupId}::${userId}`;
 }

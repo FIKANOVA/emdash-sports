@@ -2,7 +2,7 @@
   "name": "@matchsheet/roles",
   "version": "0.1.0",
   "type": "module",
-  "description": "Collection- and taxonomy-scoped permission groups for EmDash CMS, layered on top of EmDash's five built-in global roles. Site operators define groups (e.g. \"Academy Lead\") mapping to collections, an optional taxonomy-term filter, and an action ceiling; editors are assigned to groups. Ships with an honest, documented account of what it can and cannot enforce.",
+  "description": "MatchSheet Roles for EmDash: limit which collections each group of volunteers can save and publish in. Does not hide content or scope deletes.",
   "license": "MIT",
   "main": "dist/index.mjs",
   "exports": {
@@ -17,7 +17,8 @@
     "emdash-plugin.jsonc",
     "LICENSE",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "AGENTS.md"
   ],
   "scripts": {
     "build": "emdash-plugin build",
@@ -40,10 +41,11 @@
   "keywords": [
     "emdash",
     "emdash-plugin",
+    "matchsheet",
     "roles",
     "permissions",
-    "rbac",
-    "access-control"
+    "sports",
+    "club"
   ],
   "dependencies": {
     "@matchsheet/core": "workspace:*"

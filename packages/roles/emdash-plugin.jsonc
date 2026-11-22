@@ -1,33 +1,34 @@
 {
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
-	"slug": "emdash-roles",
-	// TODO: same as emdash-sports -- replace with a real Atmosphere (Bluesky)
-	// account DID/handle before this plugin is ever published to the
-	// registry/marketplace. Not needed for build/validate/local trusted-mode
-	// use against this site.
-	"publisher": "fikanova.co.ke",
+	"slug": "roles",
+	// Placeholder until the Fikanova Atmosphere account exists (SPEC M8, FD-9).
+	// Replace with that account's DID before the first publish; only
+	// `emdash-plugin publish` checks it.
+	"publisher": "did:plc:matchsheet-placeholder",
 
 	"license": "MIT",
 	"author": { "name": "Fikanova Limited", "url": "https://fikanova.co.ke" },
 	"security": { "email": "security@fikanova.co.ke" },
 
-	"name": "emdash-roles",
-	"description": "Collection- and taxonomy-scoped permission groups layered on top of EmDash's five built-in global roles. Site operators define groups (e.g. 'Academy Lead') mapping to a set of collections, an optional taxonomy-term filter, and an action ceiling (read/write/publish/delete); editors are assigned to groups. Enforced everywhere a sandboxed plugin legitimately can intercept a mutation -- this plugin's own admin/API routes and a content:beforeSave/beforeDelete policy check keyed on the acting user resolved via ctx.users -- with the enforcement boundary documented honestly (see README 'What this plugin cannot do').",
-	"keywords": ["roles", "permissions", "rbac", "access-control", "scoped-permissions"],
-	"repo": "https://github.com/FIKANOVA/emdash-roles",
+	"name": "MatchSheet Roles",
+	"description": "Limit which collections each group of volunteers can save and publish in. Does not hide content or scope deletes.",
+	"keywords": ["roles", "permissions", "club", "volunteers", "sports"],
+	"repo": "https://github.com/FIKANOVA/emdash-sports",
 
-	"capabilities": ["content:read", "users:read"],
+	// SPEC MS-12 lists only content:read and users:read. EmDash 1.5 silently
+	// skips a content:beforeSave hook without content:write, and the
+	// publication hooks without hooks.content-policy:register (HookPipeline
+	// HOOK_REQUIRED_CAPABILITY in emdash 1.5.0), so enforcement needs both.
+	// The plugin never writes content itself. Founder decision pending.
+	"capabilities": ["content:read", "content:write", "hooks.content-policy:register", "users:read"],
 	"allowedHosts": [],
 	"storage": {
-		"groups": {
-			"indexes": ["name"]
-		},
-		"assignments": {
-			"indexes": ["userId", "groupId", ["userId", "groupId"]]
-		},
-		"audit": {
-			"indexes": ["userId", "collection", "createdAt", ["collection", "createdAt"]]
-		}
+		"groups": { "indexes": ["label"] },
+		"assignments": { "indexes": ["userId", "groupId"] },
+		"audit": { "indexes": ["kind", "collection", "createdAt", ["kind", "createdAt"], ["collection", "createdAt"]] }
+	},
+	"admin": {
+		"pages": [{ "path": "/roles", "label": "Roles", "icon": "users" }]
 	}
 }
