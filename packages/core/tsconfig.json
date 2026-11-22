@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src/**/*", "tests/**/*"],
+  // The MS-7 parity test imports the old packages/sports code, which was
+  // written without noUncheckedIndexedAccess. It is checked separately by
+  // tsconfig.parity.json so the core keeps the stricter setting.
+  "exclude": ["node_modules", "dist", "tests/parity.test.ts"]
+}

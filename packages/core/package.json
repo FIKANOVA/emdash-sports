@@ -9,10 +9,11 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.parity.json"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"
-  }
+  },
+  "description": "Shared, pure TypeScript core for MatchSheet: match events, sport packs, score derivation, tables and knockout seeding. No EmDash, Astro or Cloudflare imports."
 }
