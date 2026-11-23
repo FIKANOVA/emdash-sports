@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { TableColumn } from "../src/pack";
 import {
 	BUILT_IN_PACKS,
 	FOOTBALL_LEAGUE,
@@ -179,5 +180,17 @@ describe("validatePack", () => {
 		expect(validatePack({ ...football, eventTypes: [], pointsSchemes: [], tieBreakers: [], columns: [] })).toEqual(
 			expect.arrayContaining(["Pack has no event types", "Pack has no points schemes", "Pack has no tie-breakers", "Pack has no table columns"]),
 		);
+	});
+});
+
+describe("table columns", () => {
+	it("shows a bonus column for rugby 15s but not for sevens or football", async () => {
+		const { rugbyUnion15s } = await import("../src/packs/rugby-union-15s");
+		const { rugbySevens } = await import("../src/packs/rugby-sevens");
+		const { football } = await import("../src/packs/football");
+		const hasBonus = (cols: readonly TableColumn[]) => cols.some((c) => "field" in c && c.field === "bonus");
+		expect(hasBonus(rugbyUnion15s.columns)).toBe(true);
+		expect(hasBonus(rugbySevens.columns)).toBe(false);
+		expect(hasBonus(football.columns)).toBe(false);
 	});
 });

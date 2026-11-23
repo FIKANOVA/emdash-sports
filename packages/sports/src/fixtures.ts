@@ -42,6 +42,8 @@ export interface LookupEntry {
 	slug: string | null;
 	name: string;
 	logo: string | null;
+	/** A competition's `sport` field, when it holds a sport-pack id. */
+	sport: string | null;
 }
 
 /** Entries indexed by lower-cased id, slug and name. */
@@ -58,7 +60,7 @@ export function buildLookup(rows: readonly ContentRow[]): Lookup {
 	for (const row of rows) {
 		const d = row.data;
 		const name = toText(d.name) ?? toText(d.title) ?? toText(d.short_name) ?? row.slug ?? row.id;
-		const entry: LookupEntry = { id: row.id, slug: row.slug, name, logo: mediaUrl(d.logo) ?? mediaUrl(d.crest) };
+		const entry: LookupEntry = { id: row.id, slug: row.slug, name, logo: mediaUrl(d.logo) ?? mediaUrl(d.crest), sport: toText(d.sport) };
 		// Ids and slugs are exact identifiers; names only fill gaps.
 		for (const key of [row.id, row.slug]) if (key) lookup.set(norm(key), entry);
 		if (!lookup.has(norm(name))) lookup.set(norm(name), entry);
@@ -93,6 +95,11 @@ export function competitionCanon(competitions: Lookup): (value: string) => strin
 		const entry = competitions.get(norm(value));
 		return entry ? `entry:${entry.id}` : `text:${norm(value)}`;
 	};
+}
+
+/** The `sport` field of a competition entry, if the competition is in the lookup. */
+export function competitionSport(value: string, competitions: Lookup): string | null {
+	return competitions.get(norm(value))?.sport ?? null;
 }
 
 export function competitionLabel(value: string, competitions: Lookup): string {

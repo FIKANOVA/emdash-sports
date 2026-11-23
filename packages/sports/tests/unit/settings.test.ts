@@ -101,4 +101,24 @@ describe("resolveCompetitionPack", () => {
 		expect(r.pack.id).toBe("football");
 		expect(r.source).toBe("default");
 	});
+
+	it("uses the competition's own sport field when no settings line matches", async () => {
+		const config = await readSettings(settingsOf());
+		const r = resolveCompetitionPack(config, canon("Sevens"), canon, null, undefined, "rugby-sevens");
+		expect(r.pack.id).toBe("rugby-sevens");
+		expect(r.source).toBe("competition");
+	});
+
+	it("lets a settings line override the competition's sport field", async () => {
+		const config = await readSettings(settingsOf({ competitionPacks: "five-a-side = football" }));
+		const r = resolveCompetitionPack(config, canon("five-a-side"), canon, null, undefined, "rugby-sevens");
+		expect(r.source).toBe("settings");
+		expect(r.pack.id).toBe("football");
+	});
+
+	it("ignores a sport field that names no known pack", async () => {
+		const config = await readSettings(settingsOf());
+		const r = resolveCompetitionPack(config, canon("Netball league"), canon, null, undefined, "netball");
+		expect(r.source).toBe("default");
+	});
 });

@@ -157,7 +157,7 @@ export interface ResolvedPack {
 	pack: SportPack;
 	scheme: PointsScheme;
 	/** Where the choice came from, for the `config` route and debugging. */
-	source: "settings" | "fixture-scheme" | "default";
+	source: "settings" | "competition" | "fixture-scheme" | "default";
 }
 
 /**
@@ -177,6 +177,7 @@ export function resolveCompetitionPack(
 	canon: (value: string) => string,
 	legacySchemeId: string | null,
 	packs: Readonly<Record<string, SportPack>> = BUILT_IN_PACKS,
+	competitionSportId: string | null = null,
 ): ResolvedPack {
 	const entry = config.competitionPacks.find((e) => canon(e.key) === competitionKey);
 	if (entry) {
@@ -186,6 +187,12 @@ export function resolveCompetitionPack(
 				pack.pointsSchemes.find((s) => s.id === (entry.schemeId ?? pack.defaultSchemeId)) ?? pack.pointsSchemes[0];
 			if (scheme) return { pack, scheme, source: "settings" };
 		}
+	}
+	// The competition entry's own `sport` field, when it names a known pack.
+	if (competitionSportId) {
+		const pack = getPack(competitionSportId, packs);
+		const scheme = pack?.pointsSchemes.find((s) => s.id === pack.defaultSchemeId) ?? pack?.pointsSchemes[0];
+		if (pack && scheme) return { pack, scheme, source: "competition" };
 	}
 	if (legacySchemeId) {
 		const found = findScheme(legacySchemeId, packs);

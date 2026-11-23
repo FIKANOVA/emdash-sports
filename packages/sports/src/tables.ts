@@ -11,6 +11,7 @@ import {
 	buildLookup,
 	competitionCanon,
 	competitionLabel,
+	competitionSport,
 	toFixture,
 	type FixtureInfo,
 	type Lookup,
@@ -32,7 +33,7 @@ export interface StandingsResult {
 	group: string | null;
 	pack: string;
 	scheme: string;
-	packSource: "settings" | "fixture-scheme" | "default";
+	packSource: "settings" | "competition" | "fixture-scheme" | "default";
 	columns: TableColumn[];
 	rows: StandingRow[];
 	computedAt: string;
@@ -81,7 +82,14 @@ export function computeStandings(site: SiteData, query: SliceQuery, storedOverri
 	};
 	const inThisSlice = site.fixtures.filter((f) => inSlice(f.match, slice));
 	const legacyScheme = inThisSlice.find((f) => f.pointsScheme)?.pointsScheme ?? null;
-	const { pack, scheme, source } = resolveCompetitionPack(site.config, key, site.canon, legacyScheme);
+	const { pack, scheme, source } = resolveCompetitionPack(
+		site.config,
+		key,
+		site.canon,
+		legacyScheme,
+		undefined,
+		competitionSport(query.competition, site.competitions),
+	);
 
 	const overrides: StandingsOverride[] = [];
 	for (const raw of storedOverrides) {
@@ -113,8 +121,15 @@ export function computeStandings(site: SiteData, query: SliceQuery, storedOverri
 
 /** Settings that change a table. Settings saves fire no hook, so cached
  * tables carry this key and are recomputed when it no longer matches. */
+/**
+ * Bump when a release changes what a computed table contains (columns,
+ * rows, pack rules), so tables cached by an older version are recomputed.
+ */
+export const TABLE_FORMAT = 2;
+
 export function configKey(config: SportsConfig): string {
 	return JSON.stringify([
+		TABLE_FORMAT,
 		config.fixturesCollection,
 		config.teamsCollection,
 		config.competitionsCollection,

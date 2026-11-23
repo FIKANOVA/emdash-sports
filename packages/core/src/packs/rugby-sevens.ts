@@ -22,5 +22,6 @@ export const rugbySevens: SportPack = {
 	pointsSchemes: [RUGBY_SEVENS_TOURNAMENT],
 	defaultSchemeId: RUGBY_SEVENS_TOURNAMENT.id,
 	tieBreakers: RUGBY_UNION_TIE_BREAKERS,
-	columns: RUGBY_UNION_COLUMNS,
+	// Sevens has no bonus points, so the bonus column is left out.
+	columns: RUGBY_UNION_COLUMNS.filter((c) => !("field" in c) || c.field !== "bonus"),
 };

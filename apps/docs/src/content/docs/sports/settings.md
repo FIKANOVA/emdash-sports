@@ -28,7 +28,14 @@ Fictional Sevens = rugby-sevens, rugby-sevens-tournament
 Five-a-side Cup = football
 ```
 
-Competitions not listed use `defaultPack` with that pack's default points scheme. One site can mix sports.
+The plugin picks a competition's sport in this order:
+
+1. its line in `competitionPacks`;
+2. the competition entry's own `sport` field, when it holds a sport-pack id (the club starter's Competitions collection has this field, so editors can set it in the admin);
+3. a legacy per-fixture `points_scheme` (0.1.x sites);
+4. `defaultPack`, with that pack's default points scheme.
+
+One site can mix sports.
 
 ## Mistakes in the settings
 
