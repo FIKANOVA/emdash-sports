@@ -1,10 +1,8 @@
 {
 	// MatchSheet demo (demo.matchsheet.dev once the domain exists).
-	// The database_id is a PLACEHOLDER: no Cloudflare resources have been
-	// created. Before the first deploy, in the Fikanova account, run
-	//   pnpm wrangler d1 create matchsheet-demo-preview
-	//   pnpm wrangler r2 bucket create matchsheet-demo-preview-media
-	// and paste the database id below. Never point this at a Nondies database.
+	// Preview resources in the Fikanova account, created 23 November 2026:
+	//   D1 matchsheet-demo-preview, R2 matchsheet-demo-preview-media.
+	// Never point this at another site's database.
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "matchsheet-demo-preview",
 	"main": "./worker/index.ts",
@@ -14,7 +12,7 @@
 		{
 			"binding": "DB",
 			"database_name": "matchsheet-demo-preview",
-			"database_id": "PLACEHOLDER-matchsheet-demo-preview-d1-id",
+			"database_id": "e60de135-e361-45c0-a52f-fb7ba476687f",
 		},
 	],
 	"r2_buckets": [

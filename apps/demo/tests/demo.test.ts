@@ -55,7 +55,9 @@ describe("demo Worker", () => {
 		expect(wrangler).toContain(`"crons": ["${GENERAL_CRON}", "${RESET_CRON}"]`);
 		expect(wrangler).toContain('"name": "matchsheet-demo-preview"');
 		expect(wrangler).toContain('"main": "./worker/index.ts"');
-		expect(wrangler).toContain("PLACEHOLDER");
+		expect(wrangler).toContain('"database_name": "matchsheet-demo-preview"');
+		// The demo has its own database: never a Nondies or other client one.
+		for (const other of ["nondies", "my-emdash-site", "fikanova-db", "gesusu"]) expect(wrangler).not.toContain(other);
 	});
 
 	it("reads pages from the template instead of copying them", () => {

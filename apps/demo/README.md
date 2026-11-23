@@ -165,22 +165,28 @@ admin step and without putting Access in front of real admins. Until it is
 built, the demo shows the site and the "About this demo" page, and MS-19 is
 checked by an admin signing in as the demo account after inviting it.
 
-## Deploy (later, not done)
+## Deploy (preview)
 
-Docs and demo deploy to their own Workers in the Fikanova account after it is
-confirmed. Nothing has been created. When approved:
+The preview runs at https://matchsheet-demo-preview.nya-onmoseti.workers.dev
+in the Fikanova account (deployed 23 November 2026). Resources: D1
+`matchsheet-demo-preview`, R2 `matchsheet-demo-preview-media`, and a session
+KV namespace that Wrangler created on the first deploy. Secrets:
+`EMDASH_SITE_URL` and `EMDASH_ENCRYPTION_KEY` (made with
+`npx emdash secrets generate`, which gives the `emdash_enc_v1_` format EmDash
+requires; a plain random string is rejected).
+
+To redeploy the preview:
 
 ```sh
-pnpm wrangler d1 create matchsheet-demo-preview        # paste the id into wrangler.jsonc
-pnpm wrangler r2 bucket create matchsheet-demo-preview-media
-pnpm wrangler secret put EMDASH_SITE_URL                # the demo's public address
-pnpm wrangler secret put EMDASH_ENCRYPTION_KEY
-pnpm build && pnpm wrangler deploy                      # through CI, not a laptop, for production
+CLOUDFLARE_ACCOUNT_ID=<Fikanova account> pnpm build && pnpm wrangler deploy
 ```
 
-Then finish the setup wizard immediately with sample content, set up the demo
-login as above, and add `demo.matchsheet.dev` as a Workers custom domain once
-the founder has registered `matchsheet.dev`.
+A new deployment starts empty until someone finishes the setup wizard at
+`/_emdash/admin/setup`, which also applies the demo seed. Until then the
+first visitor to that page can claim the admin account, so finish it straight
+after deploying. Production deploys go through CI, not a laptop. Add
+`demo.matchsheet.dev` as a Workers custom domain once `matchsheet.dev` is
+registered.
 
 ## Gaps
 
