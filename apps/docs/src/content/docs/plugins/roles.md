@@ -1,7 +1,6 @@
 ---
 title: MatchSheet Roles
 description: Limit which collections each group of volunteers can save and publish in. Roles does not hide content and does not scope deletes.
-status: draft
 ---
 
 :::danger[What roles cannot do]
@@ -59,7 +58,7 @@ A worked example for a typical club is in [Giving volunteers access](/guides/rol
 
 No network access: `allowedHosts` is empty.
 
-The spec's criterion MS-12 lists only `content:read` and `users:read`. With only those two, EmDash 1.5.0 skips all four hooks and the plugin would enforce nothing. Whether to change the criterion is an open decision, so this page is marked Draft.
+Without `content:write` and `hooks.content-policy:register`, EmDash 1.5.0 skips all four hooks and the plugin would enforce nothing. MatchSheet chose enforcement: the install consent dialog shows write access to content, but Roles never creates, edits or deletes content.
 
 ## Storage
 

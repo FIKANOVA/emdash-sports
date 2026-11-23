@@ -1,7 +1,6 @@
 ---
 title: Installing from the registry
 description: Install MatchSheet Sports, Matchday and Roles into an existing EmDash 1.5 site from the plugin registry or from npm.
-status: draft
 ---
 
 Each MatchSheet plugin is a separate sandboxed plugin with its own version. Install only the ones you need. They share data through your collections, not through each other's storage.
@@ -14,8 +13,8 @@ Each MatchSheet plugin is a separate sandboxed plugin with its own version. Inst
 
 None of them declares allowed hosts, so none can make network requests.
 
-:::caution[Roles capabilities]
-The spec asks Roles to declare only `content:read` and `users:read`. EmDash 1.5.0 skips its save and publish hooks unless it also declares `content:write` and `hooks.content-policy:register`, so the current build declares all four. Roles never writes content itself. See [Roles: capabilities](/plugins/roles/#capabilities).
+:::note[Why Roles asks for content:write]
+EmDash 1.5 runs a plugin's save and publish checks only when it declares `content:write` and `hooks.content-policy:register`. Roles needs those checks to enforce anything, so it declares both. It never creates, edits or deletes content itself. See [Roles: capabilities](/plugins/roles/#capabilities).
 :::
 
 ## What you need

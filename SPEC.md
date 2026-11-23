@@ -86,6 +86,7 @@ The roles plugin therefore:
 - rejects any save or publish outside the actor's groups, whatever the source (admin, REST API, MCP or visual editor);
 - leaves EmDash Admins (role 50 or above) unrestricted;
 - treats a save with no actor as internal and lets it through, recording it in the plugin's audit storage;
+- declares `content:write` and `hooks.content-policy:register` only because EmDash 1.5.0 will not run these hooks without them (decided 22 November 2026), and never writes content;
 - documents plainly that it does not hide content and does not scope deletes, and recommends that scoped volunteers hold an EmDash role that cannot delete (Contributor or Author).
 
 ### M6. Matchday stays a separate plugin
@@ -112,6 +113,17 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 - **Repository protection:** `main` is protected with required reviews and CI, release tags are protected, and 2FA is on for the GitHub organisation and the Atmosphere account.
 - **Versioning:** any change to a plugin's capabilities, allowed hosts or storage is a new version, and a major one when access widens.
 - **Size limits:** every plugin bundle passes `emdash-plugin bundle --validate-only` (256 KB total, 128 KB per file, 20 files, no Node built-ins).
+
+### M9. Club starter look (decided 22 November 2026)
+
+The starter is MatchSheet's first template, so it sets the pattern for every sport. References the founder supplied: a pro rugby club's fixtures and results list, a rugby league table with bonus column, a sevens series' day-by-day match cards and pool tables, and a football table with recent form.
+
+- **Identity comes from the club.** Each club has a main colour, a second colour and a kit pattern (plain, hoops, stripes or halves). The home club's kit is drawn as a band across the header; any club without a crest gets a monogram in its own colours. Nothing in the template is tied to one club's branding.
+- **Type:** one condensed display face for headings, team names and scores (self-hosted, latin subset), system fonts for body text.
+- **Next match first.** The home page opens with a scoreboard for the next match (or the live one, or the latest result when the season is over).
+- **Fixtures and results** are grouped by competition: round, date and time, the match with both crests, venue, then the score or kick-off and a link to the match. On phones each match stacks into a compact block. Tournament competitions (sevens) show matches by day as cards with the pool.
+- **Tables** take their columns from the sport pack, plus recent form (last five) on wider screens, crests, our club's row highlighted, and optional zones per competition ("1-4: Semi-finals; 6: Relegation play-off") drawn as coloured bars with a key. Pool competitions show one table per pool.
+- **Competition sport field** picks the sport pack when the plugin settings have no line for that competition.
 
 ## Scope
 
@@ -168,7 +180,7 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 ### Plugins
 - [ ] **MS-10** No plugin source contains a hard-coded collection name outside its settings defaults (checked by a test that greps the built bundle for the default names only in the settings module).
 - [ ] **MS-11** Each plugin passes `emdash-plugin validate` and `emdash-plugin bundle --validate-only`.
-- [ ] **MS-12** Sports declares only `content:read`. Matchday declares only `content:read` and `email:send`. Roles declares only `content:read` and `users:read`. None declares `allowedHosts`.
+- [ ] **MS-12** Sports declares only `content:read`. Matchday declares only `content:read` and `email:send`. Roles declares only `content:read`, `content:write`, `hooks.content-policy:register` and `users:read`: EmDash 1.5.0 skips `content:beforeSave` without `content:write` and the publish hooks without `hooks.content-policy:register` (founder decision, 22 November 2026: enforce). Roles never writes content itself. None declares `allowedHosts`.
 - [ ] **MS-13** Roles, in a test site: a user in group "academy" saving a `news` entry is rejected with a readable reason, through the admin API and through MCP. The same user saving an `academy` entry succeeds. An Admin saving anything succeeds. Publishing outside the group is cancelled.
 - [ ] **MS-14** Roles documentation states, on the plugin's first docs page, that it does not hide content and does not scope deletes.
 - [ ] **MS-15** Matchday sends a pre-match reminder and a full-time result to an opted-in test address in the demo, and none to an address that has not confirmed.
@@ -192,6 +204,8 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 - [ ] LCP under 2 s on a throttled connection for the docs home and the demo home.
 - [ ] Semantic HTML, meta and OG tags; JSON-LD `SportsTeam`, `SportsEvent` and `SportsOrganization` on the demo; labelled inputs; keyboard-navigable.
 - [ ] No secrets in the repository.
+
+- [ ] **MS-24** The starter's home, fixtures, results, table, match and team pages follow M9 at 360px and 1440px: no sideways page scroll, kit band and crests in club colours, form and zones shown, pool tables for the sevens sample.
 
 ## Open questions
 

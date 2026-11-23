@@ -1,7 +1,6 @@
 ---
 title: Security
 description: How to report a vulnerability in MatchSheet, and what each plugin is and is not allowed to do.
-status: draft
 ---
 
 ## Reporting a vulnerability
@@ -19,10 +18,6 @@ MatchSheet plugins run in EmDash's plugin sandbox. Each one can only do what its
 | Sports | `content:read` | None |
 | Matchday | `content:read`, `email:send` | None |
 | Roles | `content:read`, `content:write`, `hooks.content-policy:register`, `users:read` | None |
-
-:::caution[Open decision: Roles capabilities]
-The spec (criterion MS-12) says Roles should declare only `content:read` and `users:read`. EmDash 1.5.0 runs Roles' save and publish hooks only when it also declares `content:write` and `hooks.content-policy:register`, so the current build declares all four. Until that is settled, this table follows the current build and this page is a draft. See [Roles: capabilities](/plugins/roles/#capabilities).
-:::
 
 If the consent dialog for a MatchSheet plugin lists anything beyond this table, do not install it and report it to the address above. Roles' `content:write` is needed only so EmDash runs its save hook; see [Roles: capabilities](/plugins/roles/#capabilities).
 
