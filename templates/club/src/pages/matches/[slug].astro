@@ -1,4 +1,5 @@
 ---
+import Crest from "../../components/Crest.astro";
 import JsonLd from "../../components/JsonLd.astro";
 import Base from "../../layouts/Base.astro";
 import { clubName, COLLECTIONS, getEntry, toFixture } from "../../lib/content";
@@ -31,36 +32,46 @@ const description =
 const jsonld = sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(ctx, f.competition)), league);
 ---
 
-<Base title={title} description={description} content={{ collection: COLLECTIONS.fixtures, id: f.id, slug }}>
+<Base title={title} description={description} content={{ collection: COLLECTIONS.fixtures, id: f.id, slug }} home={ctx.home}>
 	<JsonLd slot="head" data={jsonld} />
-	<div class="page-head">
-		<p class="meta">
-			{league && f.competition && <a href={`/competitions/${f.competition}`}>{league}</a>}
-			{f.round && ` · ${f.round}`}
-			{f.status !== "upcoming" && (
-				<>
-					{" "}
-					<span class="badge">{STATUS_LABELS[f.status]}</span>
-				</>
-			)}
-		</p>
-		<h1>{title}</h1>
-		<p class="lede">
-			{f.date ? <time datetime={f.date.toISOString()}>{formatLongDate(f.date, ctx.timeZone)}, {formatTime(f.date, ctx.timeZone)}</time> : "Date to be confirmed"}
-			{f.venue && ` · ${f.venue}`}
-		</p>
-	</div>
-
-	<div class="scoreline" aria-label={hasScore ? `${home} ${f.homeScore}, ${away} ${f.awayScore}` : undefined}>
-		<span class="side">{clubName(ctx.clubs, f.home, true)}</span>
-		<span class="score">{hasScore ? `${f.homeScore}–${f.awayScore}` : "v"}</span>
-		<span class="side">{clubName(ctx.clubs, f.away, true)}</span>
-	</div>
+	<section class:list={["scoreboard", "match-board", `is-${f.status === "ft" ? "result" : f.status === "live" ? "live" : "next"}`]} aria-labelledby="match-title">
+		<div class="scoreboard-head">
+			<p>
+				{league && f.competition && <a href={`/competitions/${f.competition}`}>{league}</a>}
+				{f.round && <span>{f.round}</span>}
+			</p>
+			{f.status !== "upcoming" && <span class={`tag tag-${f.status}`}>{STATUS_LABELS[f.status]}</span>}
+		</div>
+		<h1 id="match-title" class="visually-hidden">{title}</h1>
+		<div class="scoreboard-body">
+			<div class="sb-side">
+				<Crest club={ctx.clubs.get(f.home)} name={home} size="lg" />
+				<span class="sb-name">{clubName(ctx.clubs, f.home, true)}</span>
+			</div>
+			<div class="sb-centre">
+				{hasScore && f.status !== "upcoming" ? (
+					<p class="sb-score" aria-label={`${home} ${f.homeScore}, ${away} ${f.awayScore}`}>
+						<span>{f.homeScore}</span>
+						<span class="sb-dash" aria-hidden="true">–</span>
+						<span>{f.awayScore}</span>
+					</p>
+				) : (
+					<p class="sb-time">{f.date ? <time datetime={f.date.toISOString()}>{formatTime(f.date, ctx.timeZone)}</time> : "TBC"}</p>
+				)}
+				<p class="sb-date">{f.date ? formatLongDate(f.date, ctx.timeZone) : "Date to be confirmed"}</p>
+			</div>
+			<div class="sb-side">
+				<Crest club={ctx.clubs.get(f.away)} name={away} size="lg" />
+				<span class="sb-name">{clubName(ctx.clubs, f.away, true)}</span>
+			</div>
+		</div>
+		{f.venue && <div class="scoreboard-foot"><p class="sb-venue">{f.venue}</p></div>}
+	</section>
 
 	{
 		f.status !== "ft" && (
 			<div class="actions">
-				<a class="button" href={icsUrl.href} download>
+				<a class="button ghost" href={icsUrl.href} download>
 					Add to calendar
 				</a>
 			</div>
@@ -75,11 +86,12 @@ const jsonld = sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(c
 				</div>
 				<ol class="timeline">
 					{f.events.map((e) => (
-						<li>
-							<span class="meta">{e.minute !== null ? `${e.minute}′` : ""}</span>
-							<span class:list={{ away: e.team === "away" }}>
-								<strong>{eventLabel(e.type)}</strong>, {e.team === "home" ? home : away}
-								{e.playerName && ` (${e.playerName})`}
+						<li class:list={[`tl-${e.team}`]}>
+							<span class="tl-min">{e.minute !== null ? `${e.minute}′` : ""}</span>
+							<span class="tl-what">
+								<strong>{eventLabel(e.type)}</strong>
+								<span>{e.playerName ?? (e.team === "home" ? clubName(ctx.clubs, f.home, true) : clubName(ctx.clubs, f.away, true))}</span>
+								<span class="visually-hidden">, {e.team === "home" ? home : away}</span>
 							</span>
 						</li>
 					))}

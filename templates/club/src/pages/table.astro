@@ -1,35 +1,37 @@
 ---
 import CompetitionTable from "../components/CompetitionTable.astro";
 import Base from "../layouts/Base.astro";
-import { slugOf, text } from "../lib/content";
+import { loadFixtures, slugOf, text } from "../lib/content";
 import { loadSiteContext } from "../lib/site";
 
 export const prerender = false;
 
 const ctx = await loadSiteContext();
-const competition = ctx.mainCompetition;
-const name = competition ? (text(competition.data.name) ?? slugOf(competition)) : "League table";
-const others = ctx.competitions.filter((c) => c !== competition);
+const fixtures = await loadFixtures();
+const main = ctx.mainCompetition;
+// The main competition first, then every other competition that has matches.
+const withMatches = new Set(fixtures.map((f) => f.competition));
+const others = ctx.competitions.filter((c) => c !== main && withMatches.has(slugOf(c)));
+const name = main ? (text(main.data.name) ?? slugOf(main)) : "Tables";
 ---
 
-<Base title={`${name} table`} description={`The ${name} table, worked out from the results.`}>
+<Base title={main ? `${name} table` : "Tables"} description={`League and pool tables for ${ctx.title}, worked out from the results.`} home={ctx.home}>
 	<div class="page-head">
-		<h1>{name}</h1>
-		{competition && text(competition.data.season) && <p class="lede">Season {text(competition.data.season)}</p>}
+		<h1>Tables</h1>
+		<p class="lede">Worked out from the results as soon as a score is entered.</p>
 	</div>
-	{competition ? <CompetitionTable competition={competition} homeClub={ctx.home?.slug ?? null} /> : <p class="empty">Add a competition to show a table.</p>}
+	{!main && <p class="empty">Add a competition and its fixtures to see a table here.</p>}
 	{
-		others.length > 0 && (
-			<section class="section">
-				<h2>Other competitions</h2>
-				<ul>
-					{others.map((c) => (
-						<li>
-							<a href={`/competitions/${slugOf(c)}`}>{text(c.data.name) ?? slugOf(c)}</a>
-						</li>
-					))}
-				</ul>
+		[main, ...others].filter((c) => c !== null).map((c) => (
+			<section class="comp" aria-labelledby={`table-${slugOf(c)}`}>
+				<div class="comp-head">
+					<h2 id={`table-${slugOf(c)}`}>
+						<a href={`/competitions/${slugOf(c)}`}>{text(c.data.name) ?? slugOf(c)}</a>
+					</h2>
+					{text(c.data.season) && <span class="comp-season">{text(c.data.season)}</span>}
+				</div>
+				<CompetitionTable competition={c} clubs={ctx.clubs} fixtures={fixtures} homeClub={ctx.home?.slug ?? null} />
 			</section>
-		)
+		))
 	}
 </Base>

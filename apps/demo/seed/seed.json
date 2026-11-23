@@ -75,6 +75,30 @@
 					"type": "string"
 				},
 				{
+					"slug": "primary_colour",
+					"label": "Main colour (hex, e.g. #17603F)",
+					"type": "string"
+				},
+				{
+					"slug": "secondary_colour",
+					"label": "Second colour (hex)",
+					"type": "string"
+				},
+				{
+					"slug": "kit",
+					"label": "Kit pattern",
+					"type": "select",
+					"defaultValue": "plain",
+					"validation": {
+						"options": [
+							"plain",
+							"hoops",
+							"stripes",
+							"halves"
+						]
+					}
+				},
+				{
 					"slug": "website",
 					"label": "Website",
 					"type": "url"
@@ -173,7 +197,7 @@
 			"slug": "competitions",
 			"label": "Competitions",
 			"labelSingular": "Competition",
-			"description": "Leagues and cups. The sport for each competition is set in MatchSheet Sports settings; the field here is for display.",
+			"description": "Leagues, cups and tournaments. The sport field picks the MatchSheet Sports pack for the table, unless the plugin settings name one for this competition.",
 			"icon": "trophy",
 			"sortOrder": 12,
 			"group": "Club",
@@ -218,6 +242,11 @@
 				{
 					"slug": "organiser",
 					"label": "Organiser",
+					"type": "string"
+				},
+				{
+					"slug": "zones",
+					"label": "Table zones",
 					"type": "string"
 				},
 				{
@@ -305,6 +334,12 @@
 					"slug": "venue",
 					"label": "Venue",
 					"type": "string"
+				},
+				{
+					"slug": "pool",
+					"label": "Pool or group",
+					"type": "string",
+					"indexed": true
 				},
 				{
 					"slug": "match_status",
@@ -570,6 +605,9 @@
 					"home_ground": "Heathside Park",
 					"founded": 1921,
 					"colours": "Green and white hoops",
+					"primary_colour": "#17603F",
+					"secondary_colour": "#FFFFFF",
+					"kit": "hoops",
 					"about": [
 						{
 							"_type": "block",
@@ -599,6 +637,9 @@
 					"home_ground": "The Weir Ground",
 					"founded": 1934,
 					"colours": "Navy and gold",
+					"primary_colour": "#1B2A4A",
+					"secondary_colour": "#E5B53A",
+					"kit": "stripes",
 					"about": [
 						{
 							"_type": "block",
@@ -628,6 +669,9 @@
 					"home_ground": "Quarry Lane",
 					"founded": 1908,
 					"colours": "Red and black",
+					"primary_colour": "#B3261E",
+					"secondary_colour": "#1A1A1A",
+					"kit": "hoops",
 					"about": [
 						{
 							"_type": "block",
@@ -657,6 +701,9 @@
 					"home_ground": "Vale Meadow",
 					"founded": 1952,
 					"colours": "Sky blue",
+					"primary_colour": "#3D8FC7",
+					"secondary_colour": "#FFFFFF",
+					"kit": "plain",
 					"about": [
 						{
 							"_type": "block",
@@ -686,6 +733,9 @@
 					"home_ground": "Foundry Road",
 					"founded": 1947,
 					"colours": "Copper and charcoal",
+					"primary_colour": "#A85A2E",
+					"secondary_colour": "#33393E",
+					"kit": "halves",
 					"about": [
 						{
 							"_type": "block",
@@ -715,6 +765,9 @@
 					"home_ground": "Ridgeway Fields",
 					"founded": 1963,
 					"colours": "Maroon and white",
+					"primary_colour": "#6E1E33",
+					"secondary_colour": "#FFFFFF",
+					"kit": "hoops",
 					"about": [
 						{
 							"_type": "block",
@@ -726,6 +779,70 @@
 									"_type": "span",
 									"_key": "k000c",
 									"text": "Brackenridge RFC is a fictional club in the Westmere Premiership, a sample league that ships with MatchSheet.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "club-saltmarsh",
+				"slug": "saltmarsh",
+				"status": "published",
+				"data": {
+					"name": "Saltmarsh Wanderers",
+					"short_name": "Saltmarsh",
+					"is_home_club": false,
+					"home_ground": "The Dunes",
+					"founded": 1977,
+					"colours": "Teal and sand",
+					"primary_colour": "#2F7F7A",
+					"secondary_colour": "#EDE6D3",
+					"kit": "stripes",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k000d",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000e",
+									"text": "Saltmarsh Wanderers is a fictional guest club in the Westmere Sevens, a sample tournament that ships with MatchSheet.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "club-ospreyfield",
+				"slug": "ospreyfield",
+				"status": "published",
+				"data": {
+					"name": "Ospreyfield RFC",
+					"short_name": "Ospreyfield",
+					"is_home_club": false,
+					"home_ground": "Osprey Lane",
+					"founded": 1969,
+					"colours": "Purple",
+					"primary_colour": "#4B3B8F",
+					"secondary_colour": "#FFFFFF",
+					"kit": "plain",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k000f",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000g",
+									"text": "Ospreyfield RFC is a fictional guest club in the Westmere Sevens, a sample tournament that ships with MatchSheet.",
 									"marks": []
 								}
 							]
@@ -744,16 +861,17 @@
 					"season": "2026-27",
 					"sport": "rugby-union-15s",
 					"organiser": "Westmere Rugby Union (fictional)",
+					"zones": "1-4: Semi-finals; 6: Relegation play-off",
 					"about": [
 						{
 							"_type": "block",
-							"_key": "k000d",
+							"_key": "k000h",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000e",
+									"_key": "k000i",
 									"text": "The Westmere Premiership is a fictional six-club rugby union league. Each club plays the others home and away.",
 									"marks": []
 								}
@@ -761,14 +879,56 @@
 						},
 						{
 							"_type": "block",
-							"_key": "k000f",
+							"_key": "k000j",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000g",
+									"_key": "k000k",
 									"text": "Tables use four points for a win, two for a draw, a try bonus for four or more tries and a losing bonus for defeat by seven points or fewer.",
+									"marks": []
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "competition-westmere-sevens",
+				"slug": "westmere-sevens",
+				"status": "published",
+				"data": {
+					"name": "Westmere Sevens",
+					"season": "2026",
+					"sport": "rugby-sevens",
+					"organiser": "Westmere Rugby Union (fictional)",
+					"zones": "1-2: Cup quarter-finals; 3-4: Plate",
+					"about": [
+						{
+							"_type": "block",
+							"_key": "k000l",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000m",
+									"text": "The Westmere Sevens is a fictional one-weekend sevens tournament: eight clubs in two pools, then knockout rounds.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k000n",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k000o",
+									"text": "Pool tables use three points for a win, two for a draw and one for a loss, with no bonus points.",
 									"marks": []
 								}
 							]
@@ -794,13 +954,13 @@
 					"about": [
 						{
 							"_type": "block",
-							"_key": "k000h",
+							"_key": "k000p",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000i",
+									"_key": "k000q",
 									"text": "The Senior XV plays in the Westmere Premiership. New players are welcome at any training session.",
 									"marks": []
 								}
@@ -2860,6 +3020,701 @@
 					"venue": "Foundry Road",
 					"match_status": "upcoming"
 				}
+			},
+			{
+				"id": "fixture-7s-r1-kestrelmoor-saltmarsh",
+				"slug": "westmere-sevens-2026-pool-a-r1-kestrelmoor-v-saltmarsh",
+				"status": "published",
+				"data": {
+					"title": "Kestrelmoor v Saltmarsh",
+					"date": "2026-11-21T06:00:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool A, round 1",
+					"pool": "Pool A",
+					"home_team": "kestrelmoor",
+					"away_team": "saltmarsh",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"team": "kestrelmoor-senior",
+					"events": [
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 5,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 5,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 5,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 5,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 6,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 14,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 14,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 14,
+							"period": 2
+						}
+					],
+					"home_score": 24,
+					"away_score": 17
+				}
+			},
+			{
+				"id": "fixture-7s-r1-thornwick-copperfold",
+				"slug": "westmere-sevens-2026-pool-a-r1-thornwick-v-copperfold",
+				"status": "published",
+				"data": {
+					"title": "Thornwick v Copperfold",
+					"date": "2026-11-21T06:22:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool A, round 1",
+					"pool": "Pool A",
+					"home_team": "thornwick",
+					"away_team": "copperfold",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 1,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 1,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 12,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 14,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 14,
+							"period": 2
+						}
+					],
+					"home_score": 24,
+					"away_score": 14
+				}
+			},
+			{
+				"id": "fixture-7s-r1-millhaven-ospreyfield",
+				"slug": "westmere-sevens-2026-pool-b-r1-millhaven-v-ospreyfield",
+				"status": "published",
+				"data": {
+					"title": "Millhaven v Ospreyfield",
+					"date": "2026-11-21T06:44:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool B, round 1",
+					"pool": "Pool B",
+					"home_team": "millhaven",
+					"away_team": "ospreyfield",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 5,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 7,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 7,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 11,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 13,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 14,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 14,
+							"period": 2
+						}
+					],
+					"home_score": 17,
+					"away_score": 19
+				}
+			},
+			{
+				"id": "fixture-7s-r1-larkspur-vale-brackenridge",
+				"slug": "westmere-sevens-2026-pool-b-r1-larkspur-vale-v-brackenridge",
+				"status": "published",
+				"data": {
+					"title": "Larkspur Vale v Brackenridge",
+					"date": "2026-11-21T07:06:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool B, round 1",
+					"pool": "Pool B",
+					"home_team": "larkspur-vale",
+					"away_team": "brackenridge",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 1,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 1,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 3,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 3,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 10,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 10,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 13,
+							"period": 2
+						}
+					],
+					"home_score": 19,
+					"away_score": 12
+				}
+			},
+			{
+				"id": "fixture-7s-r2-kestrelmoor-copperfold",
+				"slug": "westmere-sevens-2026-pool-a-r2-kestrelmoor-v-copperfold",
+				"status": "published",
+				"data": {
+					"title": "Kestrelmoor v Copperfold",
+					"date": "2026-11-21T07:28:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool A, round 2",
+					"pool": "Pool A",
+					"home_team": "kestrelmoor",
+					"away_team": "copperfold",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"team": "kestrelmoor-senior",
+					"events": [
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 11,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 11,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 13,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 13,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 14,
+							"period": 2
+						}
+					],
+					"home_score": 17,
+					"away_score": 17
+				}
+			},
+			{
+				"id": "fixture-7s-r2-saltmarsh-thornwick",
+				"slug": "westmere-sevens-2026-pool-a-r2-saltmarsh-v-thornwick",
+				"status": "published",
+				"data": {
+					"title": "Saltmarsh v Thornwick",
+					"date": "2026-11-21T07:50:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool A, round 2",
+					"pool": "Pool A",
+					"home_team": "saltmarsh",
+					"away_team": "thornwick",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 1,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 4,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 6,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 6,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 11,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 13,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 13,
+							"period": 2
+						}
+					],
+					"home_score": 24,
+					"away_score": 28
+				}
+			},
+			{
+				"id": "fixture-7s-r2-millhaven-brackenridge",
+				"slug": "westmere-sevens-2026-pool-b-r2-millhaven-v-brackenridge",
+				"status": "published",
+				"data": {
+					"title": "Millhaven v Brackenridge",
+					"date": "2026-11-21T08:12:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool B, round 2",
+					"pool": "Pool B",
+					"home_team": "millhaven",
+					"away_team": "brackenridge",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 1,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 1,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 6,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 6,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 7,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 7,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 10,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 10,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 11,
+							"period": 2
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 12,
+							"period": 2
+						}
+					],
+					"home_score": 24,
+					"away_score": 19
+				}
+			},
+			{
+				"id": "fixture-7s-r2-ospreyfield-larkspur-vale",
+				"slug": "westmere-sevens-2026-pool-b-r2-ospreyfield-v-larkspur-vale",
+				"status": "published",
+				"data": {
+					"title": "Ospreyfield v Larkspur Vale",
+					"date": "2026-11-21T08:34:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool B, round 2",
+					"pool": "Pool B",
+					"home_team": "ospreyfield",
+					"away_team": "larkspur-vale",
+					"venue": "Heathside Park",
+					"match_status": "ft",
+					"events": [
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 2,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 6,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "away",
+							"minute": 7,
+							"period": 1
+						},
+						{
+							"type": "conversion",
+							"team": "away",
+							"minute": 7,
+							"period": 1
+						},
+						{
+							"type": "try",
+							"team": "home",
+							"minute": 8,
+							"period": 2
+						},
+						{
+							"type": "conversion",
+							"team": "home",
+							"minute": 8,
+							"period": 2
+						}
+					],
+					"home_score": 12,
+					"away_score": 12
+				}
+			},
+			{
+				"id": "fixture-7s-r3-kestrelmoor-thornwick",
+				"slug": "westmere-sevens-2026-pool-a-r3-kestrelmoor-v-thornwick",
+				"status": "published",
+				"data": {
+					"title": "Kestrelmoor v Thornwick",
+					"date": "2026-11-22T06:00:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool A, round 3",
+					"pool": "Pool A",
+					"home_team": "kestrelmoor",
+					"away_team": "thornwick",
+					"venue": "Heathside Park",
+					"match_status": "upcoming",
+					"team": "kestrelmoor-senior"
+				}
+			},
+			{
+				"id": "fixture-7s-r3-copperfold-saltmarsh",
+				"slug": "westmere-sevens-2026-pool-a-r3-copperfold-v-saltmarsh",
+				"status": "published",
+				"data": {
+					"title": "Copperfold v Saltmarsh",
+					"date": "2026-11-22T06:22:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool A, round 3",
+					"pool": "Pool A",
+					"home_team": "copperfold",
+					"away_team": "saltmarsh",
+					"venue": "Heathside Park",
+					"match_status": "upcoming"
+				}
+			},
+			{
+				"id": "fixture-7s-r3-millhaven-larkspur-vale",
+				"slug": "westmere-sevens-2026-pool-b-r3-millhaven-v-larkspur-vale",
+				"status": "published",
+				"data": {
+					"title": "Millhaven v Larkspur Vale",
+					"date": "2026-11-22T06:44:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool B, round 3",
+					"pool": "Pool B",
+					"home_team": "millhaven",
+					"away_team": "larkspur-vale",
+					"venue": "Heathside Park",
+					"match_status": "upcoming"
+				}
+			},
+			{
+				"id": "fixture-7s-r3-brackenridge-ospreyfield",
+				"slug": "westmere-sevens-2026-pool-b-r3-brackenridge-v-ospreyfield",
+				"status": "published",
+				"data": {
+					"title": "Brackenridge v Ospreyfield",
+					"date": "2026-11-22T07:06:00.000Z",
+					"competition": "westmere-sevens",
+					"season": "2026",
+					"round": "Pool B, round 3",
+					"pool": "Pool B",
+					"home_team": "brackenridge",
+					"away_team": "ospreyfield",
+					"venue": "Heathside Park",
+					"match_status": "upcoming"
+				}
 			}
 		],
 		"players": [
@@ -3128,13 +3983,13 @@
 					"body": [
 						{
 							"_type": "block",
-							"_key": "k000j",
+							"_key": "k000r",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000k",
+									"_key": "k000s",
 									"text": "This site was created from the MatchSheet club starter. Everything you see is fictional sample content.",
 									"marks": []
 								}
@@ -3142,13 +3997,13 @@
 						},
 						{
 							"_type": "block",
-							"_key": "k000l",
+							"_key": "k000t",
 							"style": "h2",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000m",
+									"_key": "k000u",
 									"text": "What to change first",
 									"marks": []
 								}
@@ -3156,13 +4011,13 @@
 						},
 						{
 							"_type": "block",
-							"_key": "k000n",
+							"_key": "k000v",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000o",
+									"_key": "k000w",
 									"text": "Open the admin, then Clubs. Rename the club marked as yours, add your opponents, and set up your competitions.",
 									"marks": []
 								}
@@ -3170,13 +4025,13 @@
 						},
 						{
 							"_type": "block",
-							"_key": "k000p",
+							"_key": "k000x",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000q",
+									"_key": "k000y",
 									"text": "Then add fixtures. Enter results as a final score, as match events, or both, and the table updates itself.",
 									"marks": []
 								}
@@ -3195,13 +4050,13 @@
 					"body": [
 						{
 							"_type": "block",
-							"_key": "k000r",
+							"_key": "k000z",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000s",
+									"_key": "k0010",
 									"text": "This is a sample report from round six of the Westmere Premiership. Match reports can sit on the match itself or in the news.",
 									"marks": []
 								}
@@ -3209,13 +4064,13 @@
 						},
 						{
 							"_type": "block",
-							"_key": "k000t",
+							"_key": "k0011",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000u",
+									"_key": "k0012",
 									"text": "Write about the game, thank the volunteers, and tell fans when the next home match is.",
 									"marks": []
 								}
@@ -3238,13 +4093,13 @@
 					"description": [
 						{
 							"_type": "block",
-							"_key": "k000v",
+							"_key": "k0013",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000w",
+									"_key": "k0014",
 									"text": "Come along to an open session with the Senior XV coaches. All abilities welcome.",
 									"marks": []
 								}
@@ -3265,13 +4120,13 @@
 					"body": [
 						{
 							"_type": "block",
-							"_key": "k000x",
+							"_key": "k0015",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k000y",
+									"_key": "k0016",
 									"text": "Kestrelmoor RFC is a fictional rugby union club used as sample content for MatchSheet.",
 									"marks": []
 								}
@@ -3279,13 +4134,13 @@
 						},
 						{
 							"_type": "block",
-							"_key": "k000z",
+							"_key": "k0017",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k0010",
+									"_key": "k0018",
 									"text": "Replace this page with your club's history, ground details and how to get involved.",
 									"marks": []
 								}
@@ -3304,13 +4159,13 @@
 					"body": [
 						{
 							"_type": "block",
-							"_key": "k0011",
+							"_key": "k0019",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k0012",
+									"_key": "k001a",
 									"text": "Players, coaches and volunteers are always welcome. Tell people when training is, who to contact, and what it costs.",
 									"marks": []
 								}
@@ -3318,13 +4173,13 @@
 						},
 						{
 							"_type": "block",
-							"_key": "k0013",
+							"_key": "k001b",
 							"style": "normal",
 							"markDefs": [],
 							"children": [
 								{
 									"_type": "span",
-									"_key": "k0014",
+									"_key": "k001c",
 									"text": "See the team page for training times: /teams/kestrelmoor-senior.",
 									"marks": []
 								}
@@ -3343,62 +4198,6 @@
 					"body": [
 						{
 							"_type": "block",
-							"_key": "k0015",
-							"style": "normal",
-							"markDefs": [],
-							"children": [
-								{
-									"_type": "span",
-									"_key": "k0016",
-									"text": "This is a demonstration of MatchSheet, an open-source set of sports plugins and a starter site for EmDash. The club, its league, its players and its results are all fictional.",
-									"marks": []
-								}
-							]
-						},
-						{
-							"_type": "block",
-							"_key": "k0017",
-							"style": "h2",
-							"markDefs": [],
-							"children": [
-								{
-									"_type": "span",
-									"_key": "k0018",
-									"text": "What it shows",
-									"marks": []
-								}
-							]
-						},
-						{
-							"_type": "block",
-							"_key": "k0019",
-							"style": "normal",
-							"markDefs": [],
-							"children": [
-								{
-									"_type": "span",
-									"_key": "k001a",
-									"text": "Fixtures and results come from one collection. The table is worked out by the MatchSheet Sports plugin from the results, using the rugby union sport pack: four points for a win, two for a draw, and bonus points for four or more tries or a narrow defeat. Calendar feeds come from the same plugin.",
-									"marks": []
-								}
-							]
-						},
-						{
-							"_type": "block",
-							"_key": "k001b",
-							"style": "h2",
-							"markDefs": [],
-							"children": [
-								{
-									"_type": "span",
-									"_key": "k001c",
-									"text": "Trying the editor",
-									"marks": []
-								}
-							]
-						},
-						{
-							"_type": "block",
 							"_key": "k001d",
 							"style": "normal",
 							"markDefs": [],
@@ -3406,7 +4205,7 @@
 								{
 									"_type": "span",
 									"_key": "k001e",
-									"text": "A shared demo account with the Contributor role lets you write draft news, events and match reports. MatchSheet Roles limits it to those collections, and the Contributor role cannot publish or delete. Anything you change is visible to other visitors until the nightly reset.",
+									"text": "This is a demonstration of MatchSheet, an open-source set of sports plugins and a starter site for EmDash. The club, its league, its players and its results are all fictional.",
 									"marks": []
 								}
 							]
@@ -3420,7 +4219,7 @@
 								{
 									"_type": "span",
 									"_key": "k001g",
-									"text": "Nightly reset",
+									"text": "What it shows",
 									"marks": []
 								}
 							]
@@ -3434,6 +4233,62 @@
 								{
 									"_type": "span",
 									"_key": "k001i",
+									"text": "Fixtures and results come from one collection. The table is worked out by the MatchSheet Sports plugin from the results, using the rugby union sport pack: four points for a win, two for a draw, and bonus points for four or more tries or a narrow defeat. Calendar feeds come from the same plugin.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k001j",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k001k",
+									"text": "Trying the editor",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k001l",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k001m",
+									"text": "A shared demo account with the Contributor role lets you write draft news, events and match reports. MatchSheet Roles limits it to those collections, and the Contributor role cannot publish or delete. Anything you change is visible to other visitors until the nightly reset.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k001n",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k001o",
+									"text": "Nightly reset",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k001p",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k001q",
 									"text": "Every night at 03:00 UTC the site is put back to its original content. Please do not enter real personal details.",
 									"marks": []
 								}

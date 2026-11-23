@@ -94,3 +94,13 @@ export function plainText(blocks: unknown, max = 160): string {
 	const joined = parts.join(" ").replace(/\s+/g, " ").trim();
 	return joined.length > max ? `${joined.slice(0, max - 1).trimEnd()}…` : joined;
 }
+
+/** "Saturday 21 November", for tournament day headings. */
+export function formatLongDayHeading(date: Date, timeZone?: string): string {
+	return new Intl.DateTimeFormat("en-GB", {
+		weekday: "long",
+		day: "numeric",
+		month: "long",
+		timeZone: safeZone(timeZone),
+	}).format(date);
+}

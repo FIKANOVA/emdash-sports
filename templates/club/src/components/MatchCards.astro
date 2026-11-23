@@ -1,0 +1,73 @@
+---
+// Tournament matches (sevens and other pool formats) as cards, grouped by
+// day: pool, kick-off or full time, both teams with scores, venue.
+import Crest from "./Crest.astro";
+import { clubName, type ClubMap, type Fixture } from "../lib/content";
+import { formatLongDayHeading, formatTime, STATUS_LABELS } from "../lib/format";
+
+interface Props {
+	fixtures: Fixture[];
+	clubs: ClubMap;
+	timeZone?: string;
+	homeClub?: string | null;
+	empty?: string;
+	headingLevel?: "h3" | "h4";
+}
+
+const { fixtures, clubs, timeZone, homeClub = null, empty = "No matches yet.", headingLevel = "h3" } = Astro.props;
+const days: Array<{ label: string; items: Fixture[] }> = [];
+for (const f of fixtures) {
+	const label = f.date ? formatLongDayHeading(f.date, timeZone) : "Date to be confirmed";
+	const last = days[days.length - 1];
+	if (last && last.label === label) last.items.push(f);
+	else days.push({ label, items: [f] });
+}
+const Heading = headingLevel;
+---
+
+{fixtures.length === 0 && <p class="empty">{empty}</p>}
+{
+	days.map((day) => (
+		<section class="day">
+			<Heading class="day-head">{day.label}</Heading>
+			<ul class="cards">
+				{day.items.map((f) => {
+					const scored = f.homeScore !== null && f.awayScore !== null && (f.status === "ft" || f.status === "live");
+					const home = clubName(clubs, f.home, true);
+					const away = clubName(clubs, f.away, true);
+					const winner = scored && f.homeScore !== f.awayScore ? ((f.homeScore ?? 0) > (f.awayScore ?? 0) ? "home" : "away") : null;
+					return (
+						<li class:list={["card", { "is-live": f.status === "live" }]}>
+							<a class="card-link" href={`/matches/${f.slug}`}>
+								<span class="card-top">
+									<span>{f.pool ?? f.round ?? ""}</span>
+									<span class="card-when">
+										{f.status === "upcoming" && f.date ? (
+											<time datetime={f.date.toISOString()}>{formatTime(f.date, timeZone)}</time>
+										) : (
+											STATUS_LABELS[f.status]
+										)}
+									</span>
+								</span>
+								{(["home", "away"] as const).map((side) => {
+									const slug = side === "home" ? f.home : f.away;
+									const name = side === "home" ? home : away;
+									const pts = side === "home" ? f.homeScore : f.awayScore;
+									return (
+										<span class:list={["card-side", { ours: slug === homeClub, winner: winner === side }]}>
+											<Crest club={clubs.get(slug)} name={name} size="md" />
+											<span class="card-name">{name}</span>
+											{scored && <span class="card-pts">{pts}</span>}
+										</span>
+									);
+								})}
+								{f.venue && <span class="card-venue">{f.venue}</span>}
+								<span class="visually-hidden">Match details</span>
+							</a>
+						</li>
+					);
+				})}
+			</ul>
+		</section>
+	))
+}

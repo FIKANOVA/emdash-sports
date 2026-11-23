@@ -1,44 +1,66 @@
 ---
-// A league table from the MatchSheet Sports plugin's standings route.
-import { cell, type StandingsResult } from "../lib/standings";
+// A league or pool table from the MatchSheet Sports plugin. Columns come from
+// the sport pack. Adds crests, our club's row, zones from the competition and
+// recent form (from fixtures the page passes in).
+import Crest from "./Crest.astro";
+import type { ClubMap, Fixture } from "../lib/content";
+import { FORM_WORDS, formFor } from "../lib/form";
+import { cell, type StandingsColumn, type StandingsResult } from "../lib/standings";
+import { zoneFor, type Zone } from "../lib/zones";
 
 interface Props {
 	result: StandingsResult;
+	clubs: ClubMap;
 	homeClub?: string | null;
 	caption?: string;
+	/** Home page sidebar: position, team, played, difference, points only. */
 	compact?: boolean;
+	zones?: Zone[];
+	/** Sorted fixtures; when given, a "Last 5" column is shown on wide screens. */
+	fixtures?: Fixture[];
+	pool?: string | null;
+	/** Show the zone key under this table (pool pages show one key for all pools). */
+	showKey?: boolean;
 }
 
-const { result, homeClub = null, caption, compact = false } = Astro.props;
-// A compact table keeps P, PD and Pts so it fits a phone without scrolling.
+const { result, clubs, homeClub = null, caption, compact = false, zones = [], fixtures, pool = null, showKey = true } = Astro.props;
+
 const KEEP_COMPACT = new Set(["played", "pointsDiff", "points"]);
+// Hidden on phones so the table fits 360px without scrolling sideways.
+const PHONE_HIDDEN = new Set(["pointsFor", "pointsAgainst"]);
 const columns = result.ok
 	? result.table.columns.filter((c) => !compact || (c.field !== undefined && KEEP_COMPACT.has(c.field)))
 	: [];
-// Columns that phones may hide (see .col-optional in global.css).
-const OPTIONAL = new Set(["pointsFor", "pointsAgainst"]);
-const colClass = (c: { field?: string; eventCount?: string }) =>
-	c.field && OPTIONAL.has(c.field) ? "col-optional" : c.eventCount ? "col-optional" : undefined;
+const colClass = (c: StandingsColumn) =>
+	[
+		c.eventCount || (c.field && PHONE_HIDDEN.has(c.field)) ? "col-wide" : null,
+		c.field === "points" ? "col-pts" : null,
+		c.field === "pointsDiff" ? "col-diff" : null,
+	]
+		.filter(Boolean)
+		.join(" ") || undefined;
 const isOurs = (slug: string | null, id: string) => homeClub !== null && (slug === homeClub || id === homeClub);
+const showForm = !compact && fixtures !== undefined && result.ok;
+const usedZones = zones;
 ---
 
 {
 	result.ok ? (
 		result.table.rows.length === 0 ? (
-			<p class="empty">No results yet, so there is no table.</p>
+			<p class="empty">The table appears once the first result is in.</p>
 		) : (
-			<div class="table-scroll" role="region" aria-label={caption ?? result.table.competitionName} tabindex="0">
-				<table>
-					<caption>
+			<div class="table-wrap">
+				<table class:list={["standings", { compact }]}>
+					<caption class:list={{ "visually-hidden": compact }}>
 						{caption ?? result.table.competitionName}
-						{result.table.season && ` ${result.table.season}`}
+						{pool && <span>{pool}</span>}
 					</caption>
 					<thead>
 						<tr>
-							<th scope="col">
-								<abbr title="Position">#</abbr>
+							<th scope="col" class="col-pos">
+								<abbr title="Position">Pos</abbr>
 							</th>
-							<th scope="col" class="team">
+							<th scope="col" class="col-team">
 								Team
 							</th>
 							{columns.map((c) => (
@@ -46,25 +68,69 @@ const isOurs = (slug: string | null, id: string) => homeClub !== null && (slug =
 									<abbr title={c.label}>{c.abbr}</abbr>
 								</th>
 							))}
+							{showForm && (
+								<th scope="col" class="col-form">
+									Last 5
+								</th>
+							)}
 						</tr>
 					</thead>
 					<tbody>
-						{result.table.rows.map((row, i) => (
-							<tr class:list={{ ours: isOurs(row.team.slug, row.team.id) }}>
-								<td class="pos">{i + 1}</td>
-								<th scope="row" class="team">
-									{row.team.name}
-								</th>
-								{columns.map((c) => (
-									<td class:list={[colClass(c), { pts: c.field === "points" }]}>{cell(row, c)}</td>
-								))}
-							</tr>
-						))}
+						{result.table.rows.map((row, i) => {
+							const slug = row.team.slug ?? row.team.id;
+							const club = clubs.get(slug);
+							const zone = zoneFor(usedZones, i + 1);
+							const form = showForm && fixtures ? formFor(fixtures, slug, { competition: result.table.competition, season: result.table.season, pool }) : [];
+							return (
+								<tr class:list={{ ours: isOurs(row.team.slug, row.team.id), [`zone-${zone?.tone}`]: zone !== null }}>
+									<td class="col-pos">
+										{i + 1}
+										{zone && <span class="visually-hidden">, {zone.label}</span>}
+									</td>
+									<th scope="row" class="col-team">
+										<span class="team-cell">
+											<Crest club={club} name={row.team.name} />
+											{club ? (
+												<a href={`/clubs/${club.slug}`}>
+													<span class="name-full">{club.name}</span>
+													<span class="name-short">{club.shortName}</span>
+												</a>
+											) : (
+												<span>{row.team.name}</span>
+											)}
+										</span>
+									</th>
+									{columns.map((c) => (
+										<td class={colClass(c)}>{cell(row, c)}</td>
+									))}
+									{showForm && (
+										<td class="col-form">
+											<span class="form" aria-label={form.length ? form.map((r) => FORM_WORDS[r]).join(", ") : "No results yet"}>
+												{form.map((r) => (
+													<span class={`form-${r}`} aria-hidden="true">
+														{r}
+													</span>
+												))}
+											</span>
+										</td>
+									)}
+								</tr>
+							);
+						})}
 					</tbody>
 				</table>
 			</div>
 		)
 	) : (
 		<p class="empty">{result.message}</p>
+	)
+}
+{
+	showKey && !compact && usedZones.length > 0 && result.ok && result.table.rows.length > 0 && (
+		<ul class="zone-key" aria-label="Table zones">
+			{usedZones.map((z) => (
+				<li class={`zone-${z.tone}`}>{z.label}</li>
+			))}
+		</ul>
 	)
 }

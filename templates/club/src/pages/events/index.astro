@@ -13,7 +13,7 @@ const events = (await listAll(COLLECTIONS.events, { event_date: "asc" }))
 	.filter((e) => !e.start || e.start.getTime() >= now - 86400000);
 ---
 
-<Base title="Events" description={`Club events at ${ctx.title}.`}>
+<Base title="Events" description={`Club events at ${ctx.title}.`} home={ctx.home}>
 	<div class="page-head">
 		<h1>Events</h1>
 		<p class="lede">Socials, open days and meetings. Matches are on the <a href="/fixtures">fixtures</a> page.</p>

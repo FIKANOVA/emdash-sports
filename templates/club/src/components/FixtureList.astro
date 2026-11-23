@@ -1,0 +1,100 @@
+---
+// Fixtures or results grouped by competition. Each match is one row on wide
+// screens (round, date, match, venue, score, link) and a stacked block on
+// phones. Tournament competitions use MatchCards instead (see pages).
+import Crest from "./Crest.astro";
+import { clubName, type ClubMap, type Fixture } from "../lib/content";
+import { formatDay, formatTime, STATUS_LABELS } from "../lib/format";
+
+interface Props {
+	fixtures: Fixture[];
+	clubs: ClubMap;
+	timeZone?: string;
+	homeClub?: string | null;
+	empty?: string;
+	/** Competition names by slug: when given, each row names its competition (for mixed lists). */
+	competitions?: Map<string, string>;
+}
+
+const { fixtures, clubs, timeZone, homeClub = null, empty = "No matches yet.", competitions } = Astro.props;
+const roundLabel = (f: Fixture) => {
+	const comp = competitions && f.competition ? competitions.get(f.competition) : null;
+	return [comp, f.round].filter(Boolean).join(", ");
+};
+
+type Outcome = "won" | "lost" | "drawn";
+
+function outcome(f: Fixture): Outcome | null {
+	if (f.status !== "ft" || f.homeScore === null || f.awayScore === null || !homeClub) return null;
+	const ours = f.home === homeClub ? "home" : f.away === homeClub ? "away" : null;
+	if (!ours) return null;
+	if (f.homeScore === f.awayScore) return "drawn";
+	return (ours === "home") === f.homeScore > f.awayScore ? "won" : "lost";
+}
+
+const OUTCOME_WORD: Record<Outcome, string> = { won: "Won", lost: "Lost", drawn: "Drawn" };
+---
+
+{fixtures.length === 0 && <p class="empty">{empty}</p>}
+{
+	fixtures.length > 0 && (
+		<ol class="fx-list">
+			{fixtures.map((f) => {
+				const result = outcome(f);
+				const scored = f.homeScore !== null && f.awayScore !== null && (f.status === "ft" || f.status === "live");
+				const home = clubName(clubs, f.home, true);
+				const away = clubName(clubs, f.away, true);
+				const winner = scored && f.homeScore !== f.awayScore ? ((f.homeScore ?? 0) > (f.awayScore ?? 0) ? "home" : "away") : null;
+				const flag = f.status === "live" || f.status === "postponed" || f.status === "cancelled" || f.status === "abandoned";
+				return (
+					<li class:list={["fx", { "is-live": f.status === "live" }]}>
+						<span class="fx-round">{roundLabel(f)}</span>
+						<span class="fx-when">
+							{f.date ? (
+								<time datetime={f.date.toISOString()}>
+									<span class="fx-day">{formatDay(f.date, timeZone)}</span>
+									<span class="fx-time">{formatTime(f.date, timeZone)}</span>
+								</time>
+							) : (
+								<span class="fx-day">Date to be confirmed</span>
+							)}
+						</span>
+						<span class="fx-match">
+							<span class:list={["fx-side", { ours: f.home === homeClub, winner: winner === "home" }]}>
+								<Crest club={clubs.get(f.home)} name={home} />
+								<span class="fx-name">{home}</span>
+								{scored && <span class="fx-pts" aria-hidden="true">{f.homeScore}</span>}
+							</span>
+							<span class="fx-v" aria-hidden="true">v</span>
+							<span class:list={["fx-side", { ours: f.away === homeClub, winner: winner === "away" }]}>
+								<Crest club={clubs.get(f.away)} name={away} />
+								<span class="fx-name">{away}</span>
+								{scored && <span class="fx-pts" aria-hidden="true">{f.awayScore}</span>}
+							</span>
+						</span>
+						<span class="fx-venue">{f.venue ?? ""}</span>
+						<span class="fx-score">
+							{scored ? (
+								<span class="fx-scoreline">
+									<span class="visually-hidden">{home} </span>
+									{f.homeScore}
+									<span aria-hidden="true">–</span>
+									<span class="visually-hidden">, {away} </span>
+									{f.awayScore}
+								</span>
+							) : (
+								<span class="fx-ko">{f.date ? formatTime(f.date, timeZone) : "TBC"}</span>
+							)}
+							{flag && <span class={`tag tag-${f.status}`}>{STATUS_LABELS[f.status]}</span>}
+							{result && <span class={`tag tag-${result}`}>{OUTCOME_WORD[result]}</span>}
+						</span>
+						<a class="fx-link" href={`/matches/${f.slug}`}>
+							{f.status === "ft" ? "Match report" : f.status === "live" ? "Follow live" : "Match details"}
+							<span class="visually-hidden">: {home} v {away}</span>
+						</a>
+					</li>
+				);
+			})}
+		</ol>
+	)
+}

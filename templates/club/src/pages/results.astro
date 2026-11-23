@@ -1,6 +1,6 @@
 ---
 import JsonLd from "../components/JsonLd.astro";
-import MatchList from "../components/MatchList.astro";
+import CompetitionFixtures from "../components/CompetitionFixtures.astro";
 import Base from "../layouts/Base.astro";
 import { involvesClub, isResult, loadFixtures } from "../lib/content";
 import { sportName, sportsEvent } from "../lib/jsonld";
@@ -19,7 +19,7 @@ const events = results
 	);
 ---
 
-<Base title="Results" description={`Match results for ${ctx.title}.`}>
+<Base title="Results" description={`Match results for ${ctx.title}.`} home={ctx.home}>
 	{events.length > 0 && <JsonLd slot="head" data={events} />}
 	<div class="page-head">
 		<h1>Results</h1>
@@ -29,5 +29,5 @@ const events = results
 			{showAll ? <a href="/results">Show only our matches</a> : <a href="/results?all=1">Show every club's results</a>}
 		</p>
 	</div>
-	<MatchList fixtures={results} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} groupByMonth empty="No results yet." />
+	<CompetitionFixtures fixtures={results} ctx={ctx} empty="No results yet. They appear here as soon as a score is entered." />
 </Base>

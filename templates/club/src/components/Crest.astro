@@ -1,0 +1,36 @@
+---
+// A club crest: the uploaded image, or a monogram in the club's colours.
+// Decorative next to the club's name, so it is hidden from screen readers.
+import type { ImageValue } from "emdash";
+import { Image } from "emdash/ui";
+import type { Club } from "../lib/content";
+import { kitOf, monogram } from "../lib/kit";
+
+interface Props {
+	club: Club | null | undefined;
+	name?: string;
+	size?: "sm" | "md" | "lg";
+}
+
+const { club, name, size = "sm" } = Astro.props;
+const label = club?.name ?? name ?? "";
+const kit = kitOf(club);
+const px = size === "lg" ? 72 : size === "md" ? 40 : 24;
+const hasImage = typeof club?.crest === "object" && club?.crest !== null;
+---
+
+{
+	hasImage ? (
+		<span class:list={["crest", `crest-${size}`]} aria-hidden="true">
+			<Image image={club?.crest as ImageValue} alt="" width={px} height={px} loading="lazy" placeholder={false} />
+		</span>
+	) : (
+		<span
+			class:list={["crest", "crest-mono", `crest-${size}`]}
+			style={`--crest-bg:${kit.primary};--crest-ring:${kit.secondary};--crest-ink:${kit.ink}`}
+			aria-hidden="true"
+		>
+			{monogram(label)}
+		</span>
+	)
+}

@@ -20,7 +20,7 @@ const stories = result.entries as unknown as Entry[];
 const nextUrl = result.hasMore && result.nextCursor ? `/news?after=${encodeURIComponent(result.nextCursor)}` : null;
 ---
 
-<Base title="News" description={`News from ${ctx.title}.`}>
+<Base title="News" description={`News from ${ctx.title}.`} home={ctx.home}>
 	<div class="page-head">
 		<h1>News</h1>
 	</div>

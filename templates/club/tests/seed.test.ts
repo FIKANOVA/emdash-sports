@@ -84,7 +84,10 @@ describe("template seed", () => {
 		const clubs = new Set(seed.content[COLLECTIONS.clubs]?.map((c) => c.slug));
 		const competitions = new Set(seed.content[COLLECTIONS.competitions]?.map((c) => c.slug));
 		const fixtures = seed.content[COLLECTIONS.fixtures] ?? [];
-		expect(fixtures.length).toBe(30);
+		// 30 league matches (six clubs, home and away) plus 12 sevens pool matches.
+		expect(fixtures.filter((f) => f.data.competition === "westmere-premiership")).toHaveLength(30);
+		expect(fixtures.filter((f) => f.data.competition === "westmere-sevens")).toHaveLength(12);
+		expect(fixtures).toHaveLength(42);
 		for (const f of fixtures) {
 			expect(clubs.has(f.data.home_team as string)).toBe(true);
 			expect(clubs.has(f.data.away_team as string)).toBe(true);
@@ -92,10 +95,38 @@ describe("template seed", () => {
 		}
 	});
 
-	it("has one club marked as ours, in a six-club league", () => {
+	it("has one club marked as ours, in a six-club league plus two sevens guests", () => {
 		const clubs = seed.content[COLLECTIONS.clubs] ?? [];
-		expect(clubs).toHaveLength(6);
+		expect(clubs).toHaveLength(8);
 		expect(clubs.filter((c) => c.data.is_home_club === true)).toHaveLength(1);
+		const league = new Set(
+			(seed.content[COLLECTIONS.fixtures] ?? [])
+				.filter((f) => f.data.competition === "westmere-premiership")
+				.flatMap((f) => [f.data.home_team, f.data.away_team]),
+		);
+		expect(league.size).toBe(6);
+	});
+
+	it("gives every club valid hex colours and a known kit pattern", () => {
+		for (const c of seed.content[COLLECTIONS.clubs] ?? []) {
+			expect(c.data.primary_colour).toMatch(/^#[0-9A-F]{6}$/i);
+			expect(c.data.secondary_colour).toMatch(/^#[0-9A-F]{6}$/i);
+			expect(["plain", "hoops", "stripes", "halves"]).toContain(c.data.kit);
+		}
+	});
+
+	it("puts every sevens match in a pool, four teams per pool", () => {
+		const sevens = (seed.content[COLLECTIONS.fixtures] ?? []).filter((f) => f.data.competition === "westmere-sevens");
+		const pools = new Map<string, Set<unknown>>();
+		for (const f of sevens) {
+			const pool = f.data.pool as string;
+			expect(pool).toMatch(/^Pool [AB]$/);
+			const set = pools.get(pool) ?? new Set();
+			set.add(f.data.home_team);
+			set.add(f.data.away_team);
+			pools.set(pool, set);
+		}
+		expect([...pools.values()].map((s) => s.size)).toEqual([4, 4]);
 	});
 
 	it("gives results scores that agree with their match events", () => {

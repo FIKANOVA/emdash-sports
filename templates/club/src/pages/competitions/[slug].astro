@@ -2,7 +2,8 @@
 import CompetitionTable from "../../components/CompetitionTable.astro";
 import JsonLd from "../../components/JsonLd.astro";
 import Base from "../../layouts/Base.astro";
-import { COLLECTIONS, dbId, getEntry, slugOf, text } from "../../lib/content";
+import CompetitionFixtures from "../../components/CompetitionFixtures.astro";
+import { COLLECTIONS, dbId, getEntry, isResult, isUpcoming, loadFixtures, slugOf, text } from "../../lib/content";
 import { plainText } from "../../lib/format";
 import { sportName } from "../../lib/jsonld";
 import { loadSiteContext } from "../../lib/site";
@@ -14,6 +15,10 @@ const slug = Astro.params.slug ?? "";
 const competition = await getEntry(COLLECTIONS.competitions, slug);
 if (!competition) return Astro.rewrite("/404");
 const ctx = await loadSiteContext();
+const fixtures = await loadFixtures();
+const own = fixtures.filter((f) => f.competition === slugOf(competition));
+const upcoming = own.filter((f) => isUpcoming(f));
+const results = own.filter(isResult).reverse();
 const name = text(competition.data.name) ?? slug;
 const description = plainText(competition.data.about) || `The ${name} table.`;
 const jsonld = {
@@ -25,13 +30,32 @@ const jsonld = {
 };
 ---
 
-<Base title={name} description={description} content={{ collection: COLLECTIONS.competitions, id: dbId(competition), slug }}>
+<Base title={name} description={description} content={{ collection: COLLECTIONS.competitions, id: dbId(competition), slug }} home={ctx.home}>
 	<JsonLd slot="head" data={jsonld} />
 	<div class="page-head">
 		<h1>{name}</h1>
 		{text(competition.data.season) && <p class="lede">Season {text(competition.data.season)}</p>}
 	</div>
-	<CompetitionTable competition={competition} homeClub={ctx.home?.slug ?? null} />
+	<section class="section" aria-labelledby="table-heading">
+		<h2 id="table-heading" class="visually-hidden">Table</h2>
+		<CompetitionTable competition={competition} clubs={ctx.clubs} fixtures={fixtures} homeClub={ctx.home?.slug ?? null} />
+	</section>
+	{
+		upcoming.length > 0 && (
+			<section class="section" aria-labelledby="comp-fixtures">
+				<h2 id="comp-fixtures">Coming up</h2>
+				<CompetitionFixtures fixtures={upcoming} ctx={ctx} empty="" />
+			</section>
+		)
+	}
+	{
+		results.length > 0 && (
+			<section class="section" aria-labelledby="comp-results">
+				<h2 id="comp-results">Results</h2>
+				<CompetitionFixtures fixtures={results.slice(0, 12)} ctx={ctx} empty="" />
+			</section>
+		)
+	}
 	{
 		Array.isArray(competition.data.about) && (
 			<section class="section prose">

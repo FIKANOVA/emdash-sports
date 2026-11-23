@@ -4,6 +4,10 @@
 import { getMenu, getSiteSettings } from "emdash";
 import { createPublicPageContext } from "emdash/page";
 import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
+import { Font } from "astro:assets";
+import Crest from "../components/Crest.astro";
+import { homeClub, loadClubs, type Club } from "../lib/content";
+import { kitBackground, kitOf } from "../lib/kit";
 import "../styles/global.css";
 
 interface Props {
@@ -13,9 +17,15 @@ interface Props {
 	pageType?: string;
 	content?: { collection: string; id: string; slug?: string | null };
 	publishedTime?: string | null;
+	/** Our club, when the page already loaded it; otherwise the layout looks it up. */
+	home?: Club | null;
 }
 
 const { title, description = null, image = null, pageType, content, publishedTime = null } = Astro.props;
+const home = Astro.props.home !== undefined ? Astro.props.home : homeClub(await loadClubs());
+const kit = kitOf(home);
+// Validated hex colours only (see hexColour), so this is safe in a style attribute.
+const clubStyle = `--club:${kit.primary};--club-2:${kit.secondary};--on-club:${kit.ink};--kit:${kitBackground(kit, "0.1875rem")}`;
 
 const settings = await getSiteSettings();
 const siteName = settings.title || "Club";
@@ -51,11 +61,12 @@ const year = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" style={clubStyle}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="theme-color" content="#1d6b46" />
+		<meta name="theme-color" content={kit.primary} />
+		<Font cssVariable="--font-display" preload />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<EmDashHead page={page} />
 		<slot name="head" />
@@ -73,10 +84,11 @@ const year = new Date().getFullYear();
 			)
 		}
 		<header class="site-header">
-			<div class="wrap">
+			<div class="kit-band" aria-hidden="true"></div>
+			<div class="wrap header-row">
 				<a class="brand" href="/">
-					{siteName}
-					{settings.tagline && <small>{settings.tagline}</small>}
+					<Crest club={home} name={siteName} size="md" />
+					<span class="brand-name">{siteName}</span>
 				</a>
 				<nav class="site-nav" aria-label="Main">
 					<ul>
@@ -100,6 +112,11 @@ const year = new Date().getFullYear();
 		</main>
 		<footer class="site-footer">
 			<div class="wrap">
+				<a class="footer-brand" href="/">
+					<Crest club={home} name={siteName} size="sm" />
+					{siteName}
+				</a>
+				{settings.tagline && <p class="footer-tagline">{settings.tagline}</p>}
 				<ul>
 					<li><a href="/about">About</a></li>
 					<li><a href="/join">Join us</a></li>

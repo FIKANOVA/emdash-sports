@@ -1,6 +1,6 @@
 ---
 import JsonLd from "../../components/JsonLd.astro";
-import MatchList from "../../components/MatchList.astro";
+import FixtureList from "../../components/FixtureList.astro";
 import Base from "../../layouts/Base.astro";
 import { COLLECTIONS, dbId, getEntry, loadFixtures, text, toClub } from "../../lib/content";
 import { plainText } from "../../lib/format";
@@ -30,7 +30,7 @@ const jsonld = {
 };
 ---
 
-<Base title={club.name} description={description} content={{ collection: COLLECTIONS.clubs, id: dbId(entry), slug }}>
+<Base title={club.name} description={description} content={{ collection: COLLECTIONS.clubs, id: dbId(entry), slug }} home={ctx.home}>
 	<JsonLd slot="head" data={jsonld} />
 	<div class="page-head">
 		<h1>{club.name}</h1>
@@ -44,6 +44,6 @@ const jsonld = {
 		<div class="section-head">
 			<h2>{club.slug === homeSlug ? "Matches" : `Matches against ${ctx.home?.shortName ?? "us"}`}</h2>
 		</div>
-		<MatchList fixtures={matches} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} empty="No matches." headingLevel="h3" />
+		<FixtureList fixtures={matches} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} empty="No matches." />
 	</section>
 </Base>

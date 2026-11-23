@@ -1,0 +1,75 @@
+---
+// The home page scoreboard: the live match, else the next one, else the
+// latest result. The top edge carries the home club's kit.
+import Crest from "./Crest.astro";
+import { clubName, type Club, type ClubMap, type Fixture } from "../lib/content";
+import { formatDay, formatTime, STATUS_LABELS } from "../lib/format";
+import { kitBackground, kitOf } from "../lib/kit";
+import { sportsRouteUrl } from "../lib/standings";
+
+interface Props {
+	fixture: Fixture;
+	clubs: ClubMap;
+	home: Club | null;
+	timeZone?: string;
+	competition?: string | null;
+}
+
+const { fixture: f, clubs, home, timeZone, competition = null } = Astro.props;
+const state = f.status === "live" ? "live" : f.status === "ft" ? "result" : "next";
+const heading = state === "live" ? "Live now" : state === "result" ? "Latest result" : "Next match";
+const scored = f.homeScore !== null && f.awayScore !== null && state !== "next";
+const homeName = clubName(clubs, f.home);
+const awayName = clubName(clubs, f.away);
+const homeShort = clubName(clubs, f.home, true);
+const awayShort = clubName(clubs, f.away, true);
+const ics = sportsRouteUrl(Astro.url, "calendar", { id: f.id });
+const band = kitBackground(kitOf(home), "0.375rem");
+---
+
+<section class:list={["scoreboard", `is-${state}`]} aria-labelledby="scoreboard-heading" style={`--band:${band}`}>
+	<div class="scoreboard-head">
+		<h2 id="scoreboard-heading">{heading}</h2>
+		<p>
+			{competition}
+			{f.round && <span>{f.round}</span>}
+		</p>
+	</div>
+	<div class="scoreboard-body">
+		<div class:list={["sb-side", { ours: f.home === home?.slug }]}>
+			<Crest club={clubs.get(f.home)} name={homeName} size="lg" />
+			<span class="sb-name"><span class="name-full">{homeName}</span><span class="name-short">{homeShort}</span></span>
+		</div>
+		<div class="sb-centre">
+			{
+				scored ? (
+					<p class="sb-score" aria-label={`${homeName} ${f.homeScore}, ${awayName} ${f.awayScore}`}>
+						<span>{f.homeScore}</span>
+						<span class="sb-dash" aria-hidden="true">–</span>
+						<span>{f.awayScore}</span>
+					</p>
+				) : (
+					<p class="sb-time">{f.date ? <time datetime={f.date.toISOString()}>{formatTime(f.date, timeZone)}</time> : "TBC"}</p>
+				)
+			}
+			<p class="sb-date">
+				{state === "live" ? <span class="live-dot">{STATUS_LABELS.live}</span> : f.date ? formatDay(f.date, timeZone) : "Date to be confirmed"}
+			</p>
+		</div>
+		<div class:list={["sb-side", { ours: f.away === home?.slug }]}>
+			<Crest club={clubs.get(f.away)} name={awayName} size="lg" />
+			<span class="sb-name"><span class="name-full">{awayName}</span><span class="name-short">{awayShort}</span></span>
+		</div>
+	</div>
+	<div class="scoreboard-foot">
+		{f.venue && <p class="sb-venue">{f.venue}</p>}
+		<div class="actions">
+			<a class="button" href={`/matches/${f.slug}`}>{state === "result" ? "Read the match report" : state === "live" ? "Follow the match" : "Match details"}</a>
+			{state === "next" && (
+				<a class="button ghost" href={ics.href} download>
+					Add to calendar
+				</a>
+			)}
+		</div>
+	</div>
+</section>

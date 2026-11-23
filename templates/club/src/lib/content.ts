@@ -83,7 +83,18 @@ export interface Club {
 	ground: string | null;
 	isHome: boolean;
 	crest: unknown;
+	/** Validated #rrggbb colours and kit pattern; see lib/kit.ts. */
+	primary: string | null;
+	secondary: string | null;
+	kit: string | null;
 	entry: Entry;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+/** A #rrggbb colour, or null. Values go into style attributes, so nothing else passes. */
+export function hexColour(value: unknown): string | null {
+	const t = text(value);
+	return t && HEX.test(t) ? t.toUpperCase() : null;
 }
 
 export function toClub(entry: Entry): Club {
@@ -96,6 +107,9 @@ export function toClub(entry: Entry): Club {
 		ground: text(d.home_ground),
 		isHome: d.is_home_club === true || d.is_home_club === 1,
 		crest: d.crest ?? null,
+		primary: hexColour(d.primary_colour),
+		secondary: hexColour(d.secondary_colour),
+		kit: text(d.kit),
 		entry,
 	};
 }
@@ -141,6 +155,8 @@ export interface Fixture {
 	home: string;
 	away: string;
 	venue: string | null;
+	/** Pool or group within a tournament. */
+	pool: string | null;
 	status: MatchStatus;
 	homeScore: number | null;
 	awayScore: number | null;
@@ -192,6 +208,7 @@ export function toFixture(entry: Entry): Fixture {
 		home: text(d.home_team) ?? "",
 		away: text(d.away_team) ?? "",
 		venue: text(d.venue),
+		pool: text(d.pool) ?? text(d.group),
 		status: toStatus(d.match_status ?? d.status),
 		homeScore: num(d.home_score),
 		awayScore: num(d.away_score),

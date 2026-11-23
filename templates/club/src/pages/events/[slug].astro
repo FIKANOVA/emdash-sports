@@ -33,7 +33,7 @@ const jsonld = {
 };
 ---
 
-<Base title={title} description={description} content={{ collection: COLLECTIONS.events, id: dbId(event), slug }}>
+<Base title={title} description={description} content={{ collection: COLLECTIONS.events, id: dbId(event), slug }} home={ctx.home}>
 	<JsonLd slot="head" data={jsonld} />
 	<article class="prose">
 		<header class="page-head">

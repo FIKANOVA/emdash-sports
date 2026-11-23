@@ -21,6 +21,7 @@ export function templateSeed() {
 		},
 		firstRound: "2026-09-05T13:00:00.000Z",
 		playedRounds: 6,
+		sevens: { start: "2026-11-21T06:00:00.000Z", playedRounds: 2 },
 		news: [
 			{
 				id: "news-welcome",

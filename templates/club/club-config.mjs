@@ -12,7 +12,7 @@ import { d1, r2, sandbox } from "@emdash-cms/cloudflare";
 import matchday from "@matchsheet/matchday";
 import roles from "@matchsheet/roles";
 import sports from "@matchsheet/sports";
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 import emdash from "emdash/astro";
 
 import { devSeed } from "./scripts/dev-seed.mjs";
@@ -79,6 +79,20 @@ export function clubSiteConfig(options = {}) {
 		...(options.srcDir ? { srcDir: options.srcDir } : {}),
 		image: { layout: "constrained", responsiveStyles: true },
 		devToolbar: { enabled: false },
+		// One condensed display face for headings, team names and scores,
+		// downloaded at build time and served from the site (latin only).
+		// Body text uses system fonts, so there is nothing else to load.
+		fonts: [
+			{
+				provider: fontProviders.google(),
+				name: "Big Shoulders",
+				cssVariable: "--font-display",
+				weights: [600, 800],
+				styles: ["normal"],
+				subsets: ["latin"],
+				fallbacks: ["Arial Narrow", "sans-serif"],
+			},
+		],
 		vite: {
 			plugins: [emdashPeers()],
 			...(isDev ? { resolve: { alias: peerAliases() } } : {}),

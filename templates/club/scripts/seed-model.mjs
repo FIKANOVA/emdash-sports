@@ -33,6 +33,9 @@ export const MATCH_STATUSES = ["upcoming", "live", "ft", "postponed", "cancelled
 /** Sport-pack ids built into MatchSheet Sports. */
 export const SPORT_PACKS = ["rugby-union-15s", "rugby-sevens", "football"];
 
+/** How a club's kit pattern is drawn in the site header and crest fallback. */
+export const KIT_PATTERNS = ["plain", "hoops", "stripes", "halves"];
+
 /** The content model shared by the template and the demo. */
 export const collections = [
 	{
@@ -55,6 +58,15 @@ export const collections = [
 			{ slug: "home_ground", label: "Home ground", type: "string" },
 			{ slug: "founded", label: "Founded (year)", type: "integer" },
 			{ slug: "colours", label: "Colours", type: "string" },
+			{ slug: "primary_colour", label: "Main colour (hex, e.g. #17603F)", type: "string" },
+			{ slug: "secondary_colour", label: "Second colour (hex)", type: "string" },
+			{
+				slug: "kit",
+				label: "Kit pattern",
+				type: "select",
+				defaultValue: "plain",
+				validation: { options: KIT_PATTERNS },
+			},
 			{ slug: "website", label: "Website", type: "url" },
 			{ slug: "about", label: "About", type: "portableText" },
 		],
@@ -95,7 +107,7 @@ export const collections = [
 		label: "Competitions",
 		labelSingular: "Competition",
 		description:
-			"Leagues and cups. The sport for each competition is set in MatchSheet Sports settings; the field here is for display.",
+			"Leagues, cups and tournaments. The sport field picks the MatchSheet Sports pack for the table, unless the plugin settings name one for this competition.",
 		icon: "trophy",
 		sortOrder: 12,
 		group: "Club",
@@ -114,6 +126,12 @@ export const collections = [
 				validation: { options: SPORT_PACKS },
 			},
 			{ slug: "organiser", label: "Organiser", type: "string" },
+			{
+				slug: "zones",
+				label: "Table zones",
+				type: "string",
+				// e.g. "1-4: Semi-finals; 6: Relegation play-off". Shown as coloured bars in the table.
+			},
 			{ slug: "about", label: "About", type: "portableText" },
 		],
 	},
@@ -141,6 +159,7 @@ export const collections = [
 			{ slug: "home_team", label: "Home club (slug)", type: "string", required: true },
 			{ slug: "away_team", label: "Away club (slug)", type: "string", required: true },
 			{ slug: "venue", label: "Venue", type: "string" },
+			{ slug: "pool", label: "Pool or group", type: "string", indexed: true },
 			{
 				slug: "match_status",
 				label: "Status",
@@ -284,19 +303,38 @@ export function prng(seed) {
 // -- The fictional league ----------------------------------------------------
 
 /**
- * @typedef {{ slug: string, name: string, short: string, ground: string, founded: number, colours: string }} ClubData
+ * @typedef {{ slug: string, name: string, short: string, ground: string, founded: number, colours: string, primary: string, secondary: string, kit: string }} ClubData
  * @typedef {{ name: string, position: string, number: number }} PlayerData
  */
 
 /** Six fictional clubs. The first is "our" club. */
 export const LEAGUE_CLUBS = /** @type {ClubData[]} */ ([
-	{ slug: "kestrelmoor", name: "Kestrelmoor RFC", short: "Kestrelmoor", ground: "Heathside Park", founded: 1921, colours: "Green and white hoops" },
-	{ slug: "millhaven", name: "Millhaven RFC", short: "Millhaven", ground: "The Weir Ground", founded: 1934, colours: "Navy and gold" },
-	{ slug: "thornwick", name: "Thornwick Rovers", short: "Thornwick", ground: "Quarry Lane", founded: 1908, colours: "Red and black" },
-	{ slug: "larkspur-vale", name: "Larkspur Vale RFC", short: "Larkspur Vale", ground: "Vale Meadow", founded: 1952, colours: "Sky blue" },
-	{ slug: "copperfold", name: "Copperfold RFC", short: "Copperfold", ground: "Foundry Road", founded: 1947, colours: "Copper and charcoal" },
-	{ slug: "brackenridge", name: "Brackenridge RFC", short: "Brackenridge", ground: "Ridgeway Fields", founded: 1963, colours: "Maroon and white" },
+	{ slug: "kestrelmoor", name: "Kestrelmoor RFC", short: "Kestrelmoor", ground: "Heathside Park", founded: 1921, colours: "Green and white hoops", primary: "#17603F", secondary: "#FFFFFF", kit: "hoops" },
+	{ slug: "millhaven", name: "Millhaven RFC", short: "Millhaven", ground: "The Weir Ground", founded: 1934, colours: "Navy and gold", primary: "#1B2A4A", secondary: "#E5B53A", kit: "stripes" },
+	{ slug: "thornwick", name: "Thornwick Rovers", short: "Thornwick", ground: "Quarry Lane", founded: 1908, colours: "Red and black", primary: "#B3261E", secondary: "#1A1A1A", kit: "hoops" },
+	{ slug: "larkspur-vale", name: "Larkspur Vale RFC", short: "Larkspur Vale", ground: "Vale Meadow", founded: 1952, colours: "Sky blue", primary: "#3D8FC7", secondary: "#FFFFFF", kit: "plain" },
+	{ slug: "copperfold", name: "Copperfold RFC", short: "Copperfold", ground: "Foundry Road", founded: 1947, colours: "Copper and charcoal", primary: "#A85A2E", secondary: "#33393E", kit: "halves" },
+	{ slug: "brackenridge", name: "Brackenridge RFC", short: "Brackenridge", ground: "Ridgeway Fields", founded: 1963, colours: "Maroon and white", primary: "#6E1E33", secondary: "#FFFFFF", kit: "hoops" },
 ]);
+
+/** Two fictional guest clubs that enter only the sevens tournament. */
+export const GUEST_CLUBS = /** @type {ClubData[]} */ ([
+	{ slug: "saltmarsh", name: "Saltmarsh Wanderers", short: "Saltmarsh", ground: "The Dunes", founded: 1977, colours: "Teal and sand", primary: "#2F7F7A", secondary: "#EDE6D3", kit: "stripes" },
+	{ slug: "ospreyfield", name: "Ospreyfield RFC", short: "Ospreyfield", ground: "Osprey Lane", founded: 1969, colours: "Purple", primary: "#4B3B8F", secondary: "#FFFFFF", kit: "plain" },
+]);
+
+/** A fictional one-weekend sevens tournament with two pools. */
+export const SEVENS = {
+	slug: "westmere-sevens",
+	name: "Westmere Sevens",
+	season: "2026",
+	organiser: "Westmere Rugby Union (fictional)",
+	venue: "Heathside Park",
+	pools: {
+		"Pool A": ["kestrelmoor", "thornwick", "copperfold", "saltmarsh"],
+		"Pool B": ["millhaven", "larkspur-vale", "brackenridge", "ospreyfield"],
+	},
+};
 
 export const LEAGUE = {
 	slug: "westmere-premiership",
@@ -462,7 +500,7 @@ export function leagueFixtures({ firstRound, playedRounds, seed = 20260905 }) {
 
 /** Club entries for the league. */
 export function clubEntries() {
-	return LEAGUE_CLUBS.map((c, i) => ({
+	return [...LEAGUE_CLUBS, ...GUEST_CLUBS].map((c, i) => ({
 		id: `club-${c.slug}`,
 		slug: c.slug,
 		status: "published",
@@ -473,9 +511,90 @@ export function clubEntries() {
 			home_ground: c.ground,
 			founded: c.founded,
 			colours: c.colours,
-			about: pt([`${c.name} is a fictional club in the ${LEAGUE.name}, a sample league that ships with MatchSheet.`]),
+			primary_colour: c.primary,
+			secondary_colour: c.secondary,
+			kit: c.kit,
+			about: pt([
+				i < LEAGUE_CLUBS.length
+					? `${c.name} is a fictional club in the ${LEAGUE.name}, a sample league that ships with MatchSheet.`
+					: `${c.name} is a fictional guest club in the ${SEVENS.name}, a sample tournament that ships with MatchSheet.`,
+			]),
 		},
 	}));
+}
+
+/**
+ * Pool matches for the sevens tournament: every team meets the others in its
+ * pool once. Rounds before `playedRounds` are results. Kick-offs every 22
+ * minutes from `start`, rounds 1 and 2 on day one, round 3 the next morning.
+ * @param {{ start: string, playedRounds: number, seed?: number }} opts
+ */
+export function sevensFixtures({ start, playedRounds, seed = 20261121 }) {
+	const rand = prng(seed);
+	const all = Object.fromEntries([...LEAGUE_CLUBS, ...GUEST_CLUBS].map((c) => [c.slug, c]));
+	/** @type {Record<string, number>} */
+	const strength = { kestrelmoor: 0.7, thornwick: 0.55, copperfold: 0.4, saltmarsh: 0.5, millhaven: 0.65, "larkspur-vale": 0.5, brackenridge: 0.35, ospreyfield: 0.55 };
+	const first = new Date(start);
+	const entries = [];
+	let slot = 0;
+	for (let round = 0; round < 3; round++) {
+		const dayStart = new Date(first.getTime() + (round === 2 ? 86400000 : 0));
+		if (round === 2) slot = 0;
+		for (const [pool, teams] of Object.entries(SEVENS.pools)) {
+			const t = /** @type {string[]} */ (teams);
+			// Circle pairings for four teams: (0v3, 1v2), (0v2, 3v1), (0v1, 2v3).
+			const pairs = [
+				[[t[0], t[3]], [t[1], t[2]]],
+				[[t[0], t[2]], [t[3], t[1]]],
+				[[t[0], t[1]], [t[2], t[3]]],
+			][round] ?? [];
+			for (const pair of pairs) {
+				const [home, away] = /** @type {[string, string]} */ (pair);
+				const h = /** @type {ClubData} */ (all[home]);
+				const a = /** @type {ClubData} */ (all[away]);
+				const kickoff = new Date(dayStart.getTime() + slot * 22 * 60000);
+				slot++;
+				const played = round < playedRounds;
+				const poolSlug = pool.toLowerCase().replace(/\s+/g, "-");
+				/** @type {Record<string, unknown>} */
+				const data = {
+					title: `${h.short} v ${a.short}`,
+					date: kickoff.toISOString(),
+					competition: SEVENS.slug,
+					season: SEVENS.season,
+					round: `${pool}, round ${round + 1}`,
+					pool,
+					home_team: home,
+					away_team: away,
+					venue: SEVENS.venue,
+					match_status: played ? "ft" : "upcoming",
+				};
+				if (home === "kestrelmoor" || away === "kestrelmoor") data.team = HOME_TEAM_SLUG;
+				if (played) {
+					const events = [];
+					for (const [side, slugKey] of /** @type {const} */ ([["home", home], ["away", away]])) {
+						const tries = Math.floor(rand() * 3 + (strength[slugKey] ?? 0.5) * 4);
+						for (let i = 0; i < tries; i++) {
+							const minute = 1 + Math.floor(rand() * 14);
+							events.push({ type: "try", team: side, minute, period: minute <= 7 ? 1 : 2 });
+							if (rand() < 0.6) events.push({ type: "conversion", team: side, minute, period: minute <= 7 ? 1 : 2 });
+						}
+					}
+					events.sort((x, y) => x.minute - y.minute);
+					data.events = events;
+					data.home_score = scoreFor(events, "home");
+					data.away_score = scoreFor(events, "away");
+				}
+				entries.push({
+					id: `fixture-7s-r${round + 1}-${home}-${away}`,
+					slug: `${SEVENS.slug}-${SEVENS.season}-${poolSlug}-r${round + 1}-${home}-v-${away}`,
+					status: "published",
+					data,
+				});
+			}
+		}
+	}
+	return entries;
 }
 
 /** Player entries for our senior team. */
@@ -498,6 +617,7 @@ export function playerEntries() {
  *   settings: Record<string, unknown>,
  *   firstRound: string,
  *   playedRounds: number,
+ *   sevens?: { start: string, playedRounds: number },
  *   news: Array<{ id: string, slug: string, title: string, excerpt: string, body: string[], status?: string }>,
  *   events: Array<{ id: string, slug: string, title: string, event_date: string, venue: string, summary: string, body: string[] }>,
  *   pages: Array<{ id: string, slug: string, title: string, summary: string, body: string[] }>,
@@ -526,9 +646,26 @@ export function buildSeed(input) {
 						season: LEAGUE.season,
 						sport: "rugby-union-15s",
 						organiser: LEAGUE.organiser,
+						zones: "1-4: Semi-finals; 6: Relegation play-off",
 						about: pt([
 							`The ${LEAGUE.name} is a fictional six-club rugby union league. Each club plays the others home and away.`,
 							"Tables use four points for a win, two for a draw, a try bonus for four or more tries and a losing bonus for defeat by seven points or fewer.",
+						]),
+					},
+				},
+				{
+					id: `competition-${SEVENS.slug}`,
+					slug: SEVENS.slug,
+					status: "published",
+					data: {
+						name: SEVENS.name,
+						season: SEVENS.season,
+						sport: "rugby-sevens",
+						organiser: SEVENS.organiser,
+						zones: "1-2: Cup quarter-finals; 3-4: Plate",
+						about: pt([
+							`The ${SEVENS.name} is a fictional one-weekend sevens tournament: eight clubs in two pools, then knockout rounds.`,
+							"Pool tables use three points for a win, two for a draw and one for a loss, with no bonus points.",
 						]),
 					},
 				},
@@ -553,7 +690,10 @@ export function buildSeed(input) {
 					},
 				},
 			],
-			[COLLECTIONS.fixtures]: leagueFixtures({ firstRound: input.firstRound, playedRounds: input.playedRounds }),
+			[COLLECTIONS.fixtures]: [
+				...leagueFixtures({ firstRound: input.firstRound, playedRounds: input.playedRounds }),
+				...(input.sevens ? sevensFixtures(input.sevens) : []),
+			],
 			[COLLECTIONS.players]: playerEntries(),
 			[COLLECTIONS.news]: input.news.map((n) => ({
 				id: n.id,

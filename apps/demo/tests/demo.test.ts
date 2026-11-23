@@ -31,9 +31,10 @@ describe("demo seed", () => {
 		expect(demo.collections).toEqual(template.collections);
 	});
 
-	it("has a six-club league with one senior team and a season of results", () => {
+	it("has a six-club league, two sevens guests, one senior team and a season of results", () => {
 		const seed = demoSeed();
-		expect(seed.content.clubs).toHaveLength(6);
+		expect(seed.content.clubs).toHaveLength(8);
+		expect(seed.content.competitions.map((c) => c.data.sport)).toEqual(["rugby-union-15s", "rugby-sevens"]);
 		expect(seed.content.teams).toHaveLength(1);
 		expect(seed.content.teams[0]?.data.level).toBe("senior");
 		const fixtures = seed.content.fixtures_results;

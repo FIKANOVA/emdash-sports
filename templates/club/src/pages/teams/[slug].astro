@@ -1,6 +1,6 @@
 ---
 import JsonLd from "../../components/JsonLd.astro";
-import MatchList from "../../components/MatchList.astro";
+import FixtureList from "../../components/FixtureList.astro";
 import Base from "../../layouts/Base.astro";
 import { COLLECTIONS, dbId, getEntry, isResult, isUpcoming, listAll, loadFixtures, num, slugOf, text } from "../../lib/content";
 import { plainText } from "../../lib/format";
@@ -40,7 +40,7 @@ const jsonld = sportsTeam({
 });
 ---
 
-<Base title={name} description={description} content={{ collection: COLLECTIONS.teams, id: dbId(team), slug }}>
+<Base title={name} description={description} content={{ collection: COLLECTIONS.teams, id: dbId(team), slug }} home={ctx.home}>
 	<JsonLd slot="head" data={jsonld} />
 	<div class="page-head">
 		<h1>{name}</h1>
@@ -54,14 +54,14 @@ const jsonld = sportsTeam({
 					<h2 id="team-fixtures">Next matches</h2>
 					<a href="/fixtures">All fixtures</a>
 				</div>
-				<MatchList fixtures={upcoming} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No fixtures scheduled." headingLevel="h3" />
+				<FixtureList fixtures={upcoming} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No fixtures scheduled." />
 			</section>
 			<section class="section" aria-labelledby="team-results">
 				<div class="section-head">
 					<h2 id="team-results">Recent results</h2>
 					<a href="/results">All results</a>
 				</div>
-				<MatchList fixtures={results} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No results yet." headingLevel="h3" />
+				<FixtureList fixtures={results} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No results yet." />
 			</section>
 			<section class="section" aria-labelledby="team-squad">
 				<div class="section-head">

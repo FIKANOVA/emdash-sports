@@ -1,33 +1,62 @@
 ---
-// Full table page body for one competition, shared by /table and
-// /competitions/[slug].
+// Full table for one competition, shared by /table and /competitions/[slug].
+// Competitions whose fixtures have pools get one table per pool.
 import StandingsTable from "./StandingsTable.astro";
-import { slugOf, text, type Entry } from "../lib/content";
+import { slugOf, text, type ClubMap, type Entry, type Fixture } from "../lib/content";
 import { loadStandings } from "../lib/standings";
+import { parseZones } from "../lib/zones";
 
 interface Props {
 	competition: Entry;
+	clubs: ClubMap;
+	fixtures: Fixture[];
 	homeClub: string | null;
 }
 
-const { competition, homeClub } = Astro.props;
+const { competition, clubs, fixtures, homeClub } = Astro.props;
 const slug = slugOf(competition);
 const season = text(competition.data.season);
-const result = await loadStandings(Astro.locals, Astro.url, { competition: slug, season });
+const name = text(competition.data.name) ?? slug;
+const zones = parseZones(competition.data.zones);
+const own = fixtures.filter((f) => f.competition === slug && (!season || !f.season || f.season === season));
+const pools = [...new Set(own.map((f) => f.pool).filter((p): p is string => p !== null))].sort();
+const tables = await Promise.all(
+	(pools.length > 0 ? pools : [null]).map(async (pool) => ({
+		pool,
+		result: await loadStandings(Astro.locals, Astro.url, { competition: slug, season, group: pool }),
+	})),
+);
+const first = tables.find((t) => t.result.ok)?.result;
+const firstTable = first?.ok ? first.table : null;
+const key = firstTable?.columns.map((c) => `${c.abbr} ${c.label.toLowerCase()}`).join(", ");
 ---
 
-<StandingsTable result={result} homeClub={homeClub} caption={text(competition.data.name) ?? slug} />
+<div class:list={["tables", { pools: pools.length > 1 }]}>
+	{
+		tables.map((t) => (
+			<StandingsTable result={t.result} clubs={clubs} homeClub={homeClub} caption={name} zones={zones} fixtures={own} pool={t.pool} showKey={pools.length <= 1} />
+		))
+	}
+</div>
 {
-	result.ok && (
-		<p class="meta">
-			{result.table.rows.some((r) => r.isOverride) && "Rows marked by the club were corrected by hand. "}
-			Updated {new Date(result.table.computedAt).toUTCString()}.
+	pools.length > 1 && zones.length > 0 && (
+		<ul class="zone-key" aria-label="Table zones">
+			{zones.map((z) => (
+				<li class={`zone-${z.tone}`}>{z.label}</li>
+			))}
+		</ul>
+	)
+}
+{
+	firstTable && (
+		<p class="table-note">
+			{key && <>{key}. </>}
+			{tables.some((t) => t.result.ok && t.result.table.rows.some((r) => r.isOverride)) && "Some rows were corrected by the club. "}
+			Updated{" "}
+			<time datetime={firstTable.computedAt}>
+				{new Date(firstTable.computedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC
+			</time>
+			.
 		</p>
 	)
 }
-<dl class="meta">
-	<dt>Key</dt>
-	<dd>
-		P played, W won, D drawn, L lost, PF and PA points for and against, PD points difference, B bonus points, Pts table points.
-	</dd>
-</dl>
