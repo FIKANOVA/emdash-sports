@@ -1,0 +1,109 @@
+---
+// The match centre: events as cards in match order, split by period, each
+// with an icon, the minute, the player (and their squad number and position
+// when they are in our squad) and the score after any scoring event.
+import Crest from "./Crest.astro";
+import EventIcon from "./EventIcon.astro";
+import { clubName, type ClubMap, type Fixture } from "../lib/content";
+import { eventInfo, periodName, runningScores, type SquadInfo } from "../lib/sport";
+import type { SportPack } from "@matchsheet/core";
+
+interface Props {
+	fixture: Fixture;
+	clubs: ClubMap;
+	pack: SportPack;
+	/** Our players by name, for number, position and a link. */
+	squad?: Map<string, SquadInfo>;
+}
+
+const { fixture: f, clubs, pack, squad = new Map() } = Astro.props;
+const scores = runningScores(pack, f.events);
+const finalScore = scores[scores.length - 1] ?? { home: 0, away: 0 };
+
+type Row =
+	| { kind: "event"; index: number }
+	| { kind: "marker"; label: string; score: { home: number; away: number } | null };
+
+// Period markers: a heading before each period's events, a "Half time" style
+// marker between periods, and a final marker once the match is over.
+const rows: Row[] = [];
+let current: number | null = null;
+f.events.forEach((e, index) => {
+	const period = e.period ?? 1;
+	if (period !== current) {
+		if (current !== null) {
+			const before = index > 0 ? scores[index - 1] ?? null : null;
+			rows.push({ kind: "marker", label: pack.periods.count === 2 && current === 1 ? "Half time" : `End of ${periodName(pack, current).toLowerCase()}`, score: before });
+		}
+		rows.push({ kind: "marker", label: periodName(pack, period), score: null });
+		current = period;
+	}
+	rows.push({ kind: "event", index });
+});
+if (f.status === "ft" && f.events.length > 0) rows.push({ kind: "marker", label: "Full time", score: finalScore });
+const sideName = (side: "home" | "away") => clubName(clubs, side === "home" ? f.home : f.away, true);
+---
+
+<ol class="tl">
+	{
+		rows.map((row) => {
+			if (row.kind === "marker") {
+				return (
+					<li class="tl-marker">
+						<span>{row.label}</span>
+						{row.score && (
+							<span class="tl-marker-score">
+								{row.score.home}–{row.score.away}
+							</span>
+						)}
+					</li>
+				);
+			}
+			const e = f.events[row.index];
+			if (!e) return null;
+			const info = eventInfo(pack, e.type);
+			const score = scores[row.index];
+			const slug = e.team === "home" ? f.home : f.away;
+			const club = clubs.get(slug);
+			const player = e.playerName ? squad.get(e.playerName) : undefined;
+			return (
+				<li class:list={["ev", `ev-side-${e.team}`, `ev-kind-${info.icon}`]} style={club?.primary ? `--side:${club.primary}` : undefined}>
+					<div class="ev-head">
+						<EventIcon icon={info.icon} />
+						<span class="ev-label">{info.label}</span>
+						<span class="ev-min">{e.minute !== null ? `${e.minute}′` : ""}</span>
+					</div>
+					<div class="ev-body">
+						<div class="ev-who">
+							{e.playerName ? (
+								<p class="ev-player">{player ? <a href={`/players/${player.slug}`}>{e.playerName}</a> : e.playerName}</p>
+							) : (
+								<p class="ev-player ev-player-team">
+									<Crest club={club} name={sideName(e.team)} />
+									{sideName(e.team)}
+								</p>
+							)}
+							{e.playerName && <p class="ev-team">
+								<Crest club={club} name={sideName(e.team)} />
+								<span>{sideName(e.team)}</span>
+								{player && (player.position || player.number !== null) && (
+									<span class="ev-role">
+										{player.position}
+										{player.number !== null && ` #${player.number}`}
+									</span>
+								)}
+							</p>}
+						</div>
+						{info.points > 0 && score && (
+							<p class="ev-score" aria-label={`Score ${score.home} to ${score.away}`}>
+								<span class:list={{ now: e.team === "home" }}>{score.home}</span>
+								<span aria-hidden="true">–</span>
+								<span class:list={{ now: e.team === "away" }}>{score.away}</span>
+							</p>
+						)}
+					</div>
+				</li>
+			);
+		})
+	}
+</ol>

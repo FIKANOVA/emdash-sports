@@ -1,0 +1,139 @@
+---
+// The match page header: competition, date and venue, then each team in a
+// block of its own main colour either side of the score (or kick-off time),
+// a countdown before kick-off, and links to the sections below.
+import Crest from "./Crest.astro";
+import { clubName, type ClubMap, type Fixture } from "../lib/content";
+import { formatLongDate, formatTime, STATUS_LABELS } from "../lib/format";
+import { kitOf } from "../lib/kit";
+
+interface Props {
+	fixture: Fixture;
+	clubs: ClubMap;
+	timeZone?: string;
+	competition?: string | null;
+	/** In-page sections to link to, in order. */
+	sections: Array<{ id: string; label: string }>;
+	calendarUrl?: string | null;
+}
+
+const { fixture: f, clubs, timeZone, competition = null, sections, calendarUrl = null } = Astro.props;
+const scored = f.homeScore !== null && f.awayScore !== null && f.status !== "upcoming";
+const sides = (["home", "away"] as const).map((side) => {
+	const slug = side === "home" ? f.home : f.away;
+	const club = clubs.get(slug);
+	const kit = kitOf(club);
+	return { side, slug, club, full: clubName(clubs, slug), short: clubName(clubs, slug, true), kit };
+});
+const [home, away] = sides as [(typeof sides)[number], (typeof sides)[number]];
+const title = `${home.full} v ${away.full}`;
+const status = f.status === "ft" ? "Full time" : f.status === "upcoming" ? "Kick-off" : STATUS_LABELS[f.status];
+const countdown = f.status === "upcoming" && f.date !== null && f.date.getTime() > Date.now();
+---
+
+<section class:list={["mh", `is-${f.status}`]} aria-labelledby="match-title">
+	<h1 id="match-title" class="visually-hidden">{title}</h1>
+	<ul class="mh-meta">
+		{
+			(competition || f.round) && (
+				<li>
+					<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v2a3 3 0 0 0 3 3M19 5h2v2a3 3 0 0 1-3 3M12 13v4M8 20h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+					{f.competition && competition ? <a href={`/competitions/${f.competition}`}>{competition}</a> : competition}
+					{f.round && <span>{f.round}</span>}
+				</li>
+			)
+		}
+		<li>
+			<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+			{f.date ? <time datetime={f.date.toISOString()}>{formatLongDate(f.date, timeZone)}</time> : "Date to be confirmed"}
+		</li>
+		{
+			f.venue && (
+				<li>
+					<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="12" cy="10" r="2.3" fill="currentColor" /></svg>
+					{f.venue}
+				</li>
+			)
+		}
+	</ul>
+
+	<div class="mh-board">
+		<div class="mh-side mh-home" style={`--team:${home.kit.primary};--team-ink:${home.kit.ink}`}>
+			<span class="mh-name"><span class="name-full">{home.full}</span><span class="name-short">{home.short}</span></span>
+			<Crest club={home.club} name={home.full} size="lg" />
+		</div>
+		<div class="mh-centre">
+			{
+				scored ? (
+					<p class="mh-score" aria-label={`${home.full} ${f.homeScore}, ${away.full} ${f.awayScore}`}>
+						<span>{f.homeScore}</span>
+						<span class="mh-dash" aria-hidden="true">–</span>
+						<span>{f.awayScore}</span>
+					</p>
+				) : (
+					<p class="mh-score">{f.date ? <time datetime={f.date.toISOString()}>{formatTime(f.date, timeZone)}</time> : "TBC"}</p>
+				)
+			}
+			<p class="mh-status">{f.status === "live" ? <span class="live-dot">Live</span> : status}</p>
+		</div>
+		<div class="mh-side mh-away" style={`--team:${away.kit.primary};--team-ink:${away.kit.ink}`}>
+			<Crest club={away.club} name={away.full} size="lg" />
+			<span class="mh-name"><span class="name-full">{away.full}</span><span class="name-short">{away.short}</span></span>
+		</div>
+	</div>
+
+	{
+		countdown && f.date && (
+			<div class="mh-count" data-kickoff={f.date.toISOString()} hidden>
+				<p class="visually-hidden">Time until kick-off</p>
+				<span><b data-unit="d">0</b>Days</span>
+				<span><b data-unit="h">0</b>Hours</span>
+				<span><b data-unit="m">0</b>Minutes</span>
+				<span><b data-unit="s">0</b>Seconds</span>
+			</div>
+		)
+	}
+	{
+		calendarUrl && f.status === "upcoming" && (
+			<p class="mh-actions">
+				<a class="button ghost" href={calendarUrl} download>Add to calendar</a>
+			</p>
+		)
+	}
+
+	{
+		sections.length > 1 && (
+			<nav class="mh-tabs" aria-label="On this page">
+				{sections.map((s) => (
+					<a href={`#${s.id}`}>{s.label}</a>
+				))}
+			</nav>
+		)
+	}
+</section>
+
+<script is:inline>
+	// Countdown to kick-off. Without JavaScript the box stays hidden; the
+	// kick-off date and time are shown above it either way.
+	(() => {
+		const box = document.querySelector(".mh-count[data-kickoff]");
+		if (!box) return;
+		const target = Date.parse(box.getAttribute("data-kickoff") || "");
+		if (!Number.isFinite(target)) return;
+		const cells = Object.fromEntries([...box.querySelectorAll("[data-unit]")].map((el) => [el.getAttribute("data-unit"), el]));
+		const pad = (n) => String(n).padStart(2, "0");
+		const tick = () => {
+			const left = Math.max(0, Math.floor((target - Date.now()) / 1000));
+			cells.d.textContent = pad(Math.floor(left / 86400));
+			cells.h.textContent = pad(Math.floor((left % 86400) / 3600));
+			cells.m.textContent = pad(Math.floor((left % 3600) / 60));
+			cells.s.textContent = pad(left % 60);
+			return left;
+		};
+		box.hidden = false;
+		tick();
+		const timer = setInterval(() => {
+			if (tick() === 0) clearInterval(timer);
+		}, 1000);
+	})();
+</script>

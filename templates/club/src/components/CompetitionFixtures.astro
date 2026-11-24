@@ -1,10 +1,9 @@
 ---
 // Fixtures or results, one section per competition (in the order the
-// competitions first appear). Tournaments with pools show day-by-day cards.
-import FixtureList from "./FixtureList.astro";
-import MatchCards from "./MatchCards.astro";
+// competitions first appear), each a grid of match cards grouped by day.
+import MatchGrid from "./MatchGrid.astro";
 import type { Fixture } from "../lib/content";
-import { competitionName, competitionSport, type SiteContext } from "../lib/site";
+import { competitionName, type SiteContext } from "../lib/site";
 
 interface Props {
 	fixtures: Fixture[];
@@ -18,12 +17,9 @@ for (const f of fixtures) {
 	const key = f.competition ?? "";
 	groups.set(key, [...(groups.get(key) ?? []), f]);
 }
-const homeSlug = ctx.home?.slug ?? null;
-const isTournament = (slug: string, items: Fixture[]) =>
-	competitionSport(ctx, slug) === "rugby-sevens" || items.some((f) => f.pool !== null);
 ---
 
-{fixtures.length === 0 && <p class="empty">{empty}</p>}
+{fixtures.length === 0 && empty && <p class="empty">{empty}</p>}
 {
 	[...groups].map(([slug, items]) => {
 		const season = items[0]?.season;
@@ -35,11 +31,7 @@ const isTournament = (slug: string, items: Fixture[]) =>
 					</h2>
 					{season && <span class="comp-season">{season}</span>}
 				</div>
-				{isTournament(slug, items) ? (
-					<MatchCards fixtures={items} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} />
-				) : (
-					<FixtureList fixtures={items} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} />
-				)}
+				<MatchGrid fixtures={items} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={ctx.home?.slug ?? null} />
 			</section>
 		);
 	})

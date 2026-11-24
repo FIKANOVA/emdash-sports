@@ -1,9 +1,12 @@
 ---
-import Crest from "../../components/Crest.astro";
+import MatchHero from "../../components/MatchHero.astro";
+import MatchStats from "../../components/MatchStats.astro";
 import JsonLd from "../../components/JsonLd.astro";
+import Timeline from "../../components/Timeline.astro";
 import Base from "../../layouts/Base.astro";
-import { clubName, COLLECTIONS, getEntry, toFixture } from "../../lib/content";
-import { eventLabel, formatLongDate, formatTime, plainText, STATUS_LABELS } from "../../lib/format";
+import { clubName, COLLECTIONS, getEntry, listAll, num, slugOf, text, toFixture } from "../../lib/content";
+import { formatLongDate, plainText } from "../../lib/format";
+import { packFor, type SquadInfo } from "../../lib/sport";
 import { sportName, sportsEvent } from "../../lib/jsonld";
 import { competitionName, competitionSport, loadSiteContext } from "../../lib/site";
 import { sportsRouteUrl } from "../../lib/standings";
@@ -29,85 +32,58 @@ const description =
 	(f.status === "ft" && hasScore
 		? `${home} ${f.homeScore}, ${away} ${f.awayScore}${league ? `, ${league}` : ""}.`
 		: `${title}${f.date ? `, ${formatLongDate(f.date, ctx.timeZone)}` : ""}${f.venue ? ` at ${f.venue}` : ""}.`);
+const pack = packFor(competitionSport(ctx, f.competition));
+// Our squad by name, so match events can show number and position.
+const squad = new Map<string, SquadInfo>();
+if (f.events.some((e) => e.playerName)) {
+	for (const p of await listAll(COLLECTIONS.players)) {
+		const name = text(p.data.name);
+		if (name) squad.set(name, { slug: slugOf(p), number: num(p.data.squad_number), position: text(p.data.position) });
+	}
+}
+const sections = [
+	...(f.events.length > 0 ? [{ id: "timeline", label: "Timeline" }, { id: "statistics", label: "Statistics" }] : []),
+	...(report ? [{ id: "report", label: "Match report" }] : []),
+];
 const jsonld = sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(ctx, f.competition)), league);
 ---
 
 <Base title={title} description={description} content={{ collection: COLLECTIONS.fixtures, id: f.id, slug }} home={ctx.home}>
 	<JsonLd slot="head" data={jsonld} />
-	<section class:list={["scoreboard", "match-board", `is-${f.status === "ft" ? "result" : f.status === "live" ? "live" : "next"}`]} aria-labelledby="match-title">
-		<div class="scoreboard-head">
-			<p>
-				{league && f.competition && <a href={`/competitions/${f.competition}`}>{league}</a>}
-				{f.round && <span>{f.round}</span>}
-			</p>
-			{f.status !== "upcoming" && <span class={`tag tag-${f.status}`}>{STATUS_LABELS[f.status]}</span>}
-		</div>
-		<h1 id="match-title" class="visually-hidden">{title}</h1>
-		<div class="scoreboard-body">
-			<div class="sb-side">
-				<Crest club={ctx.clubs.get(f.home)} name={home} size="lg" />
-				<span class="sb-name">{clubName(ctx.clubs, f.home, true)}</span>
-			</div>
-			<div class="sb-centre">
-				{hasScore && f.status !== "upcoming" ? (
-					<p class="sb-score" aria-label={`${home} ${f.homeScore}, ${away} ${f.awayScore}`}>
-						<span>{f.homeScore}</span>
-						<span class="sb-dash" aria-hidden="true">–</span>
-						<span>{f.awayScore}</span>
-					</p>
-				) : (
-					<p class="sb-time">{f.date ? <time datetime={f.date.toISOString()}>{formatTime(f.date, ctx.timeZone)}</time> : "TBC"}</p>
-				)}
-				<p class="sb-date">{f.date ? formatLongDate(f.date, ctx.timeZone) : "Date to be confirmed"}</p>
-			</div>
-			<div class="sb-side">
-				<Crest club={ctx.clubs.get(f.away)} name={away} size="lg" />
-				<span class="sb-name">{clubName(ctx.clubs, f.away, true)}</span>
-			</div>
-		</div>
-		{f.venue && <div class="scoreboard-foot"><p class="sb-venue">{f.venue}</p></div>}
-	</section>
+	<MatchHero fixture={f} clubs={ctx.clubs} timeZone={ctx.timeZone} competition={league} sections={sections} calendarUrl={icsUrl.href} />
 
-	{
-		f.status !== "ft" && (
-			<div class="actions">
-				<a class="button ghost" href={icsUrl.href} download>
-					Add to calendar
-				</a>
-			</div>
-		)
-	}
-
+	<div class="match-grid">
+		{
+			f.events.length > 0 && (
+				<section class="section" id="timeline" aria-labelledby="events-heading">
+					<div class="section-head">
+						<h2 id="events-heading">Timeline</h2>
+					</div>
+					<Timeline fixture={f} clubs={ctx.clubs} pack={pack} squad={squad} />
+				</section>
+			)
+		}
+	<div class="match-side">
 	{
 		f.events.length > 0 && (
-			<section class="section" aria-labelledby="events-heading">
+			<section class="section" id="statistics" aria-labelledby="stats-heading">
 				<div class="section-head">
-					<h2 id="events-heading">Match events</h2>
+					<h2 id="stats-heading">Statistics</h2>
 				</div>
-				<ol class="timeline">
-					{f.events.map((e) => (
-						<li class:list={[`tl-${e.team}`]}>
-							<span class="tl-min">{e.minute !== null ? `${e.minute}′` : ""}</span>
-							<span class="tl-what">
-								<strong>{eventLabel(e.type)}</strong>
-								<span>{e.playerName ?? (e.team === "home" ? clubName(ctx.clubs, f.home, true) : clubName(ctx.clubs, f.away, true))}</span>
-								<span class="visually-hidden">, {e.team === "home" ? home : away}</span>
-							</span>
-						</li>
-					))}
-				</ol>
+				<MatchStats fixture={f} clubs={ctx.clubs} pack={pack} />
 			</section>
 		)
 	}
-
 	{
 		report && (
-			<section class="section prose" aria-labelledby="report-heading">
+			<section class="section prose" id="report" aria-labelledby="report-heading">
 				<h2 id="report-heading">Match report</h2>
 				<PortableText value={report as never} />
 			</section>
 		)
 	}
+	</div>
+	</div>
 
 	<p><a href={f.status === "ft" ? "/results" : "/fixtures"}>Back to {f.status === "ft" ? "results" : "fixtures"}</a></p>
 </Base>

@@ -1,0 +1,82 @@
+---
+// One match as a card: competition and round, each team on its own line with
+// crest and score, the kick-off time when there is no score yet, venue and
+// date, and a full-width link to the match centre. Names are never cut off.
+import Crest from "./Crest.astro";
+import { clubName, type ClubMap, type Fixture } from "../lib/content";
+import { formatDay, formatTime, STATUS_LABELS } from "../lib/format";
+
+interface Props {
+	fixture: Fixture;
+	clubs: ClubMap;
+	timeZone?: string;
+	homeClub?: string | null;
+	/** Shown at the top of the card; omit inside a section that already names it. */
+	competition?: string | null;
+	/** Show the date in the footer (off inside day groups, which head it). */
+	showDate?: boolean;
+}
+
+const { fixture: f, clubs, timeZone, homeClub = null, competition = null, showDate = true } = Astro.props;
+const scored = f.homeScore !== null && f.awayScore !== null && (f.status === "ft" || f.status === "live");
+const winner = scored && f.homeScore !== f.awayScore ? ((f.homeScore ?? 0) > (f.awayScore ?? 0) ? "home" : "away") : null;
+const ourSide = homeClub ? (f.home === homeClub ? "home" : f.away === homeClub ? "away" : null) : null;
+const outcome = f.status === "ft" && scored && ourSide ? (winner === null ? "drawn" : winner === ourSide ? "won" : "lost") : null;
+const OUTCOME_WORD = { won: "Won", lost: "Lost", drawn: "Drawn" } as const;
+const flagged = f.status === "live" || f.status === "postponed" || f.status === "cancelled" || f.status === "abandoned";
+const sides = (["home", "away"] as const).map((side) => {
+	const slug = side === "home" ? f.home : f.away;
+	return {
+		side,
+		slug,
+		name: clubName(clubs, slug, true),
+		full: clubName(clubs, slug),
+		score: side === "home" ? f.homeScore : f.awayScore,
+	};
+});
+const title = `${sides[0]?.full} v ${sides[1]?.full}`;
+---
+
+<article class:list={["mc", { "is-live": f.status === "live", "is-result": scored && f.status === "ft" }]} aria-label={title}>
+	<header class="mc-head">
+		<p class="mc-comp">
+			{competition && <span>{competition}</span>}
+			{f.round && <span>{f.round}</span>}
+		</p>
+		{flagged && <span class={`tag tag-${f.status}`}>{f.status === "live" ? <span class="live-dot">Live</span> : STATUS_LABELS[f.status]}</span>}
+		{outcome && <span class={`tag tag-${outcome}`}>{OUTCOME_WORD[outcome]}</span>}
+	</header>
+	<div class="mc-body">
+		<ul class="mc-teams">
+			{
+				sides.map((s) => (
+					<li class:list={["mc-team", { winner: winner === s.side, loser: winner !== null && winner !== s.side, ours: s.slug === homeClub }]}>
+						<Crest club={clubs.get(s.slug)} name={s.full} size="md" />
+						<span class="mc-name">{s.name}</span>
+						{scored && <span class="mc-score">{s.score}</span>}
+					</li>
+				))
+			}
+		</ul>
+		{
+			!scored && (
+				<p class="mc-ko">
+					{f.date ? <time datetime={f.date.toISOString()}>{formatTime(f.date, timeZone)}</time> : <span>TBC</span>}
+					{f.status === "upcoming" && <span>Kick-off</span>}
+				</p>
+			)
+		}
+	</div>
+	{
+		(f.venue || (showDate && f.date)) && (
+			<p class="mc-meta">
+				{f.venue && <span>{f.venue}</span>}
+				{showDate && f.date && <time datetime={f.date.toISOString()}>{formatDay(f.date, timeZone)}</time>}
+			</p>
+		)
+	}
+	<a class="mc-link" href={`/matches/${f.slug}`}>
+		{f.status === "live" ? "Follow live" : "Match centre"}
+		<span class="visually-hidden">: {title}</span>
+	</a>
+</article>

@@ -95,12 +95,13 @@ export function plainText(blocks: unknown, max = 160): string {
 	return joined.length > max ? `${joined.slice(0, max - 1).trimEnd()}…` : joined;
 }
 
-/** "Saturday 21 November", for tournament day headings. */
+/** "Saturday 21 November 2026", for day headings above match cards. */
 export function formatLongDayHeading(date: Date, timeZone?: string): string {
 	return new Intl.DateTimeFormat("en-GB", {
 		weekday: "long",
 		day: "numeric",
 		month: "long",
+		year: "numeric",
 		timeZone: safeZone(timeZone),
 	}).format(date);
 }

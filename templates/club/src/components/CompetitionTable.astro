@@ -2,8 +2,10 @@
 // Full table for one competition, shared by /table and /competitions/[slug].
 // Competitions whose fixtures have pools get one table per pool.
 import StandingsTable from "./StandingsTable.astro";
+import TopScorers from "./TopScorers.astro";
 import { slugOf, text, type ClubMap, type Entry, type Fixture } from "../lib/content";
 import { loadStandings } from "../lib/standings";
+import { packFor } from "../lib/sport";
 import { parseZones } from "../lib/zones";
 
 interface Props {
@@ -28,15 +30,19 @@ const tables = await Promise.all(
 );
 const first = tables.find((t) => t.result.ok)?.result;
 const firstTable = first?.ok ? first.table : null;
+const pack = packFor(text(competition.data.sport));
 const key = firstTable?.columns.map((c) => `${c.abbr} ${c.label.toLowerCase()}`).join(", ");
 ---
 
+<div class:list={["comp-body", { "has-pools": pools.length > 1 }]}>
 <div class:list={["tables", { pools: pools.length > 1 }]}>
 	{
 		tables.map((t) => (
 			<StandingsTable result={t.result} clubs={clubs} homeClub={homeClub} caption={name} zones={zones} fixtures={own} pool={t.pool} showKey={pools.length <= 1} />
 		))
 	}
+</div>
+<TopScorers pack={pack} fixtures={own} clubs={clubs} homeClub={homeClub} />
 </div>
 {
 	pools.length > 1 && zones.length > 0 && (

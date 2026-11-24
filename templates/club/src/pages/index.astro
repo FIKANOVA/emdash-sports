@@ -1,5 +1,5 @@
 ---
-import FixtureList from "../components/FixtureList.astro";
+import MatchGrid from "../components/MatchGrid.astro";
 import JsonLd from "../components/JsonLd.astro";
 import NextMatch from "../components/NextMatch.astro";
 import StandingsTable from "../components/StandingsTable.astro";
@@ -64,7 +64,7 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 							<h2 id="results-heading">Latest results</h2>
 							<a href="/results">All results</a>
 						</div>
-						<FixtureList fixtures={recent} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={competitionNames} />
+						<MatchGrid fixtures={recent} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={competitionNames} groupByDay={false} />
 					</section>
 				)
 			}
@@ -75,7 +75,7 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 							<h2 id="next-heading">Coming up</h2>
 							<a href="/fixtures">All fixtures</a>
 						</div>
-						<FixtureList fixtures={comingUp} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={competitionNames} />
+						<MatchGrid fixtures={comingUp} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={competitionNames} groupByDay={false} />
 					</section>
 				)
 			}

@@ -23,6 +23,9 @@ importers:
       '@emdash-cms/cloudflare':
         specifier: 1.5.0
         version: 1.5.0(43a31d125b49e8197ab8eea097ee6d13)
+      '@matchsheet/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@matchsheet/matchday':
         specifier: workspace:*
         version: link:../../packages/matchday
@@ -174,6 +177,9 @@ importers:
       '@emdash-cms/cloudflare':
         specifier: 1.5.0
         version: 1.5.0(43a31d125b49e8197ab8eea097ee6d13)
+      '@matchsheet/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@matchsheet/matchday':
         specifier: workspace:*
         version: link:../../packages/matchday

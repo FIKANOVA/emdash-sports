@@ -1,0 +1,60 @@
+---
+// Match cards in a responsive grid, optionally grouped under day headings.
+import MatchCard from "./MatchCard.astro";
+import type { ClubMap, Fixture } from "../lib/content";
+import { formatLongDayHeading } from "../lib/format";
+
+interface Props {
+	fixtures: Fixture[];
+	clubs: ClubMap;
+	timeZone?: string;
+	homeClub?: string | null;
+	/** Competition names by slug: when given, each card names its competition. */
+	competitions?: Map<string, string>;
+	groupByDay?: boolean;
+	headingLevel?: "h3" | "h4";
+	empty?: string;
+}
+
+const {
+	fixtures,
+	clubs,
+	timeZone,
+	homeClub = null,
+	competitions,
+	groupByDay = true,
+	headingLevel = "h3",
+	empty = "No matches yet.",
+} = Astro.props;
+const groups: Array<{ label: string | null; items: Fixture[] }> = [];
+for (const f of fixtures) {
+	const label = groupByDay ? (f.date ? formatLongDayHeading(f.date, timeZone) : "Date to be confirmed") : null;
+	const last = groups[groups.length - 1];
+	if (last && last.label === label) last.items.push(f);
+	else groups.push({ label, items: [f] });
+}
+const Heading = headingLevel;
+---
+
+{fixtures.length === 0 && empty && <p class="empty">{empty}</p>}
+{
+	groups.map((g) => (
+		<section class="mg">
+			{g.label && <Heading class="mg-day">{g.label}</Heading>}
+			<ul class="mg-list">
+				{g.items.map((f) => (
+					<li>
+						<MatchCard
+							fixture={f}
+							clubs={clubs}
+							timeZone={timeZone}
+							homeClub={homeClub}
+							competition={competitions && f.competition ? (competitions.get(f.competition) ?? null) : null}
+							showDate={!groupByDay}
+						/>
+					</li>
+				))}
+			</ul>
+		</section>
+	))
+}
