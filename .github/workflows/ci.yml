@@ -1,0 +1,72 @@
+# CI for MatchSheet: every pull request and every push to main.
+# Builds first, because the club starter and demo import the plugins'
+# built bundles. Releases are a separate workflow, added once the
+# Fikanova publisher account exists (see RELEASING.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Build, typecheck, test, plugin bundles
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (plugins before the sites that use them)
+        run: pnpm build
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Validate plugin manifests
+        run: pnpm validate
+
+      - name: Check plugin bundles against registry limits
+        run: pnpm --filter './packages/*' -r --if-present bundle:check
+
+      - name: Release plan resolves every plugin
+        working-directory: packages/sports
+        run: |
+          for id in sports matchday roles; do
+            pnpm exec emdash-plugin release plan --dir ../.. --package "$id"
+          done
+
+  secrets:
+    name: Secret scan (full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 \
+            git /repo --redact --no-banner --exit-code 1
