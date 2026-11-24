@@ -11,7 +11,12 @@ interface Props {
 	homeClub?: string | null;
 	/** Competition names by slug: when given, each card names its competition. */
 	competitions?: Map<string, string>;
-	groupByDay?: boolean;
+	/**
+	 * Group cards under day headings. "auto" (the default) groups only when
+	 * some day has more than one match, so a club's one-match-a-week list
+	 * fills the grid instead of leaving a lone card under each date.
+	 */
+	groupByDay?: boolean | "auto";
 	headingLevel?: "h3" | "h4";
 	empty?: string;
 }
@@ -22,13 +27,17 @@ const {
 	timeZone,
 	homeClub = null,
 	competitions,
-	groupByDay = true,
+	groupByDay = "auto",
 	headingLevel = "h3",
 	empty = "No matches yet.",
 } = Astro.props;
+const dayOf = (f: Fixture) => (f.date ? formatLongDayHeading(f.date, timeZone) : "Date to be confirmed");
+const perDay = new Map<string, number>();
+for (const f of fixtures) perDay.set(dayOf(f), (perDay.get(dayOf(f)) ?? 0) + 1);
+const grouped = groupByDay === "auto" ? [...perDay.values()].some((n) => n > 1) : groupByDay;
 const groups: Array<{ label: string | null; items: Fixture[] }> = [];
 for (const f of fixtures) {
-	const label = groupByDay ? (f.date ? formatLongDayHeading(f.date, timeZone) : "Date to be confirmed") : null;
+	const label = grouped ? dayOf(f) : null;
 	const last = groups[groups.length - 1];
 	if (last && last.label === label) last.items.push(f);
 	else groups.push({ label, items: [f] });
@@ -50,7 +59,7 @@ const Heading = headingLevel;
 							timeZone={timeZone}
 							homeClub={homeClub}
 							competition={competitions && f.competition ? (competitions.get(f.competition) ?? null) : null}
-							showDate={!groupByDay}
+							showDate={!grouped}
 						/>
 					</li>
 				))}

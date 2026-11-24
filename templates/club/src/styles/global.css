@@ -11,7 +11,7 @@
 	--sheet: #ffffff;
 	--ink: #142229;
 	--ink-2: #51616a;
-	--rule: #d6dedc;
+	--rule: #e2e8e6;
 	--slate: #1c2d35;
 	--slate-2: #2a3f49;
 	--on-slate: #e9efed;
@@ -45,7 +45,7 @@
 		--sheet: #162126;
 		--ink: #e7eeec;
 		--ink-2: #9db0b6;
-		--rule: #2a3a41;
+		--rule: #243238;
 		--slate: #0a1215;
 		--slate-2: #24343b;
 		--notice: #3b3315;
@@ -101,13 +101,14 @@ img {
 
 a {
 	color: var(--ink);
-	text-decoration-color: color-mix(in srgb, var(--club) 70%, var(--ink));
-	text-decoration-thickness: 2px;
+	text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+	text-decoration-thickness: 1px;
 	text-underline-offset: 0.18em;
 }
 
 a:hover {
 	color: var(--club);
+	text-decoration-color: currentColor;
 }
 
 :focus-visible {
@@ -120,7 +121,7 @@ h1,
 h2,
 h3 {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	line-height: 1.1;
 	letter-spacing: -0.025em;
 	margin: 0 0 0.5rem;
@@ -142,6 +143,11 @@ h3 {
 
 p {
 	margin: 0 0 1rem;
+}
+
+b,
+strong {
+	font-weight: 600;
 }
 
 abbr[title] {
@@ -227,7 +233,7 @@ abbr[title] {
 
 .brand-name {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1.3rem;
 	line-height: 1;
 	letter-spacing: -0.02em;
@@ -261,9 +267,9 @@ abbr[title] {
 	min-height: 48px;
 	color: inherit;
 	text-decoration: none;
-	font-weight: 600;
+	font-weight: 500;
 	font-size: 0.95rem;
-	border-bottom: 3px solid transparent;
+	border-bottom: 2px solid transparent;
 	padding-top: 3px;
 }
 
@@ -321,7 +327,7 @@ abbr[title] {
 		inset 0 0 0 calc(var(--size) * 0.07) var(--crest-ring),
 		0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: calc(var(--size) * 0.36);
 	line-height: 1;
 	letter-spacing: 0;
@@ -364,7 +370,7 @@ main {
 }
 
 .section-head a {
-	font-weight: 600;
+	font-weight: 500;
 	font-size: 0.9rem;
 	white-space: nowrap;
 }
@@ -410,8 +416,8 @@ main {
 	border-radius: var(--radius);
 	background: var(--club);
 	color: var(--on-club);
-	border: 2px solid var(--club);
-	font-weight: 700;
+	border: 1px solid var(--club);
+	font-weight: 500;
 	text-decoration: none;
 }
 
@@ -443,7 +449,7 @@ main {
 .tag {
 	display: inline-block;
 	font-size: 0.75rem;
-	font-weight: 700;
+	font-weight: 600;
 	line-height: 1;
 	padding: 0.3rem 0.45rem;
 	border-radius: 3px;
@@ -572,7 +578,7 @@ code {
 
 .sb-name {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1.05rem;
 	line-height: 1.05;
 	color: #fff;
@@ -591,7 +597,7 @@ code {
 .sb-score,
 .sb-time {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 2.75rem;
 	line-height: 1;
 	color: #fff;
@@ -742,7 +748,7 @@ code {
 
 .mh-name {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1rem;
 	line-height: 1.05;
 	letter-spacing: -0.01em;
@@ -772,7 +778,7 @@ code {
 	display: flex;
 	gap: 0.25em;
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 2.3rem;
 	line-height: 1;
 	color: #fff;
@@ -793,7 +799,7 @@ code {
 
 .mh.is-live .mh-status {
 	color: #ff8f88;
-	font-weight: 700;
+	font-weight: 600;
 }
 
 .mh-count {
@@ -821,7 +827,7 @@ code {
 
 .mh-count b {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1.6rem;
 	line-height: 1;
 	color: #fff;
@@ -851,7 +857,7 @@ code {
 	align-items: center;
 	min-height: 48px;
 	padding: 0 1.1rem;
-	font-weight: 700;
+	font-weight: 500;
 	font-size: 0.9rem;
 	text-decoration: none;
 	white-space: nowrap;
@@ -888,7 +894,7 @@ code {
 .stats thead th {
 	padding: 0.7rem 0.75rem 0.3rem;
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 0.95rem;
 	text-align: left;
 }
@@ -901,6 +907,7 @@ code {
 .stats tbody th {
 	padding: 0.55rem 0.75rem;
 	border-top: 1px solid var(--rule);
+	font-weight: 500;
 }
 
 .stats tbody th {
@@ -941,9 +948,175 @@ code {
 
 .stats-n {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1.15rem;
 	text-align: center;
+}
+
+/* -- Club page ---------------------------------------------------------------- */
+
+.club-hero {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 1.1rem;
+	padding: 1.6rem 1.25rem 1.25rem;
+	margin: 0 0 2rem;
+	border-radius: var(--radius);
+	background: var(--team);
+	color: var(--team-ink);
+	overflow: hidden;
+}
+
+.club-hero::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 0.6rem;
+	background: var(--team-kit);
+}
+
+.club-hero h1 {
+	margin: 0 0 0.35rem;
+	color: inherit;
+}
+
+.club-facts {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 1.25rem;
+	font-size: 0.9rem;
+	opacity: 0.9;
+}
+
+.standing-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+	gap: 0.75rem;
+}
+
+.standing {
+	display: grid;
+	gap: 0.75rem;
+	padding: 1rem;
+	background: var(--sheet);
+	border: 1px solid var(--rule);
+	border-radius: var(--radius);
+	color: inherit;
+	text-decoration: none;
+}
+
+.standing:hover {
+	color: inherit;
+	border-color: var(--ink-2);
+}
+
+.standing-comp {
+	font-size: 0.85rem;
+	font-weight: 500;
+	color: var(--ink-2);
+}
+
+.standing-comp span::before {
+	content: "";
+	display: inline-block;
+	width: 1px;
+	height: 0.8em;
+	margin: 0 0.5rem;
+	background: var(--rule);
+	vertical-align: -0.05em;
+}
+
+.standing-pos {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+}
+
+.standing-pos b {
+	font-size: 2.6rem;
+	line-height: 1;
+	letter-spacing: -0.03em;
+}
+
+.standing-pos span {
+	color: var(--ink-2);
+}
+
+.standing-zone {
+	justify-self: start;
+	font-size: 0.8rem;
+	font-weight: 600;
+	padding: 0.25rem 0.55rem 0.25rem 0.45rem;
+	border-left: 4px solid var(--zone-color);
+	background: color-mix(in srgb, var(--zone-color) 12%, var(--sheet));
+	border-radius: 2px;
+}
+
+.standing-stats,
+.h2h {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.6rem 0.75rem;
+	margin: 0;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--rule);
+}
+
+.standing-stats div,
+.h2h div {
+	display: grid;
+}
+
+.standing-stats dt,
+.h2h dt {
+	font-size: 0.75rem;
+	color: var(--ink-2);
+}
+
+.standing-stats dd,
+.h2h dd {
+	margin: 0;
+	font-size: 1.25rem;
+	font-weight: 600;
+}
+
+.standing-form {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 0.8rem;
+	color: var(--ink-2);
+}
+
+.h2h {
+	padding: 1rem;
+	border: 1px solid var(--rule);
+	border-radius: var(--radius);
+	background: var(--sheet);
+}
+
+.club-grid {
+	display: grid;
+	gap: 0 1.5rem;
+	align-items: start;
+}
+
+.club-grid > * {
+	min-width: 0;
+}
+
+@media (min-width: 48rem) {
+	.club-grid:has(> :nth-child(2)) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	.standing-stats {
+		grid-template-columns: repeat(6, 1fr);
+	}
 }
 
 /* -- Competition sections -------------------------------------------------- */
@@ -959,7 +1132,7 @@ code {
 	gap: 0 0.75rem;
 	padding-bottom: 0.5rem;
 	margin-bottom: 0;
-	border-bottom: 3px solid var(--ink);
+	border-bottom: 1px solid var(--rule);
 }
 
 .comp-head h2 {
@@ -1031,7 +1204,7 @@ code {
 	flex-wrap: wrap;
 	gap: 0 0.6rem;
 	font-size: 0.8rem;
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--ink-2);
 }
 
@@ -1076,7 +1249,7 @@ code {
 
 .mc-name {
 	font-family: var(--display);
-	font-weight: 600;
+	font-weight: 500;
 	font-size: 1.1rem;
 	line-height: 1.25;
 	overflow-wrap: break-word;
@@ -1084,7 +1257,7 @@ code {
 
 .mc-score {
 	font-family: var(--display);
-	font-weight: 600;
+	font-weight: 500;
 	font-size: 1.45rem;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
@@ -1093,9 +1266,28 @@ code {
 	letter-spacing: -0.02em;
 }
 
+a.mc-name {
+	color: inherit;
+	text-decoration: none;
+}
+
+a.mc-name:hover {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+}
+
+a.mh-name {
+	color: inherit;
+	text-decoration: none;
+}
+
+a.mh-name:hover {
+	text-decoration: underline;
+}
+
 .mc-team.winner .mc-name,
 .mc-team.winner .mc-score {
-	font-weight: 700;
+	font-weight: 600;
 }
 
 .mc-team.loser .mc-name,
@@ -1104,10 +1296,7 @@ code {
 }
 
 .mc-team.ours .mc-name {
-	text-decoration: underline;
-	text-decoration-color: var(--club);
-	text-decoration-thickness: 3px;
-	text-underline-offset: 0.18em;
+	text-decoration: none;
 }
 
 .mc-ko {
@@ -1123,7 +1312,7 @@ code {
 .mc-ko time,
 .mc-ko > span:first-child {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1.5rem;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
@@ -1152,7 +1341,7 @@ code {
 	justify-content: center;
 	min-height: 44px;
 	border-top: 1px solid var(--rule);
-	font-weight: 700;
+	font-weight: 500;
 	font-size: 0.9rem;
 	text-decoration: none;
 	color: var(--ink);
@@ -1195,7 +1384,7 @@ code {
 .standings caption {
 	text-align: left;
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1.05rem;
 	padding: 0.75rem 0.85rem 0.25rem;
 	caption-side: top;
@@ -1237,9 +1426,9 @@ code {
 
 .standings thead th {
 	font-size: 0.75rem;
-	font-weight: 700;
+	font-weight: 600;
 	color: var(--ink-2);
-	border-bottom: 2px solid var(--ink);
+	border-bottom: 1px solid var(--rule);
 	padding-top: 0.55rem;
 	padding-bottom: 0.45rem;
 }
@@ -1251,7 +1440,7 @@ code {
 .standings .col-pos {
 	width: 2.2rem;
 	padding-left: 0.5rem;
-	font-weight: 700;
+	font-weight: 600;
 }
 
 .standings .col-team {
@@ -1280,7 +1469,7 @@ code {
 }
 
 .standings .col-pts {
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1rem;
 	padding-right: 0.55rem;
 }
@@ -1295,7 +1484,7 @@ code {
 }
 
 .standings tr.ours .col-team {
-	font-weight: 700;
+	font-weight: 600;
 }
 
 /* Zones: a bar down the left edge of the position cell. */
@@ -1328,6 +1517,7 @@ code {
 	padding: 0;
 	font-size: 0.85rem;
 	color: var(--ink-2);
+	font-weight: 500;
 }
 
 .zone-key li::before {
@@ -1408,7 +1598,7 @@ code {
 .side-link {
 	display: inline-block;
 	margin-top: 0.9rem;
-	font-weight: 600;
+	font-weight: 500;
 	font-size: 0.9rem;
 }
 
@@ -1472,7 +1662,7 @@ code {
 
 .squad .number {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1.15rem;
 	min-width: 1.75rem;
 	color: var(--club);
@@ -1509,7 +1699,7 @@ code {
 	gap: 0.75rem;
 	margin: 0.6rem 0 0.1rem;
 	font-size: 0.8rem;
-	font-weight: 700;
+	font-weight: 500;
 	color: var(--ink-2);
 }
 
@@ -1523,7 +1713,7 @@ code {
 
 .tl-marker-score {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1rem;
 	color: var(--ink);
 	font-variant-numeric: tabular-nums;
@@ -1533,7 +1723,7 @@ code {
 	--side: var(--ink-2);
 	background: var(--sheet);
 	border: 1px solid var(--rule);
-	border-left: 4px solid var(--side);
+	border-left: 2px solid var(--side);
 	border-radius: var(--radius);
 }
 
@@ -1546,14 +1736,14 @@ code {
 }
 
 .ev-label {
-	font-weight: 700;
+	font-weight: 500;
 	font-size: 0.9rem;
 }
 
 .ev-min {
 	margin-left: auto;
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 0.95rem;
 	font-variant-numeric: tabular-nums;
 }
@@ -1571,7 +1761,7 @@ code {
 }
 
 .ev-player {
-	font-weight: 600;
+	font-weight: 500;
 	font-size: 1.02rem;
 }
 
@@ -1627,7 +1817,7 @@ code {
 
 .ev-score .now {
 	color: var(--ink);
-	font-weight: 700;
+	font-weight: 600;
 }
 
 .ev-icon {
@@ -1698,7 +1888,7 @@ code {
 }
 
 .leaders-pos {
-	font-weight: 700;
+	font-weight: 600;
 	color: var(--ink-2);
 }
 
@@ -1708,7 +1898,7 @@ code {
 }
 
 .leaders-name {
-	font-weight: 600;
+	font-weight: 500;
 }
 
 .leaders-club {
@@ -1718,7 +1908,7 @@ code {
 
 .leaders-count {
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 600;
 	font-size: 1.2rem;
 }
 
@@ -1737,7 +1927,7 @@ code {
 	align-items: center;
 	gap: 0.5rem;
 	font-family: var(--display);
-	font-weight: 700;
+	font-weight: 500;
 	font-size: 1.1rem;
 	color: var(--ink);
 	text-decoration: none;
@@ -1760,7 +1950,7 @@ code {
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
-	font-weight: 600;
+	font-weight: 500;
 }
 
 /* -- Small phones ----------------------------------------------------------- */

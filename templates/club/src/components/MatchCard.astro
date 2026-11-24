@@ -52,7 +52,7 @@ const title = `${sides[0]?.full} v ${sides[1]?.full}`;
 				sides.map((s) => (
 					<li class:list={["mc-team", { winner: winner === s.side, loser: winner !== null && winner !== s.side, ours: s.slug === homeClub }]}>
 						<Crest club={clubs.get(s.slug)} name={s.full} size="md" />
-						<span class="mc-name">{s.name}</span>
+						<a class="mc-name" href={`/clubs/${s.slug}`}>{s.name}</a>
 						{scored && <span class="mc-score">{s.score}</span>}
 					</li>
 				))

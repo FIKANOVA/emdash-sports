@@ -59,7 +59,7 @@ const countdown = f.status === "upcoming" && f.date !== null && f.date.getTime()
 
 	<div class="mh-board">
 		<div class="mh-side mh-home" style={`--team:${home.kit.primary};--team-ink:${home.kit.ink}`}>
-			<span class="mh-name"><span class="name-full">{home.full}</span><span class="name-short">{home.short}</span></span>
+			<a class="mh-name" href={`/clubs/${home.slug}`}><span class="name-full">{home.full}</span><span class="name-short">{home.short}</span></a>
 			<Crest club={home.club} name={home.full} size="lg" />
 		</div>
 		<div class="mh-centre">
@@ -78,7 +78,7 @@ const countdown = f.status === "upcoming" && f.date !== null && f.date.getTime()
 		</div>
 		<div class="mh-side mh-away" style={`--team:${away.kit.primary};--team-ink:${away.kit.ink}`}>
 			<Crest club={away.club} name={away.full} size="lg" />
-			<span class="mh-name"><span class="name-full">{away.full}</span><span class="name-short">{away.short}</span></span>
+			<a class="mh-name" href={`/clubs/${away.slug}`}><span class="name-full">{away.full}</span><span class="name-short">{away.short}</span></a>
 		</div>
 	</div>
 
