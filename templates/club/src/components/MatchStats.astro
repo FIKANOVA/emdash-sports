@@ -1,0 +1,59 @@
+---
+// Statistics: each event type in the sport pack, counted for both sides,
+// with bars sized by share. Only types that happened in the match are shown.
+import { clubName, type ClubMap, type Fixture } from "../lib/content";
+import type { SportPack } from "@matchsheet/core";
+import { kitOf } from "../lib/kit";
+
+interface Props {
+	fixture: Fixture;
+	clubs: ClubMap;
+	pack: SportPack;
+}
+
+const { fixture: f, clubs, pack } = Astro.props;
+const rows = pack.eventTypes
+	.map((t) => ({
+		label: t.label,
+		home: f.events.filter((e) => e.type === t.id && e.team === "home").length,
+		away: f.events.filter((e) => e.type === t.id && e.team === "away").length,
+	}))
+	.filter((r) => r.home + r.away > 0);
+const homeName = clubName(clubs, f.home, true);
+const awayName = clubName(clubs, f.away, true);
+const homeColour = kitOf(clubs.get(f.home)).primary;
+const awayColour = kitOf(clubs.get(f.away)).primary;
+---
+
+{
+	rows.length > 0 && (
+		<table class="stats" style={`--home:${homeColour};--away:${awayColour}`}>
+			<caption class="visually-hidden">Match statistics</caption>
+			<thead>
+				<tr>
+					<th scope="col">{homeName}</th>
+					<th scope="col"><span class="visually-hidden">Statistic</span></th>
+					<th scope="col">{awayName}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{rows.map((r) => {
+					const total = r.home + r.away || 1;
+					return (
+						<tr>
+							<td class="stats-n">{r.home}</td>
+							<th scope="row">
+								<span class="stats-label">{r.label}</span>
+								<span class="stats-bar" aria-hidden="true">
+									<span class:list={["stats-home", { lead: r.home > r.away }]} style={`width:${(r.home / total) * 100}%`} />
+									<span class:list={["stats-away", { lead: r.away > r.home }]} style={`width:${(r.away / total) * 100}%`} />
+								</span>
+							</th>
+							<td class="stats-n">{r.away}</td>
+						</tr>
+					);
+				})}
+			</tbody>
+		</table>
+	)
+}

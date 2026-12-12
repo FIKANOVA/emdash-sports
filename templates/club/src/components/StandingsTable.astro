@@ -108,7 +108,11 @@ const usedZones = zones;
 											<span class="form" aria-label={form.length ? form.map((r) => FORM_WORDS[r]).join(", ") : "No results yet"}>
 												{form.map((r) => (
 													<span class={`form-${r}`} aria-hidden="true">
-														{r}
+														<svg viewBox="0 0 16 16" width="12" height="12">
+															{r === "W" && <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />}
+															{r === "L" && <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />}
+															{r === "D" && <path d="M4 8h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />}
+														</svg>
 													</span>
 												))}
 											</span>
