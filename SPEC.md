@@ -110,7 +110,7 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 
 ### M8. Publishing and supply-chain safety
 
-- **Publisher:** one Fikanova Atmosphere account (FD-9). Its DID goes in every manifest's `publisher`.
+- **Publisher:** Granara, Fikanova's parent company, on the Atmosphere account `granara.bsky.social` (FD-9, created 12 December 2026). It publishes MatchSheet's plugins and templates, and its handle (or DID, if the registry needs it) goes in every manifest's `publisher`. Fikanova Limited stays the author and security contact.
 - **Releases come only from GitHub Actions, on a version tag, with provenance.** Nothing is published from a laptop after the first release.
 - **Repository protection:** `main` is protected with required reviews and CI, release tags are protected, and 2FA is on for the GitHub organisation and the Atmosphere account.
 - **Versioning:** any change to a plugin's capabilities, allowed hosts or storage is a new version, and a major one when access widens.
@@ -166,7 +166,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 ## Constraints
 
 - **Stack:** EmDash 1.5.0 and Astro 7, on Cloudflare Workers with D1, R2 and the Worker Loader sandbox runner (Workers Paid, active per FD-7). Docs on Starlight 0.42. pnpm and TypeScript strict.
-- **Registry:** sandboxed plugins only, within the bundle limits in M8. Publishing needs the Fikanova Atmosphere account, which only the founder can create.
+- **Registry:** sandboxed plugins only, within the bundle limits in M8. Publishing needs the Granara Atmosphere account, which only the founder can sign in to.
 - **Licence:** MIT. EmDash is MIT too, so its docs structure may be reused with attribution, but not its branding.
 - **Privacy:** fictional data only. History is scanned before the repository goes public, and anything personal or secret found is removed from history before the first push.
 - **House style:** British English in code, docs and copy. The demo and docs are mobile-first at 360px.
@@ -238,7 +238,7 @@ Each question has the working assumption the build follows unless the founder sa
 
 ## What the founder must do (not automatable)
 
-1. Create the Fikanova Atmosphere account and give its handle or DID (FD-9).
+1. ~~Create the Atmosphere account (FD-9).~~ Done 12 December 2026: Granara, `granara.bsky.social`. Still to do: sign in once with `emdash-plugin login` to confirm the handle.
 2. Register `matchsheet.dev` at Cloudflare Registrar.
 3. Approve making the repository public, after reviewing the MS-2 scan.
 4. Approve the first registry release of each plugin.
