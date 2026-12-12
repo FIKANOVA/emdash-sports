@@ -8,7 +8,7 @@ Last updated: 12 December 2026.
 
 ## Where we are
 
-- Three sandboxed plugins (Sports, Matchday, Roles) on EmDash 1.5, a shared
+- Three sandboxed plugins (Sports, Matchday, Roles) on EmDash 1.7, a shared
   scoring core with rugby union, rugby sevens and football packs, a club
   starter, docs and a demo, all in one repository.
 - About 350 tests pass. CI checks the build, types, tests, plugin manifests,
@@ -109,7 +109,7 @@ These stay out unless the spec changes:
 - Innings-based sports (cricket, baseball) and timed or ranked sports.
 - Tickets, memberships and shops. Commerce stays in each club's own site.
 - A hosted multi-club service with billing or sign-up.
-- Hiding content in the admin or limiting deletes per person: EmDash 1.5 has
+- Hiding content in the admin or limiting deletes per person: EmDash 1.7 has
   no hook for either.
 - Real club or player data anywhere in this repository, the docs or the demo.
 

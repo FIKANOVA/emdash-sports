@@ -113,7 +113,7 @@ once the checks pass.
 
 ### After publishing (SPEC MS-20 and MS-22)
 
-- On a clean EmDash 1.5 site with the plugin sandbox on, open the admin's
+- On a clean EmDash 1.7 site with the plugin sandbox on, open the admin's
   **Registry** page and install each plugin. The consent dialog must list
   exactly the capabilities in the table above.
 - `pnpm exec emdash-plugin search sports` returns MatchSheet Sports.

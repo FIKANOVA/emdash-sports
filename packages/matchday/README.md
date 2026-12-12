@@ -13,7 +13,7 @@ two share data without sharing storage.
 - Registry slug: `matchday`. Package: `@matchsheet/matchday`.
 - Capabilities: `content:read` and `email:send` only. No network access, no
   allowed hosts.
-- Sandboxed plugin, EmDash 1.5 or later.
+- Sandboxed plugin, EmDash 1.7 or later.
 
 ## Install
 
@@ -108,9 +108,10 @@ fan per entry, so republishing after an edit does not mail fans again.
 
 ### Cron on Cloudflare Workers
 
-EmDash runs plugin cron tasks from its Worker `scheduled()` handler
-(`createScheduledHandler` in `@emdash-cms/cloudflare` 1.5). The site needs a
-Cron Trigger in its Wrangler configuration and must export that handler.
+EmDash runs plugin cron tasks from its Worker `scheduled()` handler. The
+site needs a Cron Trigger in its Wrangler configuration and must export
+`EmDashWorker` from `@emdash-cms/cloudflare/worker` as its default
+(EmDash 1.7).
 If a host cannot do that, call `cron-trigger` on a schedule instead, with
 the secret saved in `cronSecret`.
 
@@ -136,7 +137,7 @@ the secret saved in `cronSecret`.
 - Web push subscriptions are stored but no push is sent. Sending needs VAPID
   signing, payload encryption and the `network:request` capability, which
   would widen access and so needs a new major version.
-- No `List-Unsubscribe` header: EmDash 1.5's `ctx.email.send` takes no
+- No `List-Unsubscribe` header: EmDash 1.7's `ctx.email.send` takes no
   custom headers. The one-click code or link is in the body instead.
 - No rate limit on `subscribe` or `unsubscribe` requests. Each one mails
   only the address given, but a site that sees abuse should put the routes

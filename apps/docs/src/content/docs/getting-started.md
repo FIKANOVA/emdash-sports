@@ -4,7 +4,7 @@ description: Start a club site from the MatchSheet club template, run it locally
 status: draft
 ---
 
-The quickest way to a club site is the **club template** (`templates/club`). It is an EmDash 1.5 site with the collections a club needs, a fictional sample club and the three MatchSheet plugins already set up. A fresh site needs no plugin settings.
+The quickest way to a club site is the **club template** (`templates/club`). It is an EmDash 1.7 site with the collections a club needs, a fictional sample club and the three MatchSheet plugins already set up. A fresh site needs no plugin settings.
 
 ## What you need
 
