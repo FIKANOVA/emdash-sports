@@ -30,7 +30,7 @@ If the consent dialog for a MatchSheet plugin lists anything beyond this table, 
 
 ## Limits to know about
 
-- **Roles does not hide content or scope deletes.** EmDash 1.5 has no read hook, and its delete hook does not say who is deleting. See [What roles cannot do](/plugins/roles/#what-roles-cannot-do).
+- **Roles does not hide content or scope deletes.** EmDash 1.7 has no read hook, and its delete hook does not say who is deleting. See [What roles cannot do](/plugins/roles/#what-roles-cannot-do).
 - **Matchday stores fans' email addresses** in its own plugin storage, with an append-only consent log. Addresses are kept out of logs.
 - **Matchday's `cron-trigger` route** is public but needs the secret saved in `cronSecret`. Use at least 16 random characters and keep it out of client-side code.
 

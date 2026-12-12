@@ -8,7 +8,7 @@ This guide walks a club through a match day with [MatchSheet Matchday](/plugins/
 ## Before the season
 
 1. **Configure email.** Matchday sends through the site's email provider. Without one, nothing goes out.
-2. **Add a Cron Trigger.** The reminder sweep runs every 15 minutes as a plugin cron task. On Cloudflare Workers, EmDash runs plugin cron tasks from the Worker's `scheduled()` handler (`createScheduledHandler` in `@emdash-cms/cloudflare` 1.5). Add a Cron Trigger to the site's Wrangler configuration and export that handler:
+2. **Add a Cron Trigger.** The reminder sweep runs every 15 minutes as a plugin cron task. On Cloudflare Workers, EmDash runs plugin cron tasks from the Worker's `scheduled()` handler. Add a Cron Trigger to the site's Wrangler configuration, and in `src/worker.ts` export `EmDashWorker` from `@emdash-cms/cloudflare/worker` as the default (EmDash 1.7), which also purges cached pages when scheduled entries go live:
 
    ```jsonc
    // wrangler.jsonc

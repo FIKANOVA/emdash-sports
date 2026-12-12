@@ -4,7 +4,7 @@
 
 MatchSheet Roles limits **who can save and publish in which collections**. It does not do anything else.
 
-- **It does not hide content.** EmDash 1.5 has no read hook, so every signed-in editor can still see and open every collection their EmDash role allows. A volunteer in the "academy" group can read the news collection; they just cannot save or publish there.
+- **It does not hide content.** EmDash 1.7 has no read hook, so every signed-in editor can still see and open every collection their EmDash role allows. A volunteer in the "academy" group can read the news collection; they just cannot save or publish there.
 - **It does not scope deletes.** EmDash's `content:beforeDelete` hook does not say who is deleting, so the plugin cannot allow a delete for one person and refuse it for another. Deletes follow the user's EmDash role only.
 - **So give scoped volunteers the Contributor or Author role.** Those EmDash roles cannot delete other people's entries. Keep Editor and Admin for people you trust with the whole site.
 
@@ -33,13 +33,13 @@ EmDash Admins (role 50 or above) are never restricted by this plugin.
 | Capability | Why |
 | --- | --- |
 | `content:read` | Declared by the spec; implied by `content:write`. |
-| `content:write` | EmDash 1.5 only runs a plugin's `content:beforeSave` hook if the plugin declares it. The plugin never creates, edits or deletes content itself. |
-| `hooks.content-policy:register` | EmDash 1.5 only runs `content:beforePublish`, `beforeUnpublish` and `beforeSchedule` hooks for plugins that declare it. |
+| `content:write` | EmDash only runs a plugin's `content:beforeSave` hook if the plugin declares it. The plugin never creates, edits or deletes content itself. |
+| `hooks.content-policy:register` | EmDash only runs `content:beforePublish`, `beforeUnpublish` and `beforeSchedule` hooks for plugins that declare it. |
 | `users:read` | Look up members by email and show their names on the admin page. |
 
 No network access: `allowedHosts` is empty.
 
-> SPEC MS-12 asks for `content:read` and `users:read` only. With only those two, EmDash 1.5.0 skips all four hooks at start-up (`[hooks] Plugin "roles" declares content:beforeSave hook without content:write capability — skipping`) and the plugin enforces nothing. The two extra capabilities are needed until that criterion is changed or EmDash changes.
+> SPEC MS-12 asks for `content:read` and `users:read` only. With only those two, EmDash (1.5.0 to 1.7.1) skips all four hooks at start-up (`[hooks] Plugin "roles" declares content:beforeSave hook without content:write capability — skipping`) and the plugin enforces nothing. The two extra capabilities are needed until that criterion is changed or EmDash changes.
 
 ## Storage
 

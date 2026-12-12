@@ -1,11 +1,13 @@
 // Demo Worker entry point (wrangler.jsonc `main`). The same as the club
 // starter's, plus a nightly reset: the RESET_CRON trigger restores the
 // demo content from seed/seed.json; every other trigger is EmDash's general
-// maintenance.
-import handler, {
+// maintenance. Extending EmDashWorker keeps it the default entrypoint, so
+// scheduled publishing can purge cached pages (EmDash 1.7).
+import {
 	createScheduledHandler,
 	EmDashRoom,
 	EmDashRoomSite,
+	EmDashWorker,
 	PluginBridge,
 } from "@emdash-cms/cloudflare/worker";
 
@@ -13,7 +15,10 @@ import { GENERAL_CRON, RESET_CRON } from "./schedule";
 
 export { EmDashRoom, EmDashRoomSite, PluginBridge };
 
-const maintenance = createScheduledHandler({ generalCron: GENERAL_CRON });
+const maintenance = createScheduledHandler({
+	generalCron: GENERAL_CRON,
+	invalidateViaDefaultEntrypoint: true,
+});
 
 async function nightlyReset(): Promise<void> {
 	try {
@@ -29,13 +34,12 @@ async function nightlyReset(): Promise<void> {
 	}
 }
 
-export default {
-	...handler,
-	scheduled(controller, env, ctx) {
+export default class DemoWorker extends EmDashWorker {
+	override scheduled(controller: ScheduledController): void | Promise<void> {
 		if (controller.cron === RESET_CRON) {
-			ctx.waitUntil(nightlyReset());
+			this.ctx.waitUntil(nightlyReset());
 			return;
 		}
-		return maintenance(controller, env, ctx);
-	},
-} satisfies ExportedHandler;
+		return maintenance(controller, this.env, this.ctx);
+	}
+}
