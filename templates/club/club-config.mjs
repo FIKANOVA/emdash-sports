@@ -90,7 +90,7 @@ export function clubSiteConfig(options = {}) {
 				provider: fontProviders.google(),
 				name: "Geist",
 				cssVariable: "--font-display",
-				weights: ["400 800"],
+				weights: ["300 500"],
 				styles: ["normal"],
 				subsets: ["latin"],
 				fallbacks: ["system-ui", "sans-serif"],

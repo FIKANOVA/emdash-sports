@@ -74,8 +74,8 @@ const awayColour = kitOf(clubs.get(f.away)).primary;
 
 		thead th {
 			padding: 0.65rem 0.75rem;
-			background: var(--muted);
-			font-weight: 600;
+			border-bottom: 1px solid var(--border);
+			font-weight: var(--weight-medium);
 			font-size: var(--text-sm);
 			text-align: left;
 		}
@@ -99,7 +99,7 @@ const awayColour = kitOf(clubs.get(f.away)).primary;
 		}
 
 		tbody th {
-			font-weight: 500;
+			font-weight: var(--weight-normal);
 			font-size: var(--text-sm);
 			text-align: center;
 		}
@@ -135,7 +135,7 @@ const awayColour = kitOf(clubs.get(f.away)).primary;
 		}
 
 		.stats-n {
-			font-weight: 600;
+			font-weight: var(--weight-medium);
 			font-size: var(--text-lg);
 			text-align: center;
 		}

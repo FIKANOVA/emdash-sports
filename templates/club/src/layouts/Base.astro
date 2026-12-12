@@ -160,7 +160,7 @@ const year = new Date().getFullYear();
 			margin: 0;
 		}
 
-		/* -- Header: brand row, then the nav grid (one row with the brand from 64rem) */
+		/* -- Header: brand row, then the nav (one row from 64rem) ---------------- */
 
 		.site-header {
 			--ring: var(--on-club);
@@ -171,7 +171,7 @@ const year = new Date().getFullYear();
 
 		/* The home club's kit, drawn where the header meets the page. */
 		.kit-band {
-			height: 0.75rem;
+			height: 3px;
 			background: var(--kit);
 		}
 
@@ -191,64 +191,105 @@ const year = new Date().getFullYear();
 		}
 
 		.brand-name {
-			font-weight: 650;
+			font-weight: var(--weight-medium);
 			font-size: var(--text-xl);
 			line-height: 1.1;
 			letter-spacing: -0.02em;
 		}
 
-		/* Phones and tablets: every item stays on screen. The items share a grid
-		   of equal columns, as many as fit at 5.75rem each: three a row (two rows
-		   of three) from 320px, all six in one row on a tablet. No scrolling, no
-		   item cut off. */
+		/* Phones: one row that scrolls sideways, snapping to items. The right
+		   edge fades to show there is more; the list ends with padding as wide
+		   as the fade, so the last item clears it once scrolled to the end. */
 		.site-nav {
-			margin: 0 calc(var(--gutter) * -0.5) 0.25rem;
+			--fade: 2.5rem;
+			margin: 0 calc(var(--gutter) * -1) 0.5rem;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x proximity;
+			scroll-padding-inline: var(--gutter);
+			scrollbar-width: none;
+			mask-image: linear-gradient(to right, currentColor calc(100% - var(--fade)), transparent);
+		}
+
+		.site-nav::-webkit-scrollbar {
+			display: none;
+		}
+
+		/* Where the browser supports scroll-driven animation, the fades follow
+		   the scroll position: only on the right at the start, on both sides in
+		   the middle, only on the left at the end. */
+		@supports (animation-timeline: scroll()) {
+			.site-nav {
+				animation: nav-fade linear both;
+				animation-timeline: scroll(self inline);
+			}
+
+			@keyframes nav-fade {
+				0% {
+					mask-image: linear-gradient(to right, currentColor calc(100% - var(--fade)), transparent);
+				}
+
+				3%,
+				97% {
+					mask-image: linear-gradient(to right, transparent, currentColor var(--fade), currentColor calc(100% - var(--fade)), transparent);
+				}
+
+				100% {
+					mask-image: linear-gradient(to right, transparent, currentColor var(--fade));
+				}
+			}
 		}
 
 		.site-nav ul {
 			list-style: none;
 			margin: 0;
-			padding: 0;
-			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(5.75rem, 1fr));
-			gap: 0 0.25rem;
+			padding: 0 calc(var(--gutter) + var(--fade)) 0 var(--gutter);
+			display: flex;
+			width: max-content;
+			gap: 0.25rem;
 		}
 
+		/* Each item is a pill; the current page is filled, so "you are here" is
+		   clear even when the row is scrolled. */
 		.site-nav a {
 			display: inline-flex;
 			align-items: center;
 			gap: 0.4rem;
-			min-height: 48px;
-			padding: 0 0.6rem;
-			border-bottom: 2px solid transparent;
-			font-weight: 500;
+			min-height: 44px;
+			padding: 0 0.8rem;
+			border-radius: 999px;
+			font-weight: var(--weight-normal);
 			font-size: var(--text-sm);
 			white-space: nowrap;
 			text-decoration: none;
-			justify-content: center;
-			width: 100%;
-			box-sizing: border-box;
-			padding: 0 0.3rem;
+			scroll-snap-align: start;
+			transition: background-color 120ms ease;
 		}
 
 		.site-nav a :global(.icon) {
-			opacity: 0.85;
+			opacity: 0.8;
 		}
 
 		.site-nav a:hover {
-			border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
+			background: color-mix(in srgb, var(--on-club) 10%, transparent);
 		}
 
 		.site-nav a[aria-current="page"] {
-			border-bottom-color: currentColor;
-			font-weight: 600;
+			background: color-mix(in srgb, var(--on-club) 16%, transparent);
+			font-weight: var(--weight-medium);
 		}
 
 		.site-nav a[aria-current="page"] :global(.icon) {
 			opacity: 1;
 		}
 
-		/* The focus ring sits inside the link, clear of the neighbouring items. */
+		/* Open with the current page in view, so a visitor on Calendar sees it
+		   highlighted without scrolling (Chrome 133+; others start at the left). */
+		.site-nav li:has(> a[aria-current="page"]) {
+			scroll-initial-target: nearest;
+		}
+
+		/* The focus ring sits inside the link, so the scrolling row does not clip it. */
 		.site-nav a:focus-visible {
 			outline-offset: -2px;
 		}
@@ -272,17 +313,17 @@ const year = new Date().getFullYear();
 
 			.site-nav {
 				margin: 0;
+				overflow: visible;
+				mask-image: none;
+				animation: none;
 			}
 
 			.site-nav ul {
-				display: flex;
+				padding: 0;
 				gap: 0.5rem;
 			}
 
-			.site-nav a {
-				width: auto;
-				padding: 0 0.6rem;
-			}
+
 		}
 
 		main {
@@ -303,7 +344,7 @@ const year = new Date().getFullYear();
 			display: inline-flex;
 			align-items: center;
 			gap: 0.5rem;
-			font-weight: 600;
+			font-weight: var(--weight-medium);
 			font-size: var(--text-lg);
 			color: var(--foreground);
 			text-decoration: none;
@@ -326,7 +367,7 @@ const year = new Date().getFullYear();
 			display: inline-flex;
 			align-items: center;
 			min-height: 44px;
-			font-weight: 500;
+			font-weight: var(--weight-normal);
 			color: var(--foreground);
 		}
 
