@@ -8,7 +8,7 @@ These docs run a read-only [Model Context Protocol](https://modelcontextprotocol
 ## Endpoint
 
 ```
-https://docs.matchsheet.dev/mcp
+https://matchsheet.fikanova.com/mcp
 ```
 
 It uses the streamable HTTP transport and needs no sign-in. It cannot change anything.
@@ -28,7 +28,7 @@ It uses the streamable HTTP transport and needs no sign-in. It cannot change any
 Claude Code:
 
 ```sh
-claude mcp add --transport http matchsheet-docs https://docs.matchsheet.dev/mcp
+claude mcp add --transport http matchsheet-docs https://matchsheet.fikanova.com/mcp
 ```
 
 Cursor, in `.cursor/mcp.json`:
@@ -36,7 +36,7 @@ Cursor, in `.cursor/mcp.json`:
 ```json
 {
 	"mcpServers": {
-		"matchsheet-docs": { "url": "https://docs.matchsheet.dev/mcp" }
+		"matchsheet-docs": { "url": "https://matchsheet.fikanova.com/mcp" }
 	}
 }
 ```

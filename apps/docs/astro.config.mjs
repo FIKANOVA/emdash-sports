@@ -10,7 +10,7 @@ import { defineConfig } from "astro/config";
 import { sidebar } from "./src/sidebar.mjs";
 
 export default defineConfig({
-	site: "https://docs.matchsheet.dev",
+	site: "https://matchsheet.fikanova.com",
 	// No Astro sessions, so the adapter does not ask for a KV namespace.
 	session: false,
 	integrations: [

@@ -63,7 +63,7 @@ Closes: MS-24 to MS-29.
 ## v0.3: live docs and demo (February 2027)
 
 - The demo at `matchsheet.templates.fikanova.com` (decided 12 December 2026)
-  and the docs at `docs.matchsheet.dev`, so the preview addresses stop
+  and the docs at `matchsheet.fikanova.com`, so the preview addresses stop
   showing a personal name.
 - "Ask the docs" through Cloudflare AI Search, a docs MCP endpoint and
   `llms.txt`.
@@ -99,7 +99,7 @@ Each needs its own spec before work starts.
   pack".
 - **Season tools:** importing fixtures from a spreadsheet, and moving to the
   next season.
-- **A product page** at `matchsheet.dev`, with setup, hosting and support
+- **A product page** at `matchsheet.fikanova.com`, with setup, hosting and support
   offered by Fikanova.
 
 ## Not planned

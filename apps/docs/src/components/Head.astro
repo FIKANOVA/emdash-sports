@@ -4,7 +4,7 @@
 import Default from "@astrojs/starlight/components/Head.astro";
 
 const route = Astro.locals.starlightRoute;
-const site = Astro.site ?? new URL("https://docs.matchsheet.dev");
+const site = Astro.site ?? new URL("https://matchsheet.fikanova.com");
 const pageUrl = new URL(Astro.url.pathname, site).toString();
 const isHome = route.id === "" || route.id === "index";
 
