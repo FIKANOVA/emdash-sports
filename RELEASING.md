@@ -174,8 +174,22 @@ that depends on the published npm versions instead, so publish to npm first
    `.wrangler/`. Its `wrangler.jsonc` keeps the placeholder D1 id, which the
    Deploy to Cloudflare flow replaces.
 
-2. Create the public repository `FIKANOVA/matchsheet-club-template`, push the
-   exported folder to `main`, and tag it `v0.1.0`. Its README needs, at the top:
+2. Create the public repository `FIKANOVA/matchsheet-club-template` with the
+   same kind of description and topics as Tavren Fold's repository, push the
+   exported folder to `main`, and tag it `v0.1.0`:
+
+   ```sh
+   cd ../matchsheet-club-template
+   git init -b main && git add -A && git commit -m "feat: MatchSheet club starter v0.1.0"
+   gh repo create FIKANOVA/matchsheet-club-template --public --source . --push \
+     --description "Free EmDash CMS template for sports clubs: fixtures, results, league tables and match reminders. One-click deploy to Cloudflare. By Gridnara (Fikanova)." \
+     --homepage "https://templates.fikanova.com/matchsheet-club"
+   gh repo edit FIKANOVA/matchsheet-club-template \
+     --add-topic astro,cloudflare-workers,cms-template,emdash,emdash-template,sports,sports-club,rugby,football,fixtures,league-table
+   git tag v0.1.0 && git push origin v0.1.0
+   ```
+
+   The README needs, at the top:
 
    ```md
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/FIKANOVA/matchsheet-club-template)
