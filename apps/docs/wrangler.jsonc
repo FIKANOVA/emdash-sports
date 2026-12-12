@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	// Preview Worker for docs.matchsheet.dev. Nothing here is deployed by the
+	// Preview Worker for matchsheet.fikanova.com. Nothing here is deployed by the
 	// build; deploys go through CI after the Cloudflare account is confirmed.
 	"name": "matchsheet-docs-preview",
 	"compatibility_date": "2026-11-01",
@@ -11,7 +11,7 @@
 		"binding": "ASSETS"
 	},
 	// PLACEHOLDER. Add the custom domain only for the production Worker:
-	// "routes": [{ "pattern": "docs.matchsheet.dev", "custom_domain": true }],
+	// "routes": [{ "pattern": "matchsheet.fikanova.com", "custom_domain": true }],
 	//
 	// PLACEHOLDER. Optional Cloudflare AI Search binding. When present, the
 	// docs MCP `search_docs` tool uses it; without it the tool falls back to

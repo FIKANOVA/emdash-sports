@@ -32,7 +32,7 @@ export const GET: APIRoute = async ({ site }) => {
 		.sort((a, b) => position(a.slug) - position(b.slug) || a.slug.localeCompare(b.slug));
 
 	const index: DocsIndex = {
-		site: (site ?? new URL("https://docs.matchsheet.dev")).toString(),
+		site: (site ?? new URL("https://matchsheet.fikanova.com")).toString(),
 		generatedAt: new Date().toISOString(),
 		pages,
 	};

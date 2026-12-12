@@ -31,7 +31,7 @@ packages/sports     sandboxed plugin: fixtures, results, tables, calendar feeds
 packages/matchday   sandboxed plugin: reminders and fan notifications
 packages/roles      sandboxed plugin: who can edit and publish which collections
 templates/club      starter site: collections, seed, pages for a club
-apps/docs           Starlight documentation (docs.matchsheet.dev)
+apps/docs           Starlight documentation (matchsheet.fikanova.com)
 apps/demo           demo club site built from templates/club (matchsheet.templates.fikanova.com),
                     also the integration-test site in CI
 ```
@@ -106,7 +106,7 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 
   It has MatchSheet's own logo and colours, never EmDash's branding.
 - **`apps/demo`** is a fictional rugby union club with one senior team, a league of six fictional clubs, a season of fixtures and results, and a table. It is reset from its seed nightly by cron. Visitors browse it read-only. A shared demo login with the Contributor role, scoped by the roles plugin, lets visitors try editing; it is reset nightly too.
-- **Domains:** the demo is `matchsheet.templates.fikanova.com` (founder, 12 December 2026), following the Gridnara catalogue's `<slug>.templates.fikanova.com` scheme, with the starter listed on templates.fikanova.com. It is a Workers custom domain on the fikanova.com zone, so adding it needs founder approval. The docs stay planned for `docs.matchsheet.dev` once `matchsheet.dev` is registered.
+- **Domains:** the demo is `matchsheet.templates.fikanova.com` (founder, 12 December 2026), following the Gridnara catalogue's `<slug>.templates.fikanova.com` scheme, with the starter listed on templates.fikanova.com. It is a Workers custom domain on the fikanova.com zone, so adding it needs founder approval. The docs go on `matchsheet.fikanova.com`, also a free Workers custom domain on the fikanova.com zone (founder, 13 December 2026: no budget for a separate domain, so `matchsheet.dev` is not bought).
 
 ### M8. Publishing and supply-chain safety
 
@@ -204,7 +204,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 
 ### Starter, docs and demo
 - [ ] **MS-16** A new site created from `templates/club` runs locally with the three plugins active and the fictional seed visible, with no manual admin steps.
-- [ ] **MS-17** `docs.matchsheet.dev` serves the Starlight docs with working search, "Ask the docs", `llms.txt`, a docs MCP endpoint and "Edit page" links.
+- [ ] **MS-17** `matchsheet.fikanova.com` serves the Starlight docs with working search, "Ask the docs", `llms.txt`, a docs MCP endpoint and "Edit page" links.
 - [ ] **MS-18** `matchsheet.templates.fikanova.com` serves the fictional club. After an edit made through the demo login, the nightly reset restores the seed (shown by one recorded reset).
 - [ ] **MS-19** The demo login cannot publish, delete or edit outside its group (MS-13 rules applied to the demo).
 
@@ -238,13 +238,13 @@ Each question has the working assumption the build follows unless the founder sa
 1. **Demo sport.** Assumed rugby union, so the demo shows the most complete pack. Football could be the demo instead to show breadth.
 2. **Package names on the registry.** Assumed slugs `sports`, `matchday` and `roles` under the Fikanova handle, with listing titles "MatchSheet Sports", "MatchSheet Matchday" and "MatchSheet Roles".
 3. **Organisation.** Assumed the repository sits under FIKANOVA. A separate `matchsheet` GitHub organisation (the name was free on 21 November) would make the product feel independent of the agency.
-4. **Domain price.** `matchsheet.dev` was unregistered on 21 November (RDAP). Assumed it is a standard-price registration; the founder confirms the price at Cloudflare Registrar before buying.
+4. **Domain.** Settled 13 December 2026: no separate domain. The docs use `matchsheet.fikanova.com` and the demo `matchsheet.templates.fikanova.com`.
 5. **Licence for sport packs contributed by others.** Assumed MIT for everything, with contributions under the same licence (no CLA).
 6. **Linear.** Assumed one Linear project "MatchSheet" in team FIK, with one issue per scope item.
 
 ## What the founder must do (not automatable)
 
 1. ~~Create the Atmosphere account (FD-9).~~ Done: Gridnara, `gridnara.bsky.social` (`did:plc:ekkmne66msf7uy7pwxu2i5e3`). Still to do: sign in once with `emdash-plugin login gridnara.bsky.social`.
-2. Register `matchsheet.dev` at Cloudflare Registrar.
+2. ~~Register `matchsheet.dev`.~~ Not needed (13 December 2026). Approve the two Workers custom domains on fikanova.com instead: `matchsheet.fikanova.com` (docs) and `matchsheet.templates.fikanova.com` (demo). Each adds a DNS record.
 3. Approve making the repository public, after reviewing the MS-2 scan.
 4. Approve the first registry release of each plugin.

@@ -9,7 +9,7 @@ import { flattenSidebar } from "../lib/sidebar-pages";
 export const prerender = true;
 
 export const GET: APIRoute = async ({ site }) => {
-	const base = site ?? new URL("https://docs.matchsheet.dev");
+	const base = site ?? new URL("https://matchsheet.fikanova.com");
 	const docs = await getCollection("docs", (entry) => entry.id !== "404");
 	const byId = new Map(docs.map((d) => [d.id === "index" ? "" : d.id, d]));
 	const links = flattenSidebar(sidebar ?? []);

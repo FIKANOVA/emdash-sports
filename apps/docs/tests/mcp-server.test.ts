@@ -7,7 +7,7 @@ import type { DocsIndex } from "../src/lib/docs-index";
 import { buildMcpServer, type AiSearchLike } from "../src/lib/mcp";
 
 const index: DocsIndex = {
-	site: "https://docs.matchsheet.dev/",
+	site: "https://matchsheet.fikanova.com/",
 	generatedAt: "2026-11-22T00:00:00.000Z",
 	pages: [
 		{
@@ -50,7 +50,7 @@ describe("docs MCP server", () => {
 			"does not scope deletes",
 		);
 		expect(firstText(await client.callTool({ name: "search_docs", arguments: { query: "deletes" } }))).toContain(
-			"https://docs.matchsheet.dev/plugins/roles/",
+			"https://matchsheet.fikanova.com/plugins/roles/",
 		);
 	});
 
@@ -75,7 +75,7 @@ describe("docs MCP server", () => {
 
 describe("docs MCP over HTTP", () => {
 	const post = (body: unknown) =>
-		new Request("https://docs.matchsheet.dev/mcp", {
+		new Request("https://matchsheet.fikanova.com/mcp", {
 			method: "POST",
 			headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
 			body: JSON.stringify(body),
@@ -103,7 +103,7 @@ describe("docs MCP over HTTP", () => {
 
 	it("answers CORS preflight", async () => {
 		const { handleMcpRequest } = await import("../src/lib/mcp-http");
-		const res = await handleMcpRequest(new Request("https://docs.matchsheet.dev/mcp", { method: "OPTIONS" }), async () => index);
+		const res = await handleMcpRequest(new Request("https://matchsheet.fikanova.com/mcp", { method: "OPTIONS" }), async () => index);
 		expect(res.status).toBe(204);
 		expect(res.headers.get("access-control-allow-methods")).toContain("POST");
 	});

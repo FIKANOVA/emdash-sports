@@ -102,13 +102,13 @@ describe("slugs", () => {
 		expect(pathForSlug("index")).toBe("/");
 		expect(pathForSlug("plugins/roles")).toBe("/plugins/roles/");
 		expect(normaliseSlug("/plugins/roles/")).toBe("plugins/roles");
-		expect(normaliseSlug("https://docs.matchsheet.dev/plugins/roles/#capabilities")).toBe("plugins/roles");
+		expect(normaliseSlug("https://matchsheet.fikanova.com/plugins/roles/#capabilities")).toBe("plugins/roles");
 		expect(normaliseSlug("index")).toBe("");
 	});
 });
 
 const index: DocsIndex = {
-	site: "https://docs.matchsheet.dev/",
+	site: "https://matchsheet.fikanova.com/",
 	generatedAt: "2026-11-22T00:00:00.000Z",
 	pages: [
 		{ slug: "", path: "/", title: "MatchSheet", description: "Sports plugins", section: "Start here", status: "stable", body: "Fixtures and tables." },
@@ -162,13 +162,13 @@ describe("docs MCP tool output", () => {
 	it("lists pages with status flags and absolute URLs", () => {
 		const out = listPagesText(index);
 		expect(out).toContain("MatchSheet Roles [draft]");
-		expect(out).toContain("https://docs.matchsheet.dev/plugins/roles/");
+		expect(out).toContain("https://matchsheet.fikanova.com/plugins/roles/");
 		expect(listPagesText(index, "sports")).not.toContain("Roles");
 		expect(listPagesText(index, "nowhere")).toMatch(/No pages/);
 	});
 
 	it("gets a page by slug, path or URL", () => {
-		for (const ref of ["plugins/roles", "/plugins/roles/", "https://docs.matchsheet.dev/plugins/roles/"]) {
+		for (const ref of ["plugins/roles", "/plugins/roles/", "https://matchsheet.fikanova.com/plugins/roles/"]) {
 			const result = getPageText(index, ref);
 			expect(result.isError).toBeUndefined();
 			expect(result.content[0]?.text).toContain("does not scope deletes");
@@ -182,7 +182,7 @@ describe("docs MCP tool output", () => {
 	});
 
 	it("formats keyword search results with sources", () => {
-		expect(keywordSearchText(index, "football", 5)).toContain('source="https://docs.matchsheet.dev/sports/sport-packs/"');
+		expect(keywordSearchText(index, "football", 5)).toContain('source="https://matchsheet.fikanova.com/sports/sport-packs/"');
 		expect(keywordSearchText(index, "cricket", 5)).toBe("No matching docs found.");
 	});
 });
