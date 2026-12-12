@@ -116,6 +116,19 @@ const year = new Date().getFullYear();
 						}
 					</ul>
 				</nav>
+				<script is:inline>
+					// Phones: if the current page's item is off screen or under the
+					// right-hand fade, scroll the row just far enough to show it.
+					// Runs before first paint; does nothing when it is already visible.
+					(() => {
+						const link = document.querySelector('.site-nav a[aria-current="page"]');
+						const nav = link && link.closest(".site-nav");
+						if (!nav || nav.scrollWidth <= nav.clientWidth) return;
+						const edge = nav.getBoundingClientRect().right - 48;
+						const right = link.getBoundingClientRect().right;
+						if (right > edge) nav.scrollLeft += right - edge;
+					})();
+				</script>
 			</div>
 			<div class="kit-band" aria-hidden="true"></div>
 		</header>
@@ -197,7 +210,7 @@ const year = new Date().getFullYear();
 			letter-spacing: -0.02em;
 		}
 
-		/* Phones: one row that scrolls sideways, snapping to items. The right
+		/* Phones: one row that scrolls sideways. The right
 		   edge fades to show there is more; the list ends with padding as wide
 		   as the fade, so the last item clears it once scrolled to the end. */
 		.site-nav {
@@ -205,7 +218,6 @@ const year = new Date().getFullYear();
 			margin: 0 calc(var(--gutter) * -1) 0.5rem;
 			overflow-x: auto;
 			overscroll-behavior-x: contain;
-			scroll-snap-type: x proximity;
 			scroll-padding-inline: var(--gutter);
 			scrollbar-width: none;
 			mask-image: linear-gradient(to right, currentColor calc(100% - var(--fade)), transparent);
@@ -262,7 +274,6 @@ const year = new Date().getFullYear();
 			font-size: var(--text-sm);
 			white-space: nowrap;
 			text-decoration: none;
-			scroll-snap-align: start;
 			transition: background-color 120ms ease;
 		}
 
@@ -283,11 +294,6 @@ const year = new Date().getFullYear();
 			opacity: 1;
 		}
 
-		/* Open with the current page in view, so a visitor on Calendar sees it
-		   highlighted without scrolling (Chrome 133+; others start at the left). */
-		.site-nav li:has(> a[aria-current="page"]) {
-			scroll-initial-target: nearest;
-		}
 
 		/* The focus ring sits inside the link, so the scrolling row does not clip it. */
 		.site-nav a:focus-visible {
