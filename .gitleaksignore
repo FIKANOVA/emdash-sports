@@ -1,0 +1,6 @@
+# Reviewed false positives in history (12 December 2026). Both are kept in
+# history rather than rewritten; neither is a real credential.
+# - A fictional cron secret used only by the matchday plugin test (since renamed).
+8739acd517a54e830f971f738f8762a36bab4a49:packages/matchday/tests/plugin/matchday.test.ts:generic-api-key:15
+# - A comment describing VAPID headers in the old push module (no key in it).
+58b84e3f2eff63202bb9a696133f8d6845f0ba25:src/push.ts:generic-api-key:7

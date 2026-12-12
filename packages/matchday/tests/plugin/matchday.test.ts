@@ -12,7 +12,7 @@ afterEach(async () => {
 	host = undefined;
 });
 
-const SECRET = "fictional-cron-secret-0123456789";
+const SECRET = "test-only-cron-value";
 const hours = (h: number) => new Date(Date.now() + h * 60 * 60 * 1000).toISOString();
 
 async function call(h: PluginRuntimeTestHost, route: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
