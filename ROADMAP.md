@@ -62,9 +62,9 @@ Closes: MS-24 to MS-29.
 
 ## v0.3: live docs and demo (February 2027)
 
-- The docs on their own address (`matchsheet.dev`, or a fikanova.com
-  subdomain if you would rather not register a domain), so the preview
-  addresses stop showing a personal name.
+- The demo at `matchsheet.templates.fikanova.com` (decided 12 December 2026)
+  and the docs at `docs.matchsheet.dev`, so the preview addresses stop
+  showing a personal name.
 - "Ask the docs" through Cloudflare AI Search, a docs MCP endpoint and
   `llms.txt`.
 - A demo sign-in (Contributor role, scoped by Roles) and a nightly reset of
