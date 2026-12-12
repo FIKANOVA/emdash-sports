@@ -1,18 +1,18 @@
 ---
 import JsonLd from "../../components/JsonLd.astro";
 import Base from "../../layouts/Base.astro";
-import { COLLECTIONS, dbId, getEntry, text } from "../../lib/content";
+import { COLLECTIONS, dbId, text } from "../../lib/content";
 import { formatLongDate, plainText } from "../../lib/format";
-import { loadSiteContext } from "../../lib/site";
+import { entryBySlug } from "../../lib/queries";
+import { loadSite } from "../../lib/request";
 import { Image, PortableText } from "emdash/ui";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const story = await getEntry(COLLECTIONS.news, slug);
+const [{ entry: story }, ctx] = await Promise.all([entryBySlug(COLLECTIONS.news, slug), loadSite(Astro.locals)]);
 if (!story) return Astro.rewrite("/404");
 
-const ctx = await loadSiteContext();
 const title = text(story.data.title) ?? slug;
 const published = text(story.data.published_at) ?? text(story.data.publishedAt);
 const description = text(story.data.excerpt) ?? plainText(story.data.body);
@@ -37,6 +37,7 @@ const jsonld = {
 	pageType="article"
 	content={{ collection: COLLECTIONS.news, id: dbId(story), slug }}
 	publishedTime={published}
+	site={ctx}
 >
 	<JsonLd slot="head" data={jsonld} />
 	<article class="prose">

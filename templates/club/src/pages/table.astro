@@ -2,31 +2,46 @@
 import CompetitionTable from "../components/table/CompetitionTable.astro";
 import CompetitionHead from "../components/ui/CompetitionHead.astro";
 import Base from "../layouts/Base.astro";
-import { loadFixtures, slugOf, text } from "../lib/content";
-import { loadSiteContext } from "../lib/site";
+import { competitionFixtures } from "../lib/queries";
+import { loadCompetitionTables, loadCompetitions, loadMainCompetition, loadSite } from "../lib/request";
+import { poolsOf } from "../lib/view/fixtures";
 
 export const prerender = false;
 
-const ctx = await loadSiteContext();
-const fixtures = await loadFixtures();
-const main = ctx.mainCompetition;
-// The main competition first, then every other competition that has matches.
-const withMatches = new Set(fixtures.map((f) => f.competition));
-const others = ctx.competitions.filter((c) => c !== main && withMatches.has(slugOf(c)));
-const name = main ? (text(main.data.name) ?? slugOf(main)) : "Tables";
+const [ctx, { competitions }, { competition: main }] = await Promise.all([
+	loadSite(Astro.locals),
+	loadCompetitions(Astro.locals),
+	loadMainCompetition(Astro.locals),
+]);
+const homeSlug = ctx.home?.slug ?? null;
+// The main competition first, then every other competition that has matches
+// this season. Each competition's season is one filtered read.
+const sections = (
+	await Promise.all(
+		[main, ...[...competitions.values()].filter((c) => c.slug !== main?.slug)]
+			.filter((c) => c !== null)
+			.map(async (c) => {
+				const { entries: fixtures } = await competitionFixtures(c.slug, { season: c.season });
+				if (c !== main && fixtures.length === 0) return null;
+				const tables = await loadCompetitionTables(Astro.locals, Astro.url, c, poolsOf(fixtures));
+				return { competition: c, fixtures, tables };
+			}),
+	)
+).filter((s) => s !== null);
+const name = main ? main.name : "Tables";
 ---
 
-<Base title={main ? `${name} table` : "Tables"} description={`League and pool tables for ${ctx.title}, worked out from the results.`} home={ctx.home}>
+<Base title={main ? `${name} table` : "Tables"} description={`League and pool tables for ${ctx.title}, worked out from the results.`} site={ctx}>
 	<div class="page-head">
 		<h1>Tables</h1>
 		<p class="lede">Worked out from the results as soon as a score is entered.</p>
 	</div>
 	{!main && <p class="empty">Add a competition and its fixtures to see a table here.</p>}
 	{
-		[main, ...others].filter((c) => c !== null).map((c) => (
-			<section class="comp" aria-labelledby={`table-${slugOf(c)}`}>
-				<CompetitionHead id={`table-${slugOf(c)}`} name={text(c.data.name) ?? slugOf(c)} href={`/competitions/${slugOf(c)}`} season={text(c.data.season)} />
-				<CompetitionTable competition={c} clubs={ctx.clubs} fixtures={fixtures} homeClub={ctx.home?.slug ?? null} />
+		sections.map(({ competition: c, fixtures, tables }) => (
+			<section class="comp" aria-labelledby={`table-${c.slug}`}>
+				<CompetitionHead id={`table-${c.slug}`} name={c.name} href={`/competitions/${c.slug}`} season={c.season} />
+				<CompetitionTable competition={c} clubs={ctx.clubs} fixtures={fixtures} homeClub={homeSlug} tables={tables} />
 			</section>
 		))
 	}

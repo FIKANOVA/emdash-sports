@@ -2,20 +2,22 @@
 // Standing pages from the `pages` collection (/about, /join, ...).
 // Static routes such as /fixtures take precedence over this one.
 import Base from "../layouts/Base.astro";
-import { COLLECTIONS, dbId, getEntry, text } from "../lib/content";
+import { COLLECTIONS, dbId, text } from "../lib/content";
 import { plainText } from "../lib/format";
+import { entryBySlug } from "../lib/queries";
+import { loadSite } from "../lib/request";
 import { PortableText } from "emdash/ui";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const page = await getEntry(COLLECTIONS.pages, slug);
+const [{ entry: page }, ctx] = await Promise.all([entryBySlug(COLLECTIONS.pages, slug), loadSite(Astro.locals)]);
 if (!page) return Astro.rewrite("/404");
 const title = text(page.data.title) ?? slug;
 const description = text(page.data.summary) ?? plainText(page.data.body);
 ---
 
-<Base title={title} description={description} content={{ collection: COLLECTIONS.pages, id: dbId(page), slug }}>
+<Base title={title} description={description} content={{ collection: COLLECTIONS.pages, id: dbId(page), slug }} site={ctx}>
 	<article class="prose">
 		<header class="page-head">
 			<h1>{title}</h1>

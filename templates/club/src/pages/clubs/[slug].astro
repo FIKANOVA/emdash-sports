@@ -11,71 +11,54 @@ import MatchCard from "../../components/match/MatchCard.astro";
 import MatchGrid from "../../components/match/MatchGrid.astro";
 import Card from "../../components/ui/Card.astro";
 import Base from "../../layouts/Base.astro";
-import { COLLECTIONS, dbId, getEntry, isResult, isUpcoming, loadFixtures, slugOf, text, toClub, type Fixture } from "../../lib/content";
+import { COLLECTIONS, dbId, text, toClub } from "../../lib/content";
 import { plainText } from "../../lib/format";
 import { formFor } from "../../lib/form";
-import { competitionName, loadSiteContext } from "../../lib/site";
-import { loadStandings } from "../../lib/standings";
-import { parseZones, zoneFor } from "../../lib/zones";
+import { clubFixtures, entryBySlug, LIMITS } from "../../lib/queries";
+import { loadCompetitions, loadSite, loadTable } from "../../lib/request";
+import { clubCompetitions, clubMatches } from "../../lib/view/fixtures";
+import { clubFacts } from "../../lib/view/club";
+import { competitionName, competitionNames } from "../../lib/view/site";
+import { standingOf } from "../../lib/view/table";
+import { parseZones } from "../../lib/zones";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const entry = await getEntry(COLLECTIONS.clubs, slug);
+const [{ entry }, ctx, { competitions }, { entries: theirs }] = await Promise.all([
+	entryBySlug(COLLECTIONS.clubs, slug),
+	loadSite(Astro.locals),
+	loadCompetitions(Astro.locals),
+	// The club's matches, at home and away, earliest first.
+	clubFixtures(slug, "all", LIMITS.club),
+]);
 if (!entry) return Astro.rewrite("/404");
 const club = toClub(entry);
-const ctx = await loadSiteContext();
 const homeSlug = ctx.home?.slug ?? null;
 const isUs = club.slug === homeSlug;
-const all = await loadFixtures();
-const theirs = all.filter((f) => f.home === slug || f.away === slug);
 const now = new Date();
-const next = theirs.find((f) => isUpcoming(f, now)) ?? null;
-const recent = theirs.filter(isResult).reverse().slice(0, 4);
+const { next, recent, headToHead: h2h, ourRecord } = clubMatches(theirs, slug, homeSlug, now);
 
 // Standing in each competition they have played in (per pool where there are pools).
+const played = clubCompetitions(theirs, slug);
 const standings = (
 	await Promise.all(
-		ctx.competitions.map(async (c) => {
-			const cslug = slugOf(c);
-			const season = text(c.data.season);
-			const mine = theirs.filter((f) => f.competition === cslug);
-			if (mine.length === 0) return null;
-			const pool = mine.find((f) => f.pool)?.pool ?? null;
-			const result = await loadStandings(Astro.locals, Astro.url, { competition: cslug, season, group: pool });
-			if (!result.ok) return null;
-			const rows = result.table.rows;
-			const index = rows.findIndex((r) => r.team.slug === slug || r.team.id === slug);
-			if (index < 0) return null;
-			const row = rows[index];
-			if (!row) return null;
-			const zone = zoneFor(parseZones(c.data.zones), index + 1);
+		[...competitions.values()].map(async (c) => {
+			if (!played.has(c.slug)) return null;
+			const pool = played.get(c.slug) ?? null;
+			const result = await loadTable(Astro.locals, Astro.url, { competition: c.slug, season: c.season, group: pool });
+			const standing = standingOf(result, slug, parseZones(c.zones));
+			if (!standing) return null;
 			return {
-				slug: cslug,
-				name: text(c.data.name) ?? cslug,
+				slug: c.slug,
+				name: c.name,
 				pool,
-				position: index + 1,
-				of: rows.length,
-				row,
-				zone,
-				form: formFor(all, slug, { competition: cslug, season, pool }),
+				...standing,
+				form: formFor(theirs, slug, { competition: c.slug, season: c.season, pool }),
 			};
 		}),
 	)
 ).filter((s) => s !== null);
-
-// Head to head against our club.
-const h2h: Fixture[] = isUs ? [] : theirs.filter((f) => f.home === homeSlug || f.away === homeSlug);
-const h2hDone = h2h.filter(isResult);
-const ourRecord = { won: 0, drawn: 0, lost: 0 };
-for (const f of h2hDone) {
-	const ours = f.home === homeSlug ? f.homeScore : f.awayScore;
-	const them = f.home === homeSlug ? f.awayScore : f.homeScore;
-	if (ours === null || them === null) continue;
-	if (ours > them) ourRecord.won++;
-	else if (ours < them) ourRecord.lost++;
-	else ourRecord.drawn++;
-}
 
 const description = plainText(entry.data.about) || `${club.name}${club.ground ? `, ${club.ground}` : ""}.`;
 const jsonld = {
@@ -86,11 +69,10 @@ const jsonld = {
 	foundingDate: text(entry.data.founded) ?? undefined,
 	location: club.ground ? { "@type": "Place", name: club.ground } : undefined,
 };
-const founded = text(entry.data.founded);
-const facts = [club.ground, founded ? `Founded ${founded}` : null, text(entry.data.colours)].filter((f): f is string => Boolean(f));
+const facts = clubFacts(club);
 ---
 
-<Base title={club.name} description={description} content={{ collection: COLLECTIONS.clubs, id: dbId(entry), slug }} home={ctx.home}>
+<Base title={club.name} description={description} content={{ collection: COLLECTIONS.clubs, id: dbId(entry), slug }} site={ctx}>
 	<JsonLd slot="head" data={jsonld} />
 
 	<ClubHero club={club} facts={facts} />
@@ -122,7 +104,7 @@ const facts = [club.ground, founded ? `Founded ${founded}` : null, text(entry.da
 			next && (
 				<section class="section" aria-labelledby="club-next">
 					<h2 id="club-next">Next match</h2>
-					<MatchCard fixture={next} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={slug} competition={competitionName(ctx, next.competition)} />
+					<MatchCard fixture={next} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={slug} competition={competitionName(competitions, next.competition)} />
 				</section>
 			)
 		}
@@ -146,7 +128,7 @@ const facts = [club.ground, founded ? `Founded ${founded}` : null, text(entry.da
 		recent.length > 0 && (
 			<section class="section" aria-labelledby="club-recent">
 				<h2 id="club-recent">Recent results</h2>
-				<MatchGrid fixtures={recent} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={slug} groupByDay={false} competitions={new Map(ctx.competitions.map((c) => [slugOf(c), text(c.data.name) ?? slugOf(c)]))} />
+				<MatchGrid fixtures={recent} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={slug} groupByDay={false} competitions={competitionNames(competitions)} />
 			</section>
 		)
 	}

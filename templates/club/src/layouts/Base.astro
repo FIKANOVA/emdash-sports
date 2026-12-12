@@ -3,15 +3,17 @@
 // Twitter, canonical, plugin metadata), site header and footer. The header
 // shows our club's crest (or monogram) and name, the main menu with an icon
 // per item, and the club's kit as a band where it meets the page.
-import { getMenu, getSiteSettings } from "emdash";
+//
+// The layout never queries: every page loads the site context once per
+// request (lib/request.ts loadSite) and passes it in as `site`.
 import { createPublicPageContext } from "emdash/page";
 import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
 import { Font } from "astro:assets";
 import Crest from "../components/ui/Crest.astro";
 import Icon from "../components/ui/Icon.astro";
-import { homeClub, loadClubs, type Club } from "../lib/content";
-import { kitBackground, kitOf } from "../lib/kit";
-import { isCurrentPath, navIcon } from "../lib/nav";
+import type { SiteContext } from "../lib/request";
+import { siteStyle } from "../lib/view/club";
+import { navItems, pageTitle } from "../lib/view/site";
 // Order matters only for theme.css, which is unlayered and so wins anyway.
 import "../styles/tokens.css";
 import "../styles/base.css";
@@ -24,19 +26,16 @@ interface Props {
 	pageType?: string;
 	content?: { collection: string; id: string; slug?: string | null };
 	publishedTime?: string | null;
-	/** Our club, when the page already loaded it; otherwise the layout looks it up. */
-	home?: Club | null;
+	/** Settings, menu and our club, from loadSite(Astro.locals). */
+	site: SiteContext;
 }
 
-const { title, description = null, image = null, pageType, content, publishedTime = null } = Astro.props;
-const home = Astro.props.home !== undefined ? Astro.props.home : homeClub(await loadClubs());
-const kit = kitOf(home);
-// Validated hex colours only (see hexColour), so this is safe in a style attribute.
-const clubStyle = `--club:${kit.primary};--club-2:${kit.secondary};--on-club:${kit.ink};--kit:${kitBackground(kit, "0.1875rem")}`;
+const { title, description = null, image = null, pageType, content, publishedTime = null, site } = Astro.props;
+const home = site.home;
+const { style: clubStyle, themeColour } = siteStyle(home);
 
-const settings = await getSiteSettings();
-const siteName = settings.title || "Club";
-const fullTitle = title === siteName ? siteName : `${title} | ${siteName}`;
+const siteName = site.title;
+const fullTitle = pageTitle(title, siteName);
 
 const page = createPublicPageContext({
 	Astro,
@@ -44,26 +43,14 @@ const page = createPublicPageContext({
 	pageType: pageType ?? (content ? "article" : "website"),
 	title: fullTitle,
 	pageTitle: title,
-	description: description ?? settings.tagline ?? null,
+	description: description ?? site.tagline ?? null,
 	image,
 	...(content ? { content } : {}),
 	...(publishedTime ? { articleMeta: { publishedTime } } : {}),
 	siteName,
 });
 
-const fallbackNav = [
-	{ label: "Fixtures", url: "/fixtures" },
-	{ label: "Results", url: "/results" },
-	{ label: "Table", url: "/table" },
-	{ label: "News", url: "/news" },
-	{ label: "Calendar", url: "/calendar" },
-];
-const menu = await getMenu("primary");
-const nav = (menu && menu.items.length > 0 ? menu.items.map((i) => ({ label: i.label, url: i.url })) : fallbackNav).map((item) => ({
-	...item,
-	icon: navIcon(item.url),
-	current: isCurrentPath(item.url, Astro.url.pathname),
-}));
+const nav = navItems(site.nav, Astro.url.pathname);
 
 const demoNotice = import.meta.env.PUBLIC_DEMO_NOTICE as string | undefined;
 const year = new Date().getFullYear();
@@ -78,7 +65,7 @@ const year = new Date().getFullYear();
 			@layer tokens, base, components;
 		</style>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="theme-color" content={kit.primary} />
+		<meta name="theme-color" content={themeColour} />
 		<Font cssVariable="--font-display" preload />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<EmDashHead page={page} />
@@ -143,7 +130,7 @@ const year = new Date().getFullYear();
 					<Crest club={home} name={siteName} size="sm" />
 					{siteName}
 				</a>
-				{settings.tagline && <p class="footer-tagline">{settings.tagline}</p>}
+				{site.tagline && <p class="footer-tagline">{site.tagline}</p>}
 				<ul>
 					<li><a href="/about">About</a></li>
 					<li><a href="/join">Join us</a></li>

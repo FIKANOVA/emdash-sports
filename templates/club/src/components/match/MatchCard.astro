@@ -3,12 +3,13 @@
 // own line with crest and score, the kick-off time when there is no score
 // yet, venue and date below, and a full-width link to the match centre.
 // Team names are never cut off: they wrap.
-import Badge, { type BadgeTone } from "../ui/Badge.astro";
+import Badge from "../ui/Badge.astro";
 import Crest from "../ui/Crest.astro";
 import Icon from "../ui/Icon.astro";
 import MetaList from "../ui/MetaList.astro";
-import { clubName, type ClubMap, type Fixture } from "../../lib/content";
-import { formatDay, formatTime, STATUS_LABELS } from "../../lib/format";
+import type { ClubMap, Fixture } from "../../lib/content";
+import { formatDay, formatTime } from "../../lib/format";
+import { matchCard, OUTCOME_WORD } from "../../lib/view/match";
 
 interface Props {
 	fixture: Fixture;
@@ -22,24 +23,8 @@ interface Props {
 }
 
 const { fixture: f, clubs, timeZone, homeClub = null, competition = null, showDate = true } = Astro.props;
-const scored = f.homeScore !== null && f.awayScore !== null && (f.status === "ft" || f.status === "live");
-const winner = scored && f.homeScore !== f.awayScore ? ((f.homeScore ?? 0) > (f.awayScore ?? 0) ? "home" : "away") : null;
-const ourSide = homeClub ? (f.home === homeClub ? "home" : f.away === homeClub ? "away" : null) : null;
-const outcome = f.status === "ft" && scored && ourSide ? (winner === null ? "drawn" : winner === ourSide ? "won" : "lost") : null;
-const OUTCOME_WORD = { won: "Won", lost: "Lost", drawn: "Drawn" } as const;
-const flagged = f.status === "live" || f.status === "postponed" || f.status === "cancelled" || f.status === "abandoned";
-const flagTone: BadgeTone = f.status === "live" ? "live" : "warning";
-const sides = (["home", "away"] as const).map((side) => {
-	const slug = side === "home" ? f.home : f.away;
-	return {
-		side,
-		slug,
-		name: clubName(clubs, slug, true),
-		full: clubName(clubs, slug),
-		score: side === "home" ? f.homeScore : f.awayScore,
-	};
-});
-const title = `${sides[0]?.full} v ${sides[1]?.full}`;
+const card = matchCard(f, clubs, homeClub);
+const { scored, sides, title, flag, outcome } = card;
 ---
 
 <article class:list={["mc", { "is-live": f.status === "live" }]} aria-label={title}>
@@ -48,15 +33,15 @@ const title = `${sides[0]?.full} v ${sides[1]?.full}`;
 			{competition && <span>{competition}</span>}
 			{f.round && <span>{f.round}</span>}
 		</MetaList>
-		{flagged && <Badge tone={flagTone}>{f.status === "live" ? "Live" : STATUS_LABELS[f.status]}</Badge>}
+		{flag && <Badge tone={flag.tone}>{flag.label}</Badge>}
 		{outcome && <Badge tone={outcome}>{OUTCOME_WORD[outcome]}</Badge>}
 	</header>
 	<div class:list={["mc-body", { "has-ko": !scored }]}>
 		<ul class="mc-teams">
 			{
 				sides.map((s) => (
-					<li class:list={["mc-team", { winner: winner === s.side, loser: winner !== null && winner !== s.side }]}>
-						<Crest club={clubs.get(s.slug)} name={s.full} size="md" />
+					<li class:list={["mc-team", { winner: s.winner, loser: s.loser }]}>
+						<Crest club={s.club} name={s.full} size="md" />
 						<a class="mc-name" href={`/clubs/${s.slug}`}>{s.name}</a>
 						{scored && <span class="mc-score">{s.score}</span>}
 					</li>
@@ -86,7 +71,7 @@ const title = `${sides[0]?.full} v ${sides[1]?.full}`;
 		)
 	}
 	<a class="mc-link" href={`/matches/${f.slug}`}>
-		{f.status === "live" ? "Follow live" : "Match centre"}
+		{card.linkLabel}
 		<span class="visually-hidden">: {title}</span>
 		<Icon name="arrow" size={14} />
 	</a>

@@ -6,6 +6,7 @@ import FormGuide from "../ui/FormGuide.astro";
 import MetaList from "../ui/MetaList.astro";
 import type { FormResult } from "../../lib/form";
 import { zoneColour, type Zone } from "../../lib/zones";
+import { ordinal, recordStats } from "../../lib/view/table";
 
 interface Props {
 	href: string;
@@ -19,19 +20,7 @@ interface Props {
 }
 
 const { href, competition, pool, position, of, zone, record, form } = Astro.props;
-const ordinal = (n: number) => {
-	const s = ["th", "st", "nd", "rd"];
-	const v = n % 100;
-	return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
-};
-const stats = [
-	["Played", record.played],
-	["Won", record.won],
-	["Drawn", record.drawn],
-	["Lost", record.lost],
-	["Difference", record.pointsDiff > 0 ? `+${record.pointsDiff}` : record.pointsDiff],
-	["Points", record.points],
-] as const;
+const stats = recordStats(record);
 ---
 
 <a class="standing" href={href}>

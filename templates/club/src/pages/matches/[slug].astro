@@ -5,26 +5,33 @@ import MatchStats from "../../components/match/MatchStats.astro";
 import Timeline from "../../components/match/Timeline.astro";
 import SectionHead from "../../components/ui/SectionHead.astro";
 import Base from "../../layouts/Base.astro";
-import { clubName, COLLECTIONS, getEntry, listAll, num, slugOf, text, toFixture } from "../../lib/content";
+import { clubName, COLLECTIONS, toFixture } from "../../lib/content";
 import { formatLongDate, plainText } from "../../lib/format";
-import { packFor, type SquadInfo } from "../../lib/sport";
+import { packFor } from "../../lib/sport";
 import { sportName, sportsEvent } from "../../lib/jsonld";
-import { competitionName, competitionSport, loadSiteContext } from "../../lib/site";
+import { entryBySlug, playersNamed } from "../../lib/queries";
+import { loadCompetitions, loadSite } from "../../lib/request";
 import { sportsRouteUrl } from "../../lib/standings";
+import { matchSections, namedPlayers } from "../../lib/view/match";
+import { squadByName } from "../../lib/view/squad";
+import { competitionName, competitionSport } from "../../lib/view/site";
 import { PortableText } from "emdash/ui";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const entry = await getEntry(COLLECTIONS.fixtures, slug);
+const [{ entry }, ctx, { competitions }] = await Promise.all([
+	entryBySlug(COLLECTIONS.fixtures, slug),
+	loadSite(Astro.locals),
+	loadCompetitions(Astro.locals),
+]);
 if (!entry) return Astro.rewrite("/404");
 
-const ctx = await loadSiteContext();
 const f = toFixture(entry);
 const home = clubName(ctx.clubs, f.home);
 const away = clubName(ctx.clubs, f.away);
 const title = `${home} v ${away}`;
-const league = competitionName(ctx, f.competition);
+const league = competitionName(competitions, f.competition);
 const hasScore = f.homeScore !== null && f.awayScore !== null;
 const icsUrl = sportsRouteUrl(Astro.url, "calendar", { id: f.id });
 const report = Array.isArray(entry.data.report) ? entry.data.report : null;
@@ -33,23 +40,15 @@ const description =
 	(f.status === "ft" && hasScore
 		? `${home} ${f.homeScore}, ${away} ${f.awayScore}${league ? `, ${league}` : ""}.`
 		: `${title}${f.date ? `, ${formatLongDate(f.date, ctx.timeZone)}` : ""}${f.venue ? ` at ${f.venue}` : ""}.`);
-const pack = packFor(competitionSport(ctx, f.competition));
-// Our squad by name, so match events can show number and position.
-const squad = new Map<string, SquadInfo>();
-if (f.events.some((e) => e.playerName)) {
-	for (const p of await listAll(COLLECTIONS.players)) {
-		const name = text(p.data.name);
-		if (name) squad.set(name, { slug: slugOf(p), number: num(p.data.squad_number), position: text(p.data.position) });
-	}
-}
-const sections = [
-	...(f.events.length > 0 ? [{ id: "timeline", label: "Timeline" }, { id: "statistics", label: "Statistics" }] : []),
-	...(report ? [{ id: "report", label: "Match report" }] : []),
-];
-const jsonld = sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(ctx, f.competition)), league);
+const pack = packFor(competitionSport(competitions, f.competition));
+// Our squad by name, so match events can show number and position: only the
+// players the events name are read.
+const squad = squadByName((await playersNamed(namedPlayers(f))).entries);
+const sections = matchSections(f, report !== null);
+const jsonld = sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(competitions, f.competition)), league);
 ---
 
-<Base title={title} description={description} content={{ collection: COLLECTIONS.fixtures, id: f.id, slug }} home={ctx.home}>
+<Base title={title} description={description} content={{ collection: COLLECTIONS.fixtures, id: f.id, slug }} site={ctx}>
 	<JsonLd slot="head" data={jsonld} />
 	<MatchHero fixture={f} clubs={ctx.clubs} timeZone={ctx.timeZone} competition={league} sections={sections} calendarUrl={icsUrl.href} />
 

@@ -1,9 +1,10 @@
 // content.ts: the club collections' names, and typed views of their entries.
+// No database reads here: they all live in queries.ts.
 //
 // Collection names match the MatchSheet plugins' settings defaults. If you
 // rename a collection, change it here and in the plugins' settings.
 
-import { getEmDashCollection, getEmDashEntry, type ContentEntry } from "emdash";
+import type { ContentEntry } from "emdash";
 
 export const COLLECTIONS = {
 	clubs: "clubs",
@@ -40,38 +41,6 @@ export function dbId(entry: Entry): string {
 
 export function slugOf(entry: Entry): string {
 	return text(entry.data.slug) ?? entry.id;
-}
-
-// -- Listing -----------------------------------------------------------------
-
-const PAGE = 100;
-const MAX_PAGES = 20;
-
-/** Every published entry of a collection, following cursors (bounded). */
-export async function listAll(collection: string, orderBy?: Record<string, "asc" | "desc">): Promise<Entry[]> {
-	const entries: Entry[] = [];
-	let cursor: string | undefined;
-	for (let page = 0; page < MAX_PAGES; page++) {
-		const result = await getEmDashCollection(collection, {
-			limit: PAGE,
-			...(cursor ? { cursor } : {}),
-			...(orderBy ? { orderBy } : {}),
-		});
-		if (result.error) {
-			console.error(`[matchsheet] reading ${collection} failed:`, result.error);
-			break;
-		}
-		entries.push(...(result.entries as Entry[]));
-		if (!result.hasMore || !result.nextCursor) break;
-		cursor = result.nextCursor;
-	}
-	return entries;
-}
-
-export async function getEntry(collection: string, slug: string): Promise<Entry | null> {
-	const { entry, error } = await getEmDashEntry(collection, slug);
-	if (error) console.error(`[matchsheet] reading ${collection}/${slug} failed:`, error);
-	return (entry as Entry | null) ?? null;
 }
 
 // -- Clubs -------------------------------------------------------------------
@@ -115,15 +84,6 @@ export function toClub(entry: Entry): Club {
 }
 
 export type ClubMap = Map<string, Club>;
-
-export async function loadClubs(): Promise<ClubMap> {
-	const map: ClubMap = new Map();
-	for (const entry of await listAll(COLLECTIONS.clubs)) {
-		const club = toClub(entry);
-		map.set(club.slug, club);
-	}
-	return map;
-}
 
 /** Clubs by slug. */
 export function clubMap(entries: readonly Entry[]): ClubMap {
@@ -262,11 +222,6 @@ export function toFixture(entry: Entry): Fixture {
 		events: toEvents(d.events),
 		entry,
 	};
-}
-
-export async function loadFixtures(): Promise<Fixture[]> {
-	const fixtures = (await listAll(COLLECTIONS.fixtures)).map(toFixture);
-	return fixtures.sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
 }
 
 /** Earliest first; undated matches count as the earliest, as before. */

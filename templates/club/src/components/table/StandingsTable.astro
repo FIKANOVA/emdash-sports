@@ -6,9 +6,9 @@ import ZoneKey from "./ZoneKey.astro";
 import Crest from "../ui/Crest.astro";
 import FormGuide from "../ui/FormGuide.astro";
 import type { ClubMap, Fixture } from "../../lib/content";
-import { formFor } from "../../lib/form";
-import { cell, type StandingsColumn, type StandingsResult } from "../../lib/standings";
-import { zoneColour, zoneFor, type Zone } from "../../lib/zones";
+import type { StandingsResult } from "../../lib/standings";
+import type { Zone } from "../../lib/zones";
+import { standingsView } from "../../lib/view/table";
 
 interface Props {
 	result: StandingsResult;
@@ -29,18 +29,7 @@ interface Props {
 
 const { result, clubs, homeClub = null, caption, compact = false, zones = [], fixtures, pool = null, showKey = true } = Astro.props;
 
-const KEEP_COMPACT = new Set(["played", "pointsDiff", "points"]);
-// Hidden on phones so the table fits 360px without scrolling sideways.
-const PHONE_HIDDEN = new Set(["pointsFor", "pointsAgainst"]);
-const columns = result.ok
-	? result.table.columns.filter((c) => !compact || (c.field !== undefined && KEEP_COMPACT.has(c.field)))
-	: [];
-const colClass = (c: StandingsColumn) =>
-	[c.eventCount || (c.field && PHONE_HIDDEN.has(c.field)) ? "col-wide" : null, c.field === "points" ? "col-pts" : null]
-		.filter(Boolean)
-		.join(" ") || undefined;
-const isOurs = (slug: string | null, id: string) => homeClub !== null && (slug === homeClub || id === homeClub);
-const showForm = !compact && fixtures !== undefined && result.ok;
+const { columns, showForm, rows } = standingsView(result, { clubs, homeClub, compact, zones, fixtures, pool });
 ---
 
 {
@@ -63,7 +52,7 @@ const showForm = !compact && fixtures !== undefined && result.ok;
 								Team
 							</th>
 							{columns.map((c) => (
-								<th scope="col" class={colClass(c)}>
+								<th scope="col" class={c.className}>
 									<abbr title={c.label}>{c.abbr}</abbr>
 								</th>
 							))}
@@ -75,41 +64,35 @@ const showForm = !compact && fixtures !== undefined && result.ok;
 						</tr>
 					</thead>
 					<tbody>
-						{result.table.rows.map((row, i) => {
-							const slug = row.team.slug ?? row.team.id;
-							const club = clubs.get(slug);
-							const zone = zoneFor(zones, i + 1);
-							const form = showForm && fixtures ? formFor(fixtures, slug, { competition: result.table.competition, season: result.table.season, pool }) : [];
-							return (
-								<tr class:list={{ ours: isOurs(row.team.slug, row.team.id), zoned: zone !== null }} style={zone ? `--zone-color:${zoneColour(zone.tone)}` : undefined}>
-									<td class="col-pos">
-										{i + 1}
-										{zone && <span class="visually-hidden">, {zone.label}</span>}
+						{rows.map((row) => (
+							<tr class:list={{ ours: row.ours, zoned: row.zone !== null }} style={row.style}>
+								<td class="col-pos">
+									{row.position}
+									{row.zone && <span class="visually-hidden">, {row.zone.label}</span>}
+								</td>
+								<th scope="row" class="col-team">
+									<span class="team-cell">
+										<Crest club={row.club} name={row.teamName} />
+										{row.club ? (
+											<a href={`/clubs/${row.club.slug}`}>
+												{!compact && <span class="name-full">{row.club.name}</span>}
+												<span class="name-short">{row.club.shortName}</span>
+											</a>
+										) : (
+											<span>{row.teamName}</span>
+										)}
+									</span>
+								</th>
+								{row.cells.map((c) => (
+									<td class={c.className}>{c.value}</td>
+								))}
+								{showForm && (
+									<td class="col-form">
+										<FormGuide results={row.form} />
 									</td>
-									<th scope="row" class="col-team">
-										<span class="team-cell">
-											<Crest club={club} name={row.team.name} />
-											{club ? (
-												<a href={`/clubs/${club.slug}`}>
-													{!compact && <span class="name-full">{club.name}</span>}
-													<span class="name-short">{club.shortName}</span>
-												</a>
-											) : (
-												<span>{row.team.name}</span>
-											)}
-										</span>
-									</th>
-									{columns.map((c) => (
-										<td class={colClass(c)}>{cell(row, c)}</td>
-									))}
-									{showForm && (
-										<td class="col-form">
-											<FormGuide results={form} />
-										</td>
-									)}
-								</tr>
-							);
-						})}
+								)}
+							</tr>
+						))}
 					</tbody>
 				</table>
 			</div>

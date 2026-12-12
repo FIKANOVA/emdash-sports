@@ -1,11 +1,13 @@
 ---
 import Base from "../layouts/Base.astro";
+import { loadSite } from "../lib/request";
 
 export const prerender = false;
 Astro.response.status = 404;
+const ctx = await loadSite(Astro.locals);
 ---
 
-<Base title="Page not found" description="This page does not exist.">
+<Base title="Page not found" description="This page does not exist." site={ctx}>
 	<div class="page-head">
 		<h1>Page not found</h1>
 		<p class="lede">The page may have moved, or the match may have been removed.</p>
