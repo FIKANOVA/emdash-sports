@@ -7,12 +7,13 @@ repository.
 
 ## One-time set-up (needs the Fikanova publisher account)
 
-1. Create the Fikanova Atmosphere account (FD-9) with the handle
-   `fikanova.com` (decided 19 November 2026). Every plugin's
-   `emdash-plugin.jsonc` already names it as `publisher`:
+1. The publisher is Granara, Fikanova's parent company, on the Atmosphere
+   handle `granara.bsky.social` (account created 12 December 2026). Every
+   plugin's `emdash-plugin.jsonc` names it as `publisher`:
    - `packages/sports/emdash-plugin.jsonc`
    - `packages/matchday/emdash-plugin.jsonc`
    - `packages/roles/emdash-plugin.jsonc`
+   Fikanova Limited stays the author and security contact.
 2. If the registry needs the DID (`did:plc:…`) rather than the handle,
    put the DID in those three manifests and in the `publisher` tests in
    `packages/*/tests/unit/build.test.ts`.
@@ -20,7 +21,7 @@ repository.
 
    ```sh
    cd packages/sports
-   pnpm exec emdash-plugin login fikanova.com
+   pnpm exec emdash-plugin login granara.bsky.social
    pnpm exec emdash-plugin release setup --dir . --trigger tags \
      --repository https://github.com/FIKANOVA/emdash-sports
    ```

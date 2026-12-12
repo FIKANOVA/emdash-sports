@@ -80,7 +80,7 @@ describe("built plugin", () => {
 		expect(String(manifest.description)).toMatch(/results/);
 		expect(manifest.license).toBe("MIT");
 		expect(manifest.repo).toBe("https://github.com/FIKANOVA/emdash-sports");
-		expect(manifest.publisher).toBe("fikanova.com");
+		expect(manifest.publisher).toBe("granara.bsky.social");
 	});
 
 	it("settings schema defaults match DEFAULT_SETTINGS", () => {

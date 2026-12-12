@@ -2,12 +2,12 @@
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
 	"slug": "matchday",
-	// Fikanova's Atmosphere handle (decided 19 November 2026). The account must
-	// exist before the first registry release (SPEC M8, founder task FD-9):
-	// `publish` and automated-release setup refuse to run when the publisher
-	// does not match the signed-in account. `build`, `validate` and `bundle`
-	// do not check it.
-	"publisher": "fikanova.com",
+	// Publisher is Granara, Fikanova's parent company (founder, 12 December
+	// 2026). Granara publishes MatchSheet's plugins and templates; Fikanova
+	// stays the author and security contact. `publish` and automated-release
+	// setup refuse to run when this does not match the signed-in account;
+	// `build`, `validate` and `bundle` do not check it.
+	"publisher": "granara.bsky.social",
 
 	"license": "MIT",
 	"author": { "name": "Fikanova Limited", "url": "https://fikanova.com" },
