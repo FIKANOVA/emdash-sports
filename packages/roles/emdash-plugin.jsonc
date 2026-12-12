@@ -2,14 +2,16 @@
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
 	"slug": "roles",
-	// Placeholder until the Fikanova Atmosphere account exists (SPEC M8, FD-9).
-	// Replace with that account's DID before the first publish; only
-	// `emdash-plugin publish` checks it.
-	"publisher": "did:plc:matchsheet-placeholder",
+	// Fikanova's Atmosphere handle (decided 19 November 2026). The account must
+	// exist before the first registry release (SPEC M8, founder task FD-9):
+	// `publish` and automated-release setup refuse to run when the publisher
+	// does not match the signed-in account. `build`, `validate` and `bundle`
+	// do not check it.
+	"publisher": "fikanova.com",
 
 	"license": "MIT",
-	"author": { "name": "Fikanova Limited", "url": "https://fikanova.co.ke" },
-	"security": { "email": "security@fikanova.co.ke" },
+	"author": { "name": "Fikanova Limited", "url": "https://fikanova.com" },
+	"security": { "email": "security@fikanova.com" },
 
 	"name": "MatchSheet Roles",
 	"description": "Limit which collections each group of volunteers can save and publish in. Does not hide content or scope deletes.",

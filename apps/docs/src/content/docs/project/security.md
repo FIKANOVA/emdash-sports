@@ -5,7 +5,7 @@ description: How to report a vulnerability in MatchSheet, and what each plugin i
 
 ## Reporting a vulnerability
 
-Email **security@fikanova.co.ke**. Please do not open a public issue for a security problem.
+Email **security@fikanova.com**. Please do not open a public issue for a security problem.
 
 Include what you found, the plugin and version, and steps to reproduce. We will acknowledge your report and tell you when a fix is released. Please give us a reasonable time to fix the problem before disclosing it.
 

@@ -7,18 +7,20 @@ repository.
 
 ## One-time set-up (needs the Fikanova publisher account)
 
-1. Create the Fikanova Atmosphere account (FD-9) and note its DID
-   (`did:plc:…`).
-2. Put that DID in the `publisher` field of each plugin's
-   `emdash-plugin.jsonc`, replacing the placeholder:
+1. Create the Fikanova Atmosphere account (FD-9) with the handle
+   `fikanova.com` (decided 19 November 2026). Every plugin's
+   `emdash-plugin.jsonc` already names it as `publisher`:
    - `packages/sports/emdash-plugin.jsonc`
    - `packages/matchday/emdash-plugin.jsonc`
    - `packages/roles/emdash-plugin.jsonc`
+2. If the registry needs the DID (`did:plc:…`) rather than the handle,
+   put the DID in those three manifests and in the `publisher` tests in
+   `packages/*/tests/unit/build.test.ts`.
 3. Log in, then generate the release workflow:
 
    ```sh
    cd packages/sports
-   pnpm exec emdash-plugin login <the DID>
+   pnpm exec emdash-plugin login fikanova.com
    pnpm exec emdash-plugin release setup --dir . --trigger tags \
      --repository https://github.com/FIKANOVA/emdash-sports
    ```

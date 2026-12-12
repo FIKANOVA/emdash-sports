@@ -2,15 +2,16 @@
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
 	"slug": "sports",
-	// PLACEHOLDER. Replace with the Fikanova Atmosphere account DID before the
-	// first registry release (SPEC M8, founder task FD-9). `build`, `validate`
-	// and `bundle` do not check it; `publish` and automated-release setup
-	// refuse to run when it does not match the signed-in account.
-	"publisher": "did:plc:replace-with-fikanova-atmosphere-did",
+	// Fikanova's Atmosphere handle (decided 19 November 2026). The account must
+	// exist before the first registry release (SPEC M8, founder task FD-9):
+	// `publish` and automated-release setup refuse to run when the publisher
+	// does not match the signed-in account. `build`, `validate` and `bundle`
+	// do not check it.
+	"publisher": "fikanova.com",
 
 	"license": "MIT",
-	"author": { "name": "Fikanova Limited", "url": "https://fikanova.co.ke" },
-	"security": { "email": "security@fikanova.co.ke" },
+	"author": { "name": "Fikanova Limited", "url": "https://fikanova.com" },
+	"security": { "email": "security@fikanova.com" },
 
 	"name": "MatchSheet Sports",
 	"description": "Fixtures, results, league tables and calendar feeds for any club and sport. Rugby union, sevens and football packs built in.",

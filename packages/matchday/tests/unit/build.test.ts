@@ -85,7 +85,7 @@ describe("built plugin", () => {
 		expect(manifest.name).toBe("MatchSheet Matchday");
 		expect(manifest.license).toBe("MIT");
 		expect(manifest.repo).toBe("https://github.com/FIKANOVA/emdash-sports");
-		expect(manifest.publisher).toBe("did:plc:replace-with-fikanova-atmosphere-did");
+		expect(manifest.publisher).toBe("fikanova.com");
 		expect((manifest.keywords as string[]).length).toBeLessThanOrEqual(5);
 	});
 
