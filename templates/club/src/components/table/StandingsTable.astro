@@ -2,22 +2,26 @@
 // A league or pool table from the MatchSheet Sports plugin. Columns come from
 // the sport pack. Adds crests, our club's row, zones from the competition and
 // recent form (from fixtures the page passes in).
-import Crest from "./Crest.astro";
-import type { ClubMap, Fixture } from "../lib/content";
-import { FORM_WORDS, formFor } from "../lib/form";
-import { cell, type StandingsColumn, type StandingsResult } from "../lib/standings";
-import { zoneFor, type Zone } from "../lib/zones";
+import ZoneKey from "./ZoneKey.astro";
+import Crest from "../ui/Crest.astro";
+import FormGuide from "../ui/FormGuide.astro";
+import type { ClubMap, Fixture } from "../../lib/content";
+import { formFor } from "../../lib/form";
+import { cell, type StandingsColumn, type StandingsResult } from "../../lib/standings";
+import { zoneColour, zoneFor, type Zone } from "../../lib/zones";
 
 interface Props {
 	result: StandingsResult;
 	clubs: ClubMap;
 	homeClub?: string | null;
+	/** The competition's name, for screen readers (the page heading shows it). */
 	caption?: string;
 	/** Home page sidebar: position, team, played, difference, points only. */
 	compact?: boolean;
 	zones?: Zone[];
 	/** Sorted fixtures; when given, a "Last 5" column is shown on wide screens. */
 	fixtures?: Fixture[];
+	/** A pool's name: shown above the table. */
 	pool?: string | null;
 	/** Show the zone key under this table (pool pages show one key for all pools). */
 	showKey?: boolean;
@@ -32,16 +36,11 @@ const columns = result.ok
 	? result.table.columns.filter((c) => !compact || (c.field !== undefined && KEEP_COMPACT.has(c.field)))
 	: [];
 const colClass = (c: StandingsColumn) =>
-	[
-		c.eventCount || (c.field && PHONE_HIDDEN.has(c.field)) ? "col-wide" : null,
-		c.field === "points" ? "col-pts" : null,
-		c.field === "pointsDiff" ? "col-diff" : null,
-	]
+	[c.eventCount || (c.field && PHONE_HIDDEN.has(c.field)) ? "col-wide" : null, c.field === "points" ? "col-pts" : null]
 		.filter(Boolean)
 		.join(" ") || undefined;
 const isOurs = (slug: string | null, id: string) => homeClub !== null && (slug === homeClub || id === homeClub);
 const showForm = !compact && fixtures !== undefined && result.ok;
-const usedZones = zones;
 ---
 
 {
@@ -49,11 +48,11 @@ const usedZones = zones;
 		result.table.rows.length === 0 ? (
 			<p class="empty">The table appears once the first result is in.</p>
 		) : (
-			<div class="table-wrap">
-				<table class:list={["standings", { compact }]}>
-					<caption class:list={{ "visually-hidden": compact }}>
-						{caption ?? result.table.competitionName}
-						{pool && <span>{pool}</span>}
+			<div class:list={["table-wrap", { compact }]}>
+				<table class="standings">
+					<caption class:list={{ "visually-hidden": !pool }}>
+						<span class:list={{ "visually-hidden": pool }}>{caption ?? result.table.competitionName} </span>
+						{pool}
 					</caption>
 					<thead>
 						<tr>
@@ -79,10 +78,10 @@ const usedZones = zones;
 						{result.table.rows.map((row, i) => {
 							const slug = row.team.slug ?? row.team.id;
 							const club = clubs.get(slug);
-							const zone = zoneFor(usedZones, i + 1);
+							const zone = zoneFor(zones, i + 1);
 							const form = showForm && fixtures ? formFor(fixtures, slug, { competition: result.table.competition, season: result.table.season, pool }) : [];
 							return (
-								<tr class:list={{ ours: isOurs(row.team.slug, row.team.id), [`zone-${zone?.tone}`]: zone !== null }}>
+								<tr class:list={{ ours: isOurs(row.team.slug, row.team.id), zoned: zone !== null }} style={zone ? `--zone-color:${zoneColour(zone.tone)}` : undefined}>
 									<td class="col-pos">
 										{i + 1}
 										{zone && <span class="visually-hidden">, {zone.label}</span>}
@@ -92,7 +91,7 @@ const usedZones = zones;
 											<Crest club={club} name={row.team.name} />
 											{club ? (
 												<a href={`/clubs/${club.slug}`}>
-													<span class="name-full">{club.name}</span>
+													{!compact && <span class="name-full">{club.name}</span>}
 													<span class="name-short">{club.shortName}</span>
 												</a>
 											) : (
@@ -105,17 +104,7 @@ const usedZones = zones;
 									))}
 									{showForm && (
 										<td class="col-form">
-											<span class="form" aria-label={form.length ? form.map((r) => FORM_WORDS[r]).join(", ") : "No results yet"}>
-												{form.map((r) => (
-													<span class={`form-${r}`} aria-hidden="true">
-														<svg viewBox="0 0 16 16" width="12" height="12">
-															{r === "W" && <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />}
-															{r === "L" && <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />}
-															{r === "D" && <path d="M4 8h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />}
-														</svg>
-													</span>
-												))}
-											</span>
+											<FormGuide results={form} />
 										</td>
 									)}
 								</tr>
@@ -129,12 +118,143 @@ const usedZones = zones;
 		<p class="empty">{result.message}</p>
 	)
 }
-{
-	showKey && !compact && usedZones.length > 0 && result.ok && result.table.rows.length > 0 && (
-		<ul class="zone-key" aria-label="Table zones">
-			{usedZones.map((z) => (
-				<li class={`zone-${z.tone}`}>{z.label}</li>
-			))}
-		</ul>
-	)
-}
+{showKey && !compact && result.ok && result.table.rows.length > 0 && <ZoneKey zones={zones} />}
+
+<style>
+	@layer components {
+		.table-wrap {
+			background: var(--card);
+			color: var(--card-foreground);
+			border: 1px solid var(--border);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-sm);
+			overflow-x: auto;
+		}
+
+		.standings {
+			width: 100%;
+			border-collapse: collapse;
+			font-size: var(--text-sm);
+		}
+
+		caption {
+			text-align: left;
+			font-weight: 600;
+			font-size: var(--text-lg);
+			padding: 0.75rem 0.85rem 0.5rem;
+			caption-side: top;
+		}
+
+		th,
+		td {
+			padding: 0.6rem 0.2rem;
+			text-align: center;
+			border-bottom: 1px solid var(--border);
+			white-space: nowrap;
+		}
+
+		thead th {
+			background: var(--muted);
+			font-size: var(--text-xs);
+			font-weight: 500;
+			color: var(--muted-foreground);
+			padding-top: 0.55rem;
+			padding-bottom: 0.5rem;
+		}
+
+		tbody tr:last-child > * {
+			border-bottom: 0;
+		}
+
+		tbody tr:hover > * {
+			background: color-mix(in srgb, var(--muted) 60%, var(--card));
+		}
+
+		.col-pos {
+			width: 2.2rem;
+			padding-left: 0.5rem;
+			font-weight: 600;
+		}
+
+		.col-team {
+			text-align: left;
+			width: 100%;
+			font-weight: 600;
+		}
+
+		.team-cell {
+			display: flex;
+			align-items: center;
+			gap: 0.55rem;
+			min-width: 0;
+		}
+
+		.team-cell a {
+			text-decoration: none;
+		}
+
+		.team-cell a:hover {
+			text-decoration: underline;
+		}
+
+		.name-full {
+			display: none;
+		}
+
+		.col-pts {
+			font-weight: 600;
+			font-size: var(--text-base);
+			padding-right: 0.55rem;
+		}
+
+		.col-wide,
+		.col-form {
+			display: none;
+		}
+
+		tr.ours > *,
+		tr.ours:hover > * {
+			background: color-mix(in srgb, var(--club) 12%, var(--card));
+		}
+
+		/* Zones: a bar down the left edge of the position cell. */
+		tr.zoned .col-pos {
+			box-shadow: inset 4px 0 0 var(--zone-color);
+		}
+
+		@media (min-width: 30rem) {
+			.col-wide {
+				display: table-cell;
+			}
+
+			.name-full {
+				display: inline;
+			}
+
+			.name-full + .name-short {
+				display: none;
+			}
+		}
+
+		@media (min-width: 48rem) {
+			.standings {
+				font-size: 0.95rem;
+			}
+
+			th,
+			td {
+				padding: 0.65rem 0.55rem;
+			}
+
+			.col-form {
+				display: table-cell;
+				padding-right: 0.85rem;
+			}
+
+			.compact th,
+			.compact td {
+				padding-inline: 0.4rem;
+			}
+		}
+	}
+</style>

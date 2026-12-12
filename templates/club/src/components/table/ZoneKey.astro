@@ -1,0 +1,47 @@
+---
+// The key to a table's zones: a coloured square and the zone's label.
+import { zoneColour, type Zone } from "../../lib/zones";
+
+interface Props {
+	zones: readonly Zone[];
+}
+
+const { zones } = Astro.props;
+---
+
+{
+	zones.length > 0 && (
+		<ul class="zone-key" aria-label="Table zones">
+			{zones.map((z) => (
+				<li style={`--zone-color:${zoneColour(z.tone)}`}>{z.label}</li>
+			))}
+		</ul>
+	)
+}
+
+<style>
+	@layer components {
+		.zone-key {
+			list-style: none;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.35rem 1.25rem;
+			margin: 0.75rem 0 0;
+			padding: 0;
+			font-size: var(--text-sm);
+			font-weight: 500;
+			color: var(--muted-foreground);
+		}
+
+		li::before {
+			content: "";
+			display: inline-block;
+			width: 0.85rem;
+			height: 0.85rem;
+			margin-right: 0.45rem;
+			border-radius: 2px;
+			background: var(--zone-color);
+			vertical-align: -0.1rem;
+		}
+	}
+</style>

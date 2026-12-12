@@ -1,10 +1,14 @@
 ---
-// One match as a card: competition and round, each team on its own line with
-// crest and score, the kick-off time when there is no score yet, venue and
-// date, and a full-width link to the match centre. Names are never cut off.
-import Crest from "./Crest.astro";
-import { clubName, type ClubMap, type Fixture } from "../lib/content";
-import { formatDay, formatTime, STATUS_LABELS } from "../lib/format";
+// One match as a card: competition and round at the top, each team on its
+// own line with crest and score, the kick-off time when there is no score
+// yet, venue and date below, and a full-width link to the match centre.
+// Team names are never cut off: they wrap.
+import Badge, { type BadgeTone } from "../ui/Badge.astro";
+import Crest from "../ui/Crest.astro";
+import Icon from "../ui/Icon.astro";
+import MetaList from "../ui/MetaList.astro";
+import { clubName, type ClubMap, type Fixture } from "../../lib/content";
+import { formatDay, formatTime, STATUS_LABELS } from "../../lib/format";
 
 interface Props {
 	fixture: Fixture;
@@ -24,6 +28,7 @@ const ourSide = homeClub ? (f.home === homeClub ? "home" : f.away === homeClub ?
 const outcome = f.status === "ft" && scored && ourSide ? (winner === null ? "drawn" : winner === ourSide ? "won" : "lost") : null;
 const OUTCOME_WORD = { won: "Won", lost: "Lost", drawn: "Drawn" } as const;
 const flagged = f.status === "live" || f.status === "postponed" || f.status === "cancelled" || f.status === "abandoned";
+const flagTone: BadgeTone = f.status === "live" ? "live" : "warning";
 const sides = (["home", "away"] as const).map((side) => {
 	const slug = side === "home" ? f.home : f.away;
 	return {
@@ -37,20 +42,20 @@ const sides = (["home", "away"] as const).map((side) => {
 const title = `${sides[0]?.full} v ${sides[1]?.full}`;
 ---
 
-<article class:list={["mc", { "is-live": f.status === "live", "is-result": scored && f.status === "ft" }]} aria-label={title}>
+<article class:list={["mc", { "is-live": f.status === "live" }]} aria-label={title}>
 	<header class="mc-head">
-		<p class="mc-comp">
+		<MetaList class="mc-comp">
 			{competition && <span>{competition}</span>}
 			{f.round && <span>{f.round}</span>}
-		</p>
-		{flagged && <span class={`tag tag-${f.status}`}>{f.status === "live" ? <span class="live-dot">Live</span> : STATUS_LABELS[f.status]}</span>}
-		{outcome && <span class={`tag tag-${outcome}`}>{OUTCOME_WORD[outcome]}</span>}
+		</MetaList>
+		{flagged && <Badge tone={flagTone}>{f.status === "live" ? "Live" : STATUS_LABELS[f.status]}</Badge>}
+		{outcome && <Badge tone={outcome}>{OUTCOME_WORD[outcome]}</Badge>}
 	</header>
-	<div class="mc-body">
+	<div class:list={["mc-body", { "has-ko": !scored }]}>
 		<ul class="mc-teams">
 			{
 				sides.map((s) => (
-					<li class:list={["mc-team", { winner: winner === s.side, loser: winner !== null && winner !== s.side, ours: s.slug === homeClub }]}>
+					<li class:list={["mc-team", { winner: winner === s.side, loser: winner !== null && winner !== s.side }]}>
 						<Crest club={clubs.get(s.slug)} name={s.full} size="md" />
 						<a class="mc-name" href={`/clubs/${s.slug}`}>{s.name}</a>
 						{scored && <span class="mc-score">{s.score}</span>}
@@ -61,8 +66,8 @@ const title = `${sides[0]?.full} v ${sides[1]?.full}`;
 		{
 			!scored && (
 				<p class="mc-ko">
-					{f.date ? <time datetime={f.date.toISOString()}>{formatTime(f.date, timeZone)}</time> : <span>TBC</span>}
-					{f.status === "upcoming" && <span>Kick-off</span>}
+					{f.date ? <time datetime={f.date.toISOString()}>{formatTime(f.date, timeZone)}</time> : <span class="mc-ko-time">TBC</span>}
+					{f.status === "upcoming" && <span class="mc-ko-label">Kick-off</span>}
 				</p>
 			)
 		}
@@ -70,7 +75,12 @@ const title = `${sides[0]?.full} v ${sides[1]?.full}`;
 	{
 		(f.venue || (showDate && f.date)) && (
 			<p class="mc-meta">
-				{f.venue && <span>{f.venue}</span>}
+				{f.venue && (
+					<span>
+						<Icon name="pin" size={14} />
+						{f.venue}
+					</span>
+				)}
 				{showDate && f.date && <time datetime={f.date.toISOString()}>{formatDay(f.date, timeZone)}</time>}
 			</p>
 		)
@@ -78,5 +88,161 @@ const title = `${sides[0]?.full} v ${sides[1]?.full}`;
 	<a class="mc-link" href={`/matches/${f.slug}`}>
 		{f.status === "live" ? "Follow live" : "Match centre"}
 		<span class="visually-hidden">: {title}</span>
+		<Icon name="arrow" size={14} />
 	</a>
 </article>
+
+<style>
+	@layer components {
+		.mc {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			min-width: 0;
+			background: var(--card);
+			color: var(--card-foreground);
+			border: 1px solid var(--border);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-sm);
+			overflow: hidden;
+		}
+
+		.mc.is-live {
+			border-color: var(--live);
+			box-shadow: inset 0 3px 0 var(--live);
+		}
+
+		.mc-head {
+			display: flex;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: 0.75rem;
+			padding: 0.85rem 1rem 0;
+			min-height: 1.6rem;
+		}
+
+		.mc-comp {
+			font-size: var(--text-xs);
+			font-weight: 500;
+			color: var(--muted-foreground);
+			padding-top: 0.15rem;
+		}
+
+		.mc-body {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			align-items: center;
+			gap: 0.75rem;
+			padding: 0.7rem 1rem 0.8rem;
+			flex: 1;
+		}
+
+		.mc-body.has-ko {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+
+		.mc-teams {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: grid;
+			gap: 0.55rem;
+		}
+
+		.mc-team {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 0.7rem;
+		}
+
+		.mc-name {
+			font-weight: 500;
+			font-size: var(--text-lg);
+			line-height: 1.25;
+			overflow-wrap: break-word;
+			text-decoration: none;
+		}
+
+		.mc-name:hover {
+			text-decoration: underline;
+		}
+
+		.mc-score {
+			font-weight: 500;
+			font-size: var(--text-2xl);
+			line-height: 1;
+			min-width: 2ch;
+			text-align: right;
+			letter-spacing: -0.02em;
+		}
+
+		.winner .mc-name,
+		.winner .mc-score {
+			font-weight: 650;
+		}
+
+		.loser .mc-name,
+		.loser .mc-score {
+			color: var(--muted-foreground);
+		}
+
+		.mc-ko {
+			margin: 0;
+			display: grid;
+			justify-items: end;
+			align-self: stretch;
+			align-content: center;
+			padding-left: 0.85rem;
+			border-left: 1px solid var(--border);
+		}
+
+		.mc-ko time,
+		.mc-ko-time {
+			font-weight: 600;
+			font-size: var(--text-2xl);
+			line-height: 1;
+			letter-spacing: -0.02em;
+		}
+
+		.mc-ko-label {
+			font-size: var(--text-xs);
+			color: var(--muted-foreground);
+		}
+
+		.mc-meta {
+			margin: 0;
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			gap: 0.15rem 1rem;
+			padding: 0 1rem 0.8rem;
+			font-size: var(--text-sm);
+			color: var(--muted-foreground);
+		}
+
+		.mc-meta span {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.3rem;
+		}
+
+		.mc-link {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.4rem;
+			min-height: 44px;
+			border-top: 1px solid var(--border);
+			font-weight: 500;
+			font-size: var(--text-sm);
+			text-decoration: none;
+			background: var(--muted);
+		}
+
+		.mc-link:hover {
+			color: var(--on-club);
+			background: var(--club);
+		}
+	}
+</style>

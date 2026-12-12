@@ -160,10 +160,26 @@ EmDash's email guide.
 
 ## Change the look
 
-Colours, spacing and fonts are CSS variables at the top of
-`src/styles/global.css`. Change `--club` to your club colour, keeping at least
-4.5:1 contrast against `--paper`. There are no gradients, shadows or web
-fonts, to keep pages light on mobile data.
+Your club's main colour, second colour and kit pattern come from the club
+marked "This is our club" in the admin: change those first.
+
+For anything else, edit `src/styles/theme.css`, the one file meant for your
+changes. It is not in a CSS layer, so it beats the starter's own styles
+without `!important`. Every token (colours for light and dark, radius,
+shadows, type sizes) is listed in `src/styles/tokens.css`; the names follow
+shadcn/ui (`--background`, `--card`, `--muted-foreground`, `--ring` and so
+on). Keep text at least 4.5:1 against its background.
+
+How the styles are organised:
+
+- `src/styles/tokens.css` (`@layer tokens`): every design value.
+- `src/styles/base.css` (`@layer base`): reset, type, links, focus and the
+  page shell.
+- Each component owns its styles in a scoped `<style>` block, in
+  `@layer components`. Scoping adds no specificity.
+- Components live in `src/components/ui/` (icons, crests, badges, buttons,
+  cards, form guide), `match/`, `table/` and `club/`. Icons come from one
+  registry, `src/lib/icons.ts`.
 
 ## Change the sample content
 

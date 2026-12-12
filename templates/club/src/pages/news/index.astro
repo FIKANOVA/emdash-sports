@@ -56,3 +56,39 @@ const nextUrl = result.hasMore && result.nextCursor ? `/news?after=${encodeURICo
 		)
 	}
 </Base>
+
+<style>
+	@layer components {
+		.card-list {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		.card-list li {
+			padding: 1rem 0;
+			border-bottom: 1px solid var(--border);
+		}
+
+		.card-list li:first-child {
+			padding-top: 0.25rem;
+		}
+
+		.card-list h2 {
+			font-size: var(--text-xl);
+		}
+
+		.card-list h2 a {
+			text-decoration: none;
+		}
+
+		.card-list h2 a:hover {
+			text-decoration: underline;
+		}
+
+		.card-list p {
+			margin-bottom: 0.4rem;
+			max-width: 40rem;
+		}
+	}
+</style>

@@ -1,8 +1,9 @@
 ---
-import MatchHero from "../../components/MatchHero.astro";
-import MatchStats from "../../components/MatchStats.astro";
 import JsonLd from "../../components/JsonLd.astro";
-import Timeline from "../../components/Timeline.astro";
+import MatchHero from "../../components/match/MatchHero.astro";
+import MatchStats from "../../components/match/MatchStats.astro";
+import Timeline from "../../components/match/Timeline.astro";
+import SectionHead from "../../components/ui/SectionHead.astro";
 import Base from "../../layouts/Base.astro";
 import { clubName, COLLECTIONS, getEntry, listAll, num, slugOf, text, toFixture } from "../../lib/content";
 import { formatLongDate, plainText } from "../../lib/format";
@@ -56,20 +57,16 @@ const jsonld = sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(c
 		{
 			f.events.length > 0 && (
 				<section class="section" id="timeline" aria-labelledby="events-heading">
-					<div class="section-head">
-						<h2 id="events-heading">Timeline</h2>
-					</div>
+					<SectionHead id="events-heading" title="Timeline" />
 					<Timeline fixture={f} clubs={ctx.clubs} pack={pack} squad={squad} />
 				</section>
 			)
 		}
-	<div class="match-side">
+		<div class="match-side">
 	{
 		f.events.length > 0 && (
 			<section class="section" id="statistics" aria-labelledby="stats-heading">
-				<div class="section-head">
-					<h2 id="stats-heading">Statistics</h2>
-				</div>
+				<SectionHead id="stats-heading" title="Statistics" />
 				<MatchStats fixture={f} clubs={ctx.clubs} pack={pack} />
 			</section>
 		)
@@ -85,5 +82,35 @@ const jsonld = sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(c
 	</div>
 	</div>
 
-	<p><a href={f.status === "ft" ? "/results" : "/fixtures"}>Back to {f.status === "ft" ? "results" : "fixtures"}</a></p>
+	<p>
+		<a class="back" href={f.status === "ft" ? "/results" : "/fixtures"}>
+			Back to {f.status === "ft" ? "results" : "fixtures"}
+		</a>
+	</p>
 </Base>
+
+<style>
+	@layer components {
+		.match-grid {
+			display: grid;
+			gap: 0 2.5rem;
+			align-items: start;
+		}
+
+		.match-grid > * {
+			min-width: 0;
+		}
+
+		.back {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
+
+		@media (min-width: 64rem) {
+			.match-grid {
+				grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			}
+		}
+	}
+</style>

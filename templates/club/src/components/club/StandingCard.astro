@@ -1,0 +1,156 @@
+---
+// Where a club stands in one competition (or pool): position, record,
+// points and form, linking to the competition's table.
+import Badge from "../ui/Badge.astro";
+import FormGuide from "../ui/FormGuide.astro";
+import MetaList from "../ui/MetaList.astro";
+import type { FormResult } from "../../lib/form";
+import { zoneColour, type Zone } from "../../lib/zones";
+
+interface Props {
+	href: string;
+	competition: string;
+	pool: string | null;
+	position: number;
+	of: number;
+	zone: Zone | null;
+	record: { played: number; won: number; drawn: number; lost: number; pointsDiff: number; points: number };
+	form: readonly FormResult[];
+}
+
+const { href, competition, pool, position, of, zone, record, form } = Astro.props;
+const ordinal = (n: number) => {
+	const s = ["th", "st", "nd", "rd"];
+	const v = n % 100;
+	return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
+};
+const stats = [
+	["Played", record.played],
+	["Won", record.won],
+	["Drawn", record.drawn],
+	["Lost", record.lost],
+	["Difference", record.pointsDiff > 0 ? `+${record.pointsDiff}` : record.pointsDiff],
+	["Points", record.points],
+] as const;
+---
+
+<a class="standing" href={href}>
+	<MetaList class="standing-comp">
+		<span>{competition}</span>
+		{pool && <span>{pool}</span>}
+	</MetaList>
+	<span class="standing-pos">
+		<b>{ordinal(position)}</b>
+		<span>of {of}</span>
+	</span>
+	{
+		zone && (
+			<span class="standing-zone" style={`--zone-color:${zoneColour(zone.tone)}`}>
+				<Badge tone="outline">{zone.label}</Badge>
+			</span>
+		)
+	}
+	<dl class="standing-stats">
+		{
+			stats.map(([label, value]) => (
+				<div>
+					<dt>{label}</dt>
+					<dd>{value}</dd>
+				</div>
+			))
+		}
+	</dl>
+	{
+		form.length > 0 && (
+			<span class="standing-form">
+				<span aria-hidden="true">Form</span>
+				<FormGuide results={form} />
+			</span>
+		)
+	}
+</a>
+
+<style>
+	@layer components {
+		.standing {
+			display: grid;
+			gap: 0.75rem;
+			padding: 1rem 1.1rem;
+			background: var(--card);
+			color: var(--card-foreground);
+			border: 1px solid var(--border);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-sm);
+			text-decoration: none;
+		}
+
+		.standing:hover {
+			border-color: var(--input);
+			box-shadow: var(--shadow);
+		}
+
+		.standing-comp {
+			font-size: var(--text-sm);
+			font-weight: 500;
+			color: var(--muted-foreground);
+		}
+
+		.standing-pos {
+			display: flex;
+			align-items: baseline;
+			gap: 0.5rem;
+		}
+
+		.standing-pos b {
+			font-size: 2.6rem;
+			line-height: 1;
+			letter-spacing: -0.03em;
+		}
+
+		.standing-pos span {
+			color: var(--muted-foreground);
+		}
+
+		.standing-zone {
+			justify-self: start;
+			border-left: 4px solid var(--zone-color);
+			border-radius: 2px;
+		}
+
+		.standing-stats {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 0.6rem 0.75rem;
+			padding-top: 0.75rem;
+			border-top: 1px solid var(--border);
+		}
+
+		.standing-stats div {
+			display: grid;
+		}
+
+		dt {
+			font-size: var(--text-xs);
+			color: var(--muted-foreground);
+		}
+
+		dd {
+			font-size: var(--text-xl);
+			font-weight: 600;
+		}
+
+		.standing-form {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			font-size: var(--text-xs);
+			color: var(--muted-foreground);
+		}
+
+		@media (min-width: 48rem) {
+			.standing-stats {
+				grid-template-columns: repeat(6, 1fr);
+			}
+		}
+	}
+</style>

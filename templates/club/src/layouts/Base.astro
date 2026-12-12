@@ -1,14 +1,21 @@
 ---
 // Base layout: head metadata through EmDashHead (title, description, OG,
-// Twitter, canonical, plugin metadata), site header and footer.
+// Twitter, canonical, plugin metadata), site header and footer. The header
+// shows our club's crest (or monogram) and name, the main menu with an icon
+// per item, and the club's kit as a band where it meets the page.
 import { getMenu, getSiteSettings } from "emdash";
 import { createPublicPageContext } from "emdash/page";
 import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
 import { Font } from "astro:assets";
-import Crest from "../components/Crest.astro";
+import Crest from "../components/ui/Crest.astro";
+import Icon from "../components/ui/Icon.astro";
 import { homeClub, loadClubs, type Club } from "../lib/content";
 import { kitBackground, kitOf } from "../lib/kit";
-import "../styles/global.css";
+import { isCurrentPath, navIcon } from "../lib/nav";
+// Order matters only for theme.css, which is unlayered and so wins anyway.
+import "../styles/tokens.css";
+import "../styles/base.css";
+import "../styles/theme.css";
 
 interface Props {
 	title: string;
@@ -52,9 +59,11 @@ const fallbackNav = [
 	{ label: "Calendar", url: "/calendar" },
 ];
 const menu = await getMenu("primary");
-const nav = menu && menu.items.length > 0 ? menu.items.map((i) => ({ label: i.label, url: i.url })) : fallbackNav;
-const path = Astro.url.pathname;
-const isCurrent = (url: string) => (url === "/" ? path === "/" : path === url || path.startsWith(`${url}/`));
+const nav = (menu && menu.items.length > 0 ? menu.items.map((i) => ({ label: i.label, url: i.url })) : fallbackNav).map((item) => ({
+	...item,
+	icon: navIcon(item.url),
+	current: isCurrentPath(item.url, Astro.url.pathname),
+}));
 
 const demoNotice = import.meta.env.PUBLIC_DEMO_NOTICE as string | undefined;
 const year = new Date().getFullYear();
@@ -64,6 +73,10 @@ const year = new Date().getFullYear();
 <html lang="en-GB" style={clubStyle}>
 	<head>
 		<meta charset="utf-8" />
+		<!-- The CSS layer order, declared once and before any stylesheet. -->
+		<style is:inline>
+			@layer tokens, base, components;
+		</style>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="theme-color" content={kit.primary} />
 		<Font cssVariable="--font-display" preload />
@@ -84,7 +97,6 @@ const year = new Date().getFullYear();
 			)
 		}
 		<header class="site-header">
-			<div class="kit-band" aria-hidden="true"></div>
 			<div class="wrap header-row">
 				<a class="brand" href="/">
 					<Crest club={home} name={siteName} size="md" />
@@ -95,8 +107,9 @@ const year = new Date().getFullYear();
 						{
 							nav.map((item) => (
 								<li>
-									<a href={item.url} aria-current={isCurrent(item.url) ? "page" : undefined}>
-										{item.label}
+									<a href={item.url} aria-current={item.current ? "page" : undefined}>
+										<Icon name={item.icon} size={18} />
+										<span>{item.label}</span>
 									</a>
 								</li>
 							))
@@ -104,6 +117,7 @@ const year = new Date().getFullYear();
 					</ul>
 				</nav>
 			</div>
+			<div class="kit-band" aria-hidden="true"></div>
 		</header>
 		<main id="main">
 			<div class="wrap">
@@ -131,3 +145,235 @@ const year = new Date().getFullYear();
 		<EmDashBodyEnd page={page} />
 	</body>
 </html>
+
+<style>
+	@layer components {
+		.demo-notice {
+			background: var(--notice);
+			color: var(--notice-foreground);
+			border-bottom: 1px solid var(--border);
+			font-size: var(--text-sm);
+			padding: 0.5rem 0;
+		}
+
+		.demo-notice p {
+			margin: 0;
+		}
+
+		/* -- Header: brand row, then the nav (one row from 64rem) ---------------- */
+
+		.site-header {
+			--ring: var(--on-club);
+			--crest-outline: color-mix(in srgb, var(--on-club) 45%, transparent);
+			background: var(--club);
+			color: var(--on-club);
+		}
+
+		/* The home club's kit, drawn where the header meets the page. */
+		.kit-band {
+			height: 0.75rem;
+			background: var(--kit);
+		}
+
+		.header-row {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.brand {
+			display: inline-flex;
+			align-self: flex-start;
+			align-items: center;
+			gap: 0.65rem;
+			min-height: 56px;
+			padding-top: 0.25rem;
+			text-decoration: none;
+		}
+
+		.brand-name {
+			font-weight: 650;
+			font-size: var(--text-xl);
+			line-height: 1.1;
+			letter-spacing: -0.02em;
+		}
+
+		/* Phones: one row that scrolls sideways, snapping to items. The right
+		   edge fades to show there is more; the list ends with padding as wide
+		   as the fade, so the last item clears it once scrolled to the end. */
+		.site-nav {
+			--fade: 2.5rem;
+			margin: 0 calc(var(--gutter) * -1);
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x proximity;
+			scroll-padding-inline: var(--gutter);
+			scrollbar-width: none;
+			mask-image: linear-gradient(to right, currentColor calc(100% - var(--fade)), transparent);
+		}
+
+		.site-nav::-webkit-scrollbar {
+			display: none;
+		}
+
+		/* Where the browser supports scroll-driven animation, the fades follow
+		   the scroll position: only on the right at the start, on both sides in
+		   the middle, only on the left at the end. */
+		@supports (animation-timeline: scroll()) {
+			.site-nav {
+				animation: nav-fade linear both;
+				animation-timeline: scroll(self inline);
+			}
+
+			@keyframes nav-fade {
+				0% {
+					mask-image: linear-gradient(to right, currentColor calc(100% - var(--fade)), transparent);
+				}
+
+				3%,
+				97% {
+					mask-image: linear-gradient(to right, transparent, currentColor var(--fade), currentColor calc(100% - var(--fade)), transparent);
+				}
+
+				100% {
+					mask-image: linear-gradient(to right, transparent, currentColor var(--fade));
+				}
+			}
+		}
+
+		.site-nav ul {
+			list-style: none;
+			margin: 0;
+			padding: 0 calc(var(--gutter) + var(--fade)) 0 var(--gutter);
+			display: flex;
+			width: max-content;
+			gap: 0.25rem;
+		}
+
+		.site-nav a {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+			min-height: 48px;
+			padding: 0 0.6rem;
+			border-bottom: 2px solid transparent;
+			font-weight: 500;
+			font-size: var(--text-sm);
+			white-space: nowrap;
+			text-decoration: none;
+			scroll-snap-align: start;
+		}
+
+		.site-nav li:first-child a {
+			padding-left: 0;
+		}
+
+		.site-nav a :global(.icon) {
+			opacity: 0.85;
+		}
+
+		.site-nav a:hover {
+			border-bottom-color: color-mix(in srgb, currentColor 45%, transparent);
+		}
+
+		.site-nav a[aria-current="page"] {
+			border-bottom-color: currentColor;
+			font-weight: 600;
+		}
+
+		.site-nav a[aria-current="page"] :global(.icon) {
+			opacity: 1;
+		}
+
+		/* The focus ring sits inside the link, so the scrolling row does not clip it. */
+		.site-nav a:focus-visible {
+			outline-offset: -2px;
+		}
+
+		@media (min-width: 64rem) {
+			.header-row {
+				flex-direction: row;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1.5rem;
+			}
+
+			.brand {
+				padding-top: 0;
+				min-height: 64px;
+			}
+
+			.brand-name {
+				font-size: var(--text-2xl);
+			}
+
+			.site-nav {
+				margin: 0;
+				overflow: visible;
+				mask-image: none;
+				animation: none;
+			}
+
+			.site-nav ul {
+				padding: 0;
+				gap: 0.5rem;
+			}
+
+			.site-nav li:first-child a {
+				padding-left: 0.6rem;
+			}
+		}
+
+		main {
+			padding: 1.25rem 0 3rem;
+		}
+
+		/* -- Footer --------------------------------------------------------------- */
+
+		.site-footer {
+			border-top: 1px solid var(--border);
+			background: var(--card);
+			padding: 1.75rem 0 2.25rem;
+			color: var(--muted-foreground);
+			font-size: var(--text-sm);
+		}
+
+		.footer-brand {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.5rem;
+			font-weight: 600;
+			font-size: var(--text-lg);
+			color: var(--foreground);
+			text-decoration: none;
+		}
+
+		.footer-tagline {
+			margin: 0.25rem 0 0.75rem;
+		}
+
+		.site-footer ul {
+			list-style: none;
+			padding: 0;
+			margin: 0 0 0.5rem;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0 1.25rem;
+		}
+
+		.site-footer ul a {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+			font-weight: 500;
+			color: var(--foreground);
+		}
+
+		@media print {
+			.site-header,
+			.site-footer,
+			.demo-notice {
+				display: none;
+			}
+		}
+	}
+</style>

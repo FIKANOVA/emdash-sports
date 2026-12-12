@@ -1,9 +1,9 @@
 ---
 // Statistics: each event type in the sport pack, counted for both sides,
 // with bars sized by share. Only types that happened in the match are shown.
-import { clubName, type ClubMap, type Fixture } from "../lib/content";
+import { clubName, type ClubMap, type Fixture } from "../../lib/content";
 import type { SportPack } from "@matchsheet/core";
-import { kitOf } from "../lib/kit";
+import { kitOf } from "../../lib/kit";
 
 interface Props {
 	fixture: Fixture;
@@ -57,3 +57,87 @@ const awayColour = kitOf(clubs.get(f.away)).primary;
 		</table>
 	)
 }
+
+<style>
+	@layer components {
+		.stats {
+			width: 100%;
+			table-layout: fixed;
+			border-collapse: separate;
+			border-spacing: 0;
+			background: var(--card);
+			border: 1px solid var(--border);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-sm);
+			overflow: hidden;
+		}
+
+		thead th {
+			padding: 0.65rem 0.75rem;
+			background: var(--muted);
+			font-weight: 600;
+			font-size: var(--text-sm);
+			text-align: left;
+		}
+
+		thead th:first-child,
+		thead th:last-child {
+			width: 28%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		thead th:last-child {
+			text-align: right;
+		}
+
+		td,
+		tbody th {
+			padding: 0.55rem 0.75rem;
+			border-top: 1px solid var(--border);
+		}
+
+		tbody th {
+			font-weight: 500;
+			font-size: var(--text-sm);
+			text-align: center;
+		}
+
+		.stats-label {
+			display: block;
+			margin-bottom: 0.35rem;
+		}
+
+		.stats-bar {
+			display: flex;
+			gap: 3px;
+			height: 0.45rem;
+		}
+
+		.stats-bar span {
+			border-radius: var(--radius-full);
+			min-width: 3px;
+			opacity: 0.45;
+		}
+
+		.stats-bar span.lead {
+			opacity: 1;
+		}
+
+		.stats-home {
+			background: var(--home);
+			margin-left: auto;
+		}
+
+		.stats-away {
+			background: var(--away);
+		}
+
+		.stats-n {
+			font-weight: 600;
+			font-size: var(--text-lg);
+			text-align: center;
+		}
+	}
+</style>

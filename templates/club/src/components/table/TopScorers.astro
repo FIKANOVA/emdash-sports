@@ -1,9 +1,10 @@
 ---
 // Leading scorers of the sport's main scoring event (tries, goals) in one
 // competition, from match events that name a player.
-import Crest from "./Crest.astro";
-import type { ClubMap, Fixture } from "../lib/content";
-import { mainScoringEvent, topScorers } from "../lib/sport";
+import Card from "../ui/Card.astro";
+import Crest from "../ui/Crest.astro";
+import type { ClubMap, Fixture } from "../../lib/content";
+import { mainScoringEvent, topScorers } from "../../lib/sport";
 import type { SportPack } from "@matchsheet/core";
 
 interface Props {
@@ -24,9 +25,9 @@ const heading = onlyOurs ? `Our top ${what} scorers` : `Top ${what} scorers`;
 
 {
 	rows.length > 0 && (
-		<section class="leaders" aria-label={heading}>
-			<h3>{heading}</h3>
-			<ol>
+		<Card as="section" aria-label={heading}>
+			<h3 class="leaders-head">{heading}</h3>
+			<ol class="leaders">
 				{rows.map((r, i) => (
 					<li>
 						<span class="leaders-pos">{i + 1}</span>
@@ -39,6 +40,59 @@ const heading = onlyOurs ? `Our top ${what} scorers` : `Top ${what} scorers`;
 					</li>
 				))}
 			</ol>
-		</section>
+		</Card>
 	)
 }
+
+<style>
+	@layer components {
+		.leaders-head {
+			margin: 0;
+			padding: 0.85rem 1rem;
+			font-size: var(--text-base);
+			border-bottom: 1px solid var(--border);
+		}
+
+		.leaders {
+			list-style: none;
+			margin: 0;
+			padding: 0 1rem;
+		}
+
+		li {
+			display: grid;
+			grid-template-columns: 1.25rem auto minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 0.7rem;
+			padding: 0.55rem 0;
+		}
+
+		li + li {
+			border-top: 1px solid var(--border);
+		}
+
+		.leaders-pos {
+			font-weight: 600;
+			color: var(--muted-foreground);
+		}
+
+		.leaders-who {
+			display: grid;
+			line-height: 1.25;
+		}
+
+		.leaders-name {
+			font-weight: 500;
+		}
+
+		.leaders-club {
+			font-size: var(--text-xs);
+			color: var(--muted-foreground);
+		}
+
+		.leaders-count {
+			font-weight: 600;
+			font-size: var(--text-xl);
+		}
+	}
+</style>
