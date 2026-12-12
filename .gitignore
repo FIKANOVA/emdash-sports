@@ -8,3 +8,5 @@ dist
 .dev.vars
 .dev.vars.*
 *.log
+.emdash-release/
+.worktrees/
