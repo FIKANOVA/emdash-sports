@@ -96,7 +96,7 @@ Goal (SPEC M7, MS-19): visitors can try the editor with one shared account
 that can write drafts in a few collections and cannot publish, delete or
 edit anything else, and whatever they do is wiped nightly.
 
-**The account.** One EmDash user, `demo@matchsheet.dev`, with the
+**The account.** One EmDash user, `demo@fikanova.com`, with the
 **Contributor** role (20). Contributors create entries and edit their own
 drafts but cannot publish, and cannot delete other people's entries.
 
@@ -128,7 +128,7 @@ shared. Options, in order of preference:
 **Setting it up** (founder or admin, after the demo is deployed; no accounts
 have been created):
 
-1. In the demo admin, Users, invite `demo@matchsheet.dev` as Contributor and
+1. In the demo admin, Users, invite `demo@fikanova.com` as Contributor and
    complete the invite (or let the provider in option 1 create it).
 2. Note the user's EmDash id, and create an Admin API token.
 3. Preview the requests, then apply them:

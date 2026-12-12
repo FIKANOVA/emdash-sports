@@ -10,7 +10,7 @@
 		}
 	],
 	"demoAccount": {
-		"email": "demo@matchsheet.dev",
+		"email": "demo@fikanova.com",
 		"emdashRole": 20,
 		"emdashRoleName": "Contributor",
 		"groups": ["demo-visitors"]
