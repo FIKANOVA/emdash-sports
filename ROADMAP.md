@@ -23,10 +23,15 @@ Get the plugins and the starter into clubs' hands.
 
 - The publishing guide in `RELEASING.md`, with packages that are ready for npm
   and plugin icons for the registry listing.
-- The founder signs in to the Granara publisher account
-  (`granara.bsky.social`) and pins its DID in the manifests.
-- The three plugins on the EmDash registry, `@matchsheet/*` on npm, and the
-  club starter as a template repository. Published by hand by the founder.
+- The founder signs in to the Gridnara publisher account
+  (`gridnara.bsky.social`); its DID is already pinned in the manifests.
+- The three plugins on the EmDash registry and `@matchsheet/*` on npm,
+  published by hand by the founder.
+- The club starter as Gridnara's second template: its own public repository
+  with a Deploy to Cloudflare button, a demo at
+  `matchsheet.templates.fikanova.com` and a page on templates.fikanova.com.
+- A Gridnara plugins page (plugins.fikanova.com) that sends visitors to the
+  registry listings.
 - The repository goes public, with `main` and release tags protected and
   two-factor sign-in on for the GitHub organisation.
 - The security address tested.
@@ -57,9 +62,9 @@ Closes: MS-24 to MS-29.
 
 ## v0.3: live docs and demo (February 2027)
 
-- `matchsheet.dev` registered. `docs.matchsheet.dev` and
-  `demo.matchsheet.dev` on their own Workers, so the preview addresses stop
-  showing a personal name.
+- The docs on their own address (`matchsheet.dev`, or a fikanova.com
+  subdomain if you would rather not register a domain), so the preview
+  addresses stop showing a personal name.
 - "Ask the docs" through Cloudflare AI Search, a docs MCP endpoint and
   `llms.txt`.
 - A demo sign-in (Contributor role, scoped by Roles) and a nightly reset of
