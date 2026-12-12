@@ -1,10 +1,12 @@
 # Spec: MatchSheet
-Status: Draft        Date: 2026-11-21
-Client: internal (Fikanova product; Nondies RFC is the first user)        Type: tool (open-source plugin suite, starter site, docs, demo)
+Status: Draft        Date: 2026-11-21 (amended 12 December 2026)
+Client: internal (Fikanova product, independent of any one club)        Type: tool (open-source plugin suite, starter site, docs, demo)
 
 ## Problem
 
-Clubs that want an EmDash site have nothing for sport. The EmDash plugin registry returns no results for "sports" (checked 21 November 2026). Fikanova already wrote three plugins for Nondies (`emdash-sports`, `emdash-matchday`, `emdash-roles` in `packages/` of FIKANOVA/Nondies-site), but they are rugby-only, they read collections by Nondies' names, and none is published. MatchSheet turns them into one open-source suite that any club in any supported sport can install to set up and run its site. Nondies then installs MatchSheet from the registry like any other club.
+Clubs that want an EmDash site have nothing for sport. The EmDash plugin registry returns no results for "sports" (checked 21 November 2026). Fikanova first wrote three plugins inside one club's site (`emdash-sports`, `emdash-matchday`, `emdash-roles`), but they were rugby-only, read collections by that site's names, and none was published. MatchSheet turns them into one open-source suite that any club in any supported sport can install to set up and run its site.
+
+**Amendment, 12 December 2026:** MatchSheet is fully independent of the Nondies site. Nondies takes its sports data from WTL (ADR 0001 in FIKANOVA/Nondies-site), so it is not a MatchSheet user and there is no Nondies migration (former scope item 12 and MS-23 are dropped).
 
 ## Users
 
@@ -63,7 +65,7 @@ The sports plugin knows nothing about any one sport. A **sport pack** is data pl
 Plugins never hard-code collection names.
 - Each plugin's settings map roles to collections, for example `fixtures → fixtures_results`, `teams → clubs`.
 - `templates/club` creates collections with the default names, so a fresh site needs no mapping.
-- An existing site, such as Nondies, maps its own names.
+- An existing site maps its own names.
 
 ### M4. Match events are the one format
 
@@ -125,10 +127,19 @@ The starter is MatchSheet's first template, so it sets the pattern for every spo
 - **Tables** take their columns from the sport pack, plus recent form (last five) on wider screens, crests, our club's row highlighted, and optional zones per competition ("1-4: Semi-finals; 6: Relegation play-off") drawn as coloured bars with a key. Pool competitions show one table per pool.
 - **Competition sport field** picks the sport pack when the plugin settings have no line for that competition.
 
+### M10. Implementation standards for the starter (decided 12 December 2026)
+
+From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-implementation.md`). The look stays as M9; this is how it is built, so the starter is clean enough to publish.
+
+- **Styles:** `styles/tokens.css` (`@layer tokens`), `styles/base.css` (`@layer base`) and an unlayered `styles/theme.css`, the one file a club edits. Layer order is declared once: `@layer tokens, base, components;`. Each component owns a scoped `<style>` in `@layer components`. No literal colours in components.
+- **Components render; they do not query.** Pages read through `lib/queries.ts` (filtered, ordered and limited in the database), shape through pure `lib/view/` functions, and pass plain data down. The site context is loaded once per request (`lib/request.ts`); the layout never queries.
+- **One match hero** for the home page's next or live match and the match page.
+- **Caching:** every public content page passes EmDash cache hints; public routes have route rules on Cloudflare; the admin and API are never cached; a live match has a short lifetime.
+
 ## Scope
 
 1. Create the repository structure in M1, with a workspace, CI (typecheck, unit tests, plugin validation, bundle validation, demo build) and the repository files: README, LICENSE (MIT), `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`, CHANGELOGs.
-2. Extract `emdash-sports`, `emdash-matchday` and `emdash-roles` from FIKANOVA/Nondies-site with their history (`git subtree split`). Scan the full history for secrets and personal data before the first push.
+2. Extract `emdash-sports`, `emdash-matchday` and `emdash-roles` from FIKANOVA/Nondies-site with their history (`git subtree split`). Scan the full history for secrets and personal data before the first push, and check that no club data, WTL material, shop or GM code came across.
 3. `packages/core`: the sport-pack contract, the match-event model, score derivation, table computation with tie-breakers, and pools-to-knockout seeding, all as pure functions with unit tests.
 4. Sport packs: rugby union 15s, rugby sevens and football.
 5. `packages/sports` 1.0: fixtures, results, tables and calendar feeds, built on core, with collection names from settings (M3).
@@ -138,7 +149,7 @@ The starter is MatchSheet's first template, so it sets the pattern for every spo
 9. `apps/docs`: Starlight docs with the features in M7, and content covering getting started, each plugin, sport packs, writing a sport pack, roles and their limits, and upgrading.
 10. `apps/demo`: the demo club in M7, with a nightly reset.
 11. Registry releases of the three plugins through automated releases (M8), with listings carrying an icon, screenshots and the keywords "sports, rugby, football, fixtures, results, league table, club".
-12. A migration note for Nondies: settings that map its collection names, replacing the `packages/` copies in FIK-29 with registry installs.
+12. Implementation standards for the starter and demo (M10).
 
 ## Non-goals
 
@@ -159,21 +170,21 @@ The starter is MatchSheet's first template, so it sets the pattern for every spo
 - **Licence:** MIT. EmDash is MIT too, so its docs structure may be reused with attribution, but not its branding.
 - **Privacy:** fictional data only. History is scanned before the repository goes public, and anything personal or secret found is removed from history before the first push.
 - **House style:** British English in code, docs and copy. The demo and docs are mobile-first at 360px.
-- **Production:** no deploys to any Nondies production resource. Docs and demo deploy to their own Workers in the Fikanova account (`2e98a4f98d5c9c9c2013953df149748b`), after confirming the account.
-- **Plugin code has one home:** this repository. The Nondies site installs released versions only.
+- **Production:** no deploys to any club's production resources. Docs and demo deploy to their own Workers in the Fikanova account (`2e98a4f98d5c9c9c2013953df149748b`), after confirming the account.
+- **Plugin code has one home:** this repository. Sites install released versions only.
 
 ## Acceptance criteria
 
 ### Repository and safety
 - [ ] **MS-1** The repository has the M1 layout. `pnpm install && pnpm -r test && pnpm -r build` passes on a clean clone.
 - [ ] **MS-2** A full-history secret scan (`betterleaks` in git mode, or `gitleaks detect` over all commits) is clean before the first push. The scan output is recorded in the first PR.
-- [ ] **MS-3** No real person's name, photo, phone number or email appears in the repository, its history, the docs or the demo (checked by review and a search for Nondies player names).
+- [ ] **MS-3** No real person's name, photo, phone number or email appears in the repository, its history, the docs or the demo (checked by review and a search for the source club's player names).
 - [ ] **MS-4** `main` and release tags are protected. 2FA is on for the GitHub organisation. `SECURITY.md` gives a contact address that receives mail (tested).
 
 ### Core and sport packs
 - [ ] **MS-5** `packages/core` has no imports from `emdash`, `astro` or `cloudflare:*`.
 - [ ] **MS-6** For every built-in pack, unit tests cover score derivation from events, every points scheme, every bonus rule and every tie-breaker.
-- [ ] **MS-7** The rugby union 15s pack reproduces today's `emdash-sports` results: a recorded set of Nondies-shaped fictional fixtures gives an identical table before and after.
+- [ ] **MS-7** The rugby union 15s pack reproduces today's `emdash-sports` results: a recorded set of fictional fixtures in the original plugin's shape gives an identical table before and after.
 - [ ] **MS-8** The football pack computes a 3/1/0 table with goal difference and goals scored as tie-breakers, with no rugby concepts (tries, bonus points) in its definition.
 - [ ] **MS-9** A match entered as a final score with no events produces the same table position as the equivalent events, with event-dependent bonuses counted as zero.
 
@@ -197,7 +208,7 @@ The starter is MatchSheet's first template, so it sets the pattern for every spo
 - [ ] **MS-22** A registry search for "sports" returns MatchSheet Sports.
 
 ### Nondies migration
-- [ ] **MS-23** The Nondies full site (FIK-29) on staging runs the registry releases instead of `packages/`, with its collection names mapped in settings, and its tables match the pre-migration tables.
+- **MS-23** Dropped 12 December 2026: Nondies uses WTL, not MatchSheet. The ID is not reused.
 
 ### Standing criteria for the web builds (docs and demo)
 - [ ] Works at 360px width first, and at 1440px.
@@ -206,6 +217,13 @@ The starter is MatchSheet's first template, so it sets the pattern for every spo
 - [ ] No secrets in the repository.
 
 - [ ] **MS-24** The starter's home, fixtures, results, table, match and team pages follow M9 at 360px and 1440px: no sideways page scroll, kit band and crests in club colours, form and zones shown, pool tables for the sevens sample.
+
+### Implementation standards (M10)
+- [ ] **MS-25** Every public content page passes EmDash cache hints, and every public route has a route rule.
+- [ ] **MS-26** No page loads a whole collection: fixture lists are filtered, ordered and limited in the database.
+- [ ] **MS-27** Component styles are scoped; global CSS is limited to tokens, base and theme; a rebrand needs only `theme.css` and the club's colour fields.
+- [ ] **MS-28** Helpers and view functions have unit tests; key components have render tests.
+- [ ] **MS-29** CI checks the deployed preview at 360 and 1440px: no sideways scroll, no console errors, and an accessibility scan.
 
 ## Open questions
 
@@ -216,9 +234,7 @@ Each question has the working assumption the build follows unless the founder sa
 3. **Organisation.** Assumed the repository sits under FIKANOVA. A separate `matchsheet` GitHub organisation (the name was free on 21 November) would make the product feel independent of the agency.
 4. **Domain price.** `matchsheet.dev` was unregistered on 21 November (RDAP). Assumed it is a standard-price registration; the founder confirms the price at Cloudflare Registrar before buying.
 5. **Licence for sport packs contributed by others.** Assumed MIT for everything, with contributions under the same licence (no CLA).
-6. **Nondies docs.** Assumed `docs.nondies.co.ke` stays a private club handbook and links to `docs.matchsheet.dev` for plugin reference.
-7. **Linear.** Assumed one Linear project "MatchSheet" in team FIK, with one issue per scope item.
-8. **Existing sports plugin storage.** Assumed today's `standings` and `overrides` storage is migrated by a one-off plugin route on upgrade, so Nondies loses no manual overrides.
+6. **Linear.** Assumed one Linear project "MatchSheet" in team FIK, with one issue per scope item.
 
 ## What the founder must do (not automatable)
 
