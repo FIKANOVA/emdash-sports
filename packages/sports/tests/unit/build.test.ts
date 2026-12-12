@@ -80,7 +80,7 @@ describe("built plugin", () => {
 		expect(String(manifest.description)).toMatch(/results/);
 		expect(manifest.license).toBe("MIT");
 		expect(manifest.repo).toBe("https://github.com/FIKANOVA/emdash-sports");
-		expect(manifest.publisher).toBe("did:plc:replace-with-fikanova-atmosphere-did");
+		expect(manifest.publisher).toBe("did:plc:ekkmne66msf7uy7pwxu2i5e3");
 	});
 
 	it("settings schema defaults match DEFAULT_SETTINGS", () => {

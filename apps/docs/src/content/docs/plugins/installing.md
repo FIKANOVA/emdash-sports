@@ -31,7 +31,7 @@ EmDash 1.5 runs a plugin's save and publish checks only when it declares `conten
 4. Read the consent dialog. It lists exactly the capabilities in the table above. If it lists anything else, stop and report it (see [Security](/project/security/)).
 5. Open the plugin's settings. A site created from the club template needs no changes; other sites map their own collection names.
 
-The registry listings appear after the first release, which is made by GitHub Actions with provenance, never from a laptop.
+The registry listings appear after the first release, published under the Gridnara account (`gridnara.bsky.social`).
 
 ## From npm (sandboxed, in code)
 

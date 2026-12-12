@@ -1,6 +1,6 @@
 # MatchSheet demo
 
-The public demo club (`demo.matchsheet.dev` once the domain exists): a
+The public demo club (`matchsheet.templates.fikanova.com` once its custom domain is added): a
 fictional rugby union club, Kestrelmoor RFC, with one senior team in the
 fictional six-club Westmere Premiership, a season of fixtures and results,
 and a table worked out by MatchSheet Sports. It is reset from its seed every
@@ -96,7 +96,7 @@ Goal (SPEC M7, MS-19): visitors can try the editor with one shared account
 that can write drafts in a few collections and cannot publish, delete or
 edit anything else, and whatever they do is wiped nightly.
 
-**The account.** One EmDash user, `demo@matchsheet.dev`, with the
+**The account.** One EmDash user, `demo@fikanova.com`, with the
 **Contributor** role (20). Contributors create entries and edit their own
 drafts but cannot publish, and cannot delete other people's entries.
 
@@ -128,7 +128,7 @@ shared. Options, in order of preference:
 **Setting it up** (founder or admin, after the demo is deployed; no accounts
 have been created):
 
-1. In the demo admin, Users, invite `demo@matchsheet.dev` as Contributor and
+1. In the demo admin, Users, invite `demo@fikanova.com` as Contributor and
    complete the invite (or let the provider in option 1 create it).
 2. Note the user's EmDash id, and create an Admin API token.
 3. Preview the requests, then apply them:
@@ -185,8 +185,8 @@ A new deployment starts empty until someone finishes the setup wizard at
 `/_emdash/admin/setup`, which also applies the demo seed. Until then the
 first visitor to that page can claim the admin account, so finish it straight
 after deploying. Production deploys go through CI, not a laptop. Add
-`demo.matchsheet.dev` as a Workers custom domain once `matchsheet.dev` is
-registered.
+`matchsheet.templates.fikanova.com` as a Workers custom domain (a DNS record on the
+fikanova.com zone, so the founder approves it first).
 
 ## Gaps
 

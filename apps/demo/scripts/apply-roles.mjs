@@ -17,7 +17,7 @@ import { rolesRequests } from "./roles-plan.mjs";
 
 const config = JSON.parse(readFileSync(new URL("../config/roles.json", import.meta.url), "utf8"));
 const apply = process.argv.includes("--apply");
-const base = process.env.MATCHSHEET_DEMO_URL ?? "https://demo.matchsheet.dev";
+const base = process.env.MATCHSHEET_DEMO_URL ?? "https://matchsheet.templates.fikanova.com";
 const token = process.env.EMDASH_TOKEN ?? "";
 const demoUserId = process.env.DEMO_USER_ID ?? "<DEMO_USER_ID>";
 

@@ -18,7 +18,8 @@
     "LICENSE",
     "README.md",
     "CHANGELOG.md",
-    "AGENTS.md"
+    "AGENTS.md",
+    "icon.png"
   ],
   "scripts": {
     "build": "emdash-plugin build",
@@ -34,6 +35,7 @@
   "devDependencies": {
     "@emdash-cms/plugin-cli": "0.13.6",
     "@emdash-cms/plugin-test": "0.2.12",
+    "@matchsheet/core": "workspace:*",
     "emdash": "1.5.0",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"
@@ -47,7 +49,12 @@
     "sports",
     "club"
   ],
-  "dependencies": {
-    "@matchsheet/core": "workspace:*"
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FIKANOVA/emdash-sports.git",
+    "directory": "packages/roles"
   }
 }
