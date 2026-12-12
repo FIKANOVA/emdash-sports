@@ -1,6 +1,6 @@
 # MatchSheet club starter
 
-An EmDash 1.5 and Astro 7 website for a sports club, on Cloudflare Workers
+An EmDash 1.7 and Astro 7 website for a sports club, on Cloudflare Workers
 with D1, R2 and the Worker Loader plugin sandbox. It comes with the three
 MatchSheet plugins (Sports, Matchday, Roles) registered as sandboxed
 plugins, collections for everything a club publishes, and sample content for

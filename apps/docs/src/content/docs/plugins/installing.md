@@ -1,6 +1,6 @@
 ---
 title: Installing from the registry
-description: Install MatchSheet Sports, Matchday and Roles into an existing EmDash 1.5 site from the plugin registry or from npm.
+description: Install MatchSheet Sports, Matchday and Roles into an existing EmDash 1.7 site from the plugin registry or from npm.
 ---
 
 Each MatchSheet plugin is a separate sandboxed plugin with its own version. Install only the ones you need. They share data through your collections, not through each other's storage.
@@ -14,12 +14,12 @@ Each MatchSheet plugin is a separate sandboxed plugin with its own version. Inst
 None of them declares allowed hosts, so none can make network requests.
 
 :::note[Why Roles asks for content:write]
-EmDash 1.5 runs a plugin's save and publish checks only when it declares `content:write` and `hooks.content-policy:register`. Roles needs those checks to enforce anything, so it declares both. It never creates, edits or deletes content itself. See [Roles: capabilities](/plugins/roles/#capabilities).
+EmDash runs a plugin's save and publish checks only when it declares `content:write` and `hooks.content-policy:register`. Roles needs those checks to enforce anything, so it declares both. It never creates, edits or deletes content itself. See [Roles: capabilities](/plugins/roles/#capabilities).
 :::
 
 ## What you need
 
-- An EmDash 1.5 site.
+- An EmDash 1.7 site.
 - The plugin sandbox. On Cloudflare that is the Worker Loader sandbox runner, which needs the Workers Paid plan. See EmDash's [plugin sandbox](https://docs.emdashcms.com/deployment/plugin-sandbox/) page.
 - For Matchday, an email provider configured on the site.
 
@@ -31,7 +31,7 @@ EmDash 1.5 runs a plugin's save and publish checks only when it declares `conten
 4. Read the consent dialog. It lists exactly the capabilities in the table above. If it lists anything else, stop and report it (see [Security](/project/security/)).
 5. Open the plugin's settings. A site created from the club template needs no changes; other sites map their own collection names.
 
-The registry listings appear after the first release, which is made by GitHub Actions with provenance, never from a laptop.
+The registry listings appear after the first release, published under the Gridnara account (`gridnara.bsky.social`).
 
 ## From npm (sandboxed, in code)
 

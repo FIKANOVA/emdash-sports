@@ -18,7 +18,8 @@
     "LICENSE",
     "README.md",
     "CHANGELOG.md",
-    "AGENTS.md"
+    "AGENTS.md",
+    "icon.png"
   ],
   "scripts": {
     "build": "emdash-plugin build",
@@ -29,12 +30,13 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "emdash": ">=1.5.0"
+    "emdash": ">=1.7.1"
   },
   "devDependencies": {
-    "@emdash-cms/plugin-cli": "0.13.6",
-    "@emdash-cms/plugin-test": "0.2.12",
-    "emdash": "1.5.0",
+    "@emdash-cms/plugin-cli": "0.13.9",
+    "@emdash-cms/plugin-test": "0.2.15",
+    "@matchsheet/core": "workspace:*",
+    "emdash": "1.7.1",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"
   },
@@ -49,7 +51,12 @@
     "preference-centre",
     "club"
   ],
-  "dependencies": {
-    "@matchsheet/core": "workspace:*"
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FIKANOVA/emdash-sports.git",
+    "directory": "packages/matchday"
   }
 }

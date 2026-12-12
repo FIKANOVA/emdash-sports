@@ -2,15 +2,15 @@
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
 	"slug": "sports",
-	// PLACEHOLDER. Replace with the Fikanova Atmosphere account DID before the
-	// first registry release (SPEC M8, founder task FD-9). `build`, `validate`
-	// and `bundle` do not check it; `publish` and automated-release setup
-	// refuse to run when it does not match the signed-in account.
-	"publisher": "did:plc:replace-with-fikanova-atmosphere-did",
+	// Publisher: Gridnara, Fikanova's templates and plugins brand, on the
+	// Atmosphere account gridnara.bsky.social, pinned by its DID as the registry
+	// expects. Fikanova Limited stays the author and security contact.
+	// `publish` refuses to run unless the signed-in account has this DID.
+	"publisher": "did:plc:ekkmne66msf7uy7pwxu2i5e3",
 
 	"license": "MIT",
-	"author": { "name": "Fikanova Limited", "url": "https://fikanova.co.ke" },
-	"security": { "email": "security@fikanova.co.ke" },
+	"author": { "name": "Fikanova Limited", "url": "https://fikanova.com" },
+	"security": { "email": "security@fikanova.com" },
 
 	"name": "MatchSheet Sports",
 	"description": "Fixtures, results, league tables and calendar feeds for any club and sport. Rugby union, sevens and football packs built in.",
@@ -18,6 +18,10 @@
 	// covered by the description; package.json carries the full list.
 	"keywords": ["sports", "rugby", "football", "fixtures", "league table"],
 	"repo": "https://github.com/FIKANOVA/emdash-sports",
+
+	// Listing images for the registry (256×256 icon). Screenshots go in
+	// images/ and are declared here before the first release.
+	"release": { "artifacts": { "icon": { "file": "./icon.png" } } },
 
 	"capabilities": ["content:read"],
 	"allowedHosts": [],

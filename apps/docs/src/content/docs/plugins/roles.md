@@ -4,7 +4,7 @@ description: Limit which collections each group of volunteers can save and publi
 ---
 
 :::danger[What roles cannot do]
-**MatchSheet Roles does not hide content.** EmDash 1.5 has no read hook, so every signed-in user can still see and open every collection their EmDash role allows.
+**MatchSheet Roles does not hide content.** EmDash 1.7 has no read hook, so every signed-in user can still see and open every collection their EmDash role allows.
 
 **MatchSheet Roles does not scope deletes.** EmDash's delete hook does not say who is deleting, so the plugin cannot allow a delete for one person and refuse it for another. Deletes follow the user's EmDash role only.
 
@@ -52,13 +52,13 @@ A worked example for a typical club is in [Giving volunteers access](/guides/rol
 | Capability | Why |
 |---|---|
 | `content:read` | Asked for by the spec; implied by `content:write`. |
-| `content:write` | EmDash 1.5 runs a plugin's `content:beforeSave` hook only if the plugin declares it. Roles never creates, edits or deletes content itself. |
-| `hooks.content-policy:register` | EmDash 1.5 runs the `beforePublish`, `beforeUnpublish` and `beforeSchedule` hooks only for plugins that declare it. |
+| `content:write` | EmDash runs a plugin's `content:beforeSave` hook only if the plugin declares it. Roles never creates, edits or deletes content itself. |
+| `hooks.content-policy:register` | EmDash runs the `beforePublish`, `beforeUnpublish` and `beforeSchedule` hooks only for plugins that declare it. |
 | `users:read` | Look up members by email and show their names on the admin page. |
 
 No network access: `allowedHosts` is empty.
 
-Without `content:write` and `hooks.content-policy:register`, EmDash 1.5.0 skips all four hooks and the plugin would enforce nothing. MatchSheet chose enforcement: the install consent dialog shows write access to content, but Roles never creates, edits or deletes content.
+Without `content:write` and `hooks.content-policy:register`, EmDash (1.5.0 to 1.7.1) skips all four hooks and the plugin would enforce nothing. MatchSheet chose enforcement: the install consent dialog shows write access to content, but Roles never creates, edits or deletes content.
 
 ## Storage
 

@@ -2,25 +2,30 @@
 	"$schema": "./node_modules/@emdash-cms/plugin-cli/schemas/emdash-plugin.schema.json",
 
 	"slug": "roles",
-	// Placeholder until the Fikanova Atmosphere account exists (SPEC M8, FD-9).
-	// Replace with that account's DID before the first publish; only
-	// `emdash-plugin publish` checks it.
-	"publisher": "did:plc:matchsheet-placeholder",
+	// Publisher: Gridnara, Fikanova's templates and plugins brand, on the
+	// Atmosphere account gridnara.bsky.social, pinned by its DID as the registry
+	// expects. Fikanova Limited stays the author and security contact.
+	// `publish` refuses to run unless the signed-in account has this DID.
+	"publisher": "did:plc:ekkmne66msf7uy7pwxu2i5e3",
 
 	"license": "MIT",
-	"author": { "name": "Fikanova Limited", "url": "https://fikanova.co.ke" },
-	"security": { "email": "security@fikanova.co.ke" },
+	"author": { "name": "Fikanova Limited", "url": "https://fikanova.com" },
+	"security": { "email": "security@fikanova.com" },
 
 	"name": "MatchSheet Roles",
 	"description": "Limit which collections each group of volunteers can save and publish in. Does not hide content or scope deletes.",
 	"keywords": ["roles", "permissions", "club", "volunteers", "sports"],
 	"repo": "https://github.com/FIKANOVA/emdash-sports",
 
-	// SPEC MS-12 lists only content:read and users:read. EmDash 1.5 silently
+	// SPEC MS-12 lists only content:read and users:read. EmDash silently
 	// skips a content:beforeSave hook without content:write, and the
 	// publication hooks without hooks.content-policy:register (HookPipeline
-	// HOOK_REQUIRED_CAPABILITY in emdash 1.5.0), so enforcement needs both.
+	// HOOK_REQUIRED_CAPABILITY, unchanged from 1.5.0 to 1.7.1), so enforcement needs both.
 	// The plugin never writes content itself. Founder decision pending.
+	// Listing images for the registry (256×256 icon). Screenshots go in
+	// images/ and are declared here before the first release.
+	"release": { "artifacts": { "icon": { "file": "./icon.png" } } },
+
 	"capabilities": ["content:read", "content:write", "hooks.content-policy:register", "users:read"],
 	"allowedHosts": [],
 	"storage": {

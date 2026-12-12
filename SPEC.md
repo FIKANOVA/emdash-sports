@@ -32,7 +32,7 @@ packages/matchday   sandboxed plugin: reminders and fan notifications
 packages/roles      sandboxed plugin: who can edit and publish which collections
 templates/club      starter site: collections, seed, pages for a club
 apps/docs           Starlight documentation (docs.matchsheet.dev)
-apps/demo           demo club site built from templates/club (demo.matchsheet.dev),
+apps/demo           demo club site built from templates/club (matchsheet.templates.fikanova.com),
                     also the integration-test site in CI
 ```
 
@@ -76,7 +76,7 @@ A match is a list of events: `{ type, team, playerRef?, playerName?, minute?, pe
 
 ### M5. Roles enforce writes and publishes, not visibility
 
-This is built on EmDash 1.5.0 hooks, checked in the installed type definitions on 21 November 2026:
+This is built on EmDash hooks, checked in the installed type definitions on 21 November 2026 (1.5.0) and again on 12 December 2026 (1.7.1, unchanged):
 - **Writes:** `content:beforeSave` carries `actor` (`id`, `role`, `source`), and a sandboxed plugin can reject a save with a reason of up to 500 characters.
 - **Publishing:** `content:beforePublish`, `beforeUnpublish` and `beforeSchedule` carry the actor and can cancel.
 - **Deletes:** `content:beforeDelete` has **no actor**, so roles cannot scope deletes per person.
@@ -88,7 +88,7 @@ The roles plugin therefore:
 - rejects any save or publish outside the actor's groups, whatever the source (admin, REST API, MCP or visual editor);
 - leaves EmDash Admins (role 50 or above) unrestricted;
 - treats a save with no actor as internal and lets it through, recording it in the plugin's audit storage;
-- declares `content:write` and `hooks.content-policy:register` only because EmDash 1.5.0 will not run these hooks without them (decided 22 November 2026), and never writes content;
+- declares `content:write` and `hooks.content-policy:register` only because EmDash (1.5.0 to 1.7.1) will not run these hooks without them (decided 22 November 2026), and never writes content;
 - documents plainly that it does not hide content and does not scope deletes, and recommends that scoped volunteers hold an EmDash role that cannot delete (Contributor or Author).
 
 ### M6. Matchday stays a separate plugin
@@ -97,7 +97,7 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 
 ### M7. Starter site, docs and demo
 
-- **`templates/club`** is an EmDash 1.5 site with collections for clubs and teams, competitions, fixtures, players, news, events and pages. It also has a seed for one fictional club and the three plugins preconfigured. A club starts from it with the EmDash template flow, or by cloning it.
+- **`templates/club`** is an EmDash 1.7 site with collections for clubs and teams, competitions, fixtures, players, news, events and pages. It also has a seed for one fictional club and the three plugins preconfigured. A club starts from it with the EmDash template flow, or by cloning it.
 - **`apps/docs`** is Starlight, structured like EmDash's own docs (Starlight 0.42, custom stylesheet, overridden `Head` and `PageFrame`), with:
   - "Ask the docs" through `@cloudflare/ai-search-snippet` and a Cloudflare AI Search instance over the docs;
   - a docs MCP server for AI coding tools;
@@ -106,12 +106,12 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 
   It has MatchSheet's own logo and colours, never EmDash's branding.
 - **`apps/demo`** is a fictional rugby union club with one senior team, a league of six fictional clubs, a season of fixtures and results, and a table. It is reset from its seed nightly by cron. Visitors browse it read-only. A shared demo login with the Contributor role, scoped by the roles plugin, lets visitors try editing; it is reset nightly too.
-- **Domains:** `matchsheet.dev` registered at Cloudflare Registrar by the founder. `docs.matchsheet.dev` and `demo.matchsheet.dev` are Workers custom domains. The apex redirects to the docs until there is a product page.
+- **Domains:** the demo is `matchsheet.templates.fikanova.com` (founder, 12 December 2026), following the Gridnara catalogue's `<slug>.templates.fikanova.com` scheme, with the starter listed on templates.fikanova.com. It is a Workers custom domain on the fikanova.com zone, so adding it needs founder approval. The docs stay planned for `docs.matchsheet.dev` once `matchsheet.dev` is registered.
 
 ### M8. Publishing and supply-chain safety
 
-- **Publisher:** Granara, Fikanova's parent company, on the Atmosphere account `granara.bsky.social` (FD-9, created 12 December 2026). It publishes MatchSheet's plugins and templates, and its handle (or DID, if the registry needs it) goes in every manifest's `publisher`. Fikanova Limited stays the author and security contact.
-- **Releases come only from GitHub Actions, on a version tag, with provenance.** Nothing is published from a laptop after the first release.
+- **Publisher:** Gridnara, Fikanova's templates and plugins brand, on the Atmosphere account `gridnara.bsky.social` (DID `did:plc:ekkmne66msf7uy7pwxu2i5e3`; FD-9, done 12 December 2026). It publishes MatchSheet's plugins and templates; its DID is pinned in every manifest's `publisher`. Templates are listed on Gridnara's catalogue (templates.fikanova.com) and plugins on its planned plugins page (plugins.fikanova.com). Fikanova Limited stays the author and security contact.
+- **Releases are published by hand by the founder** from a clean, up-to-date `main` (decided 12 December 2026; steps in `RELEASING.md`). Automated releases from GitHub Actions with provenance remain the aim for later versions (MS-21).
 - **Repository protection:** `main` is protected with required reviews and CI, release tags are protected, and 2FA is on for the GitHub organisation and the Atmosphere account.
 - **Versioning:** any change to a plugin's capabilities, allowed hosts or storage is a new version, and a major one when access widens.
 - **Size limits:** every plugin bundle passes `emdash-plugin bundle --validate-only` (256 KB total, 128 KB per file, 20 files, no Node built-ins).
@@ -151,7 +151,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 5. `packages/sports` 1.0: fixtures, results, tables and calendar feeds, built on core, with collection names from settings (M3).
 6. `packages/matchday` 1.0: today's features, with collection names and topics from settings.
 7. `packages/roles` 1.0: the enforcement in M5, with group and assignment management through Block Kit admin pages.
-8. `templates/club`: an EmDash 1.5 starter with collections, seed and pages.
+8. `templates/club`: an EmDash 1.7 starter with collections, seed and pages.
 9. `apps/docs`: Starlight docs with the features in M7, and content covering getting started, each plugin, sport packs, writing a sport pack, roles and their limits, and upgrading.
 10. `apps/demo`: the demo club in M7, with a nightly reset.
 11. Registry releases of the three plugins through automated releases (M8), with listings carrying an icon, screenshots and the keywords "sports, rugby, football, fixtures, results, league table, club".
@@ -162,7 +162,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 - Live in-match scoring. It is designed separately (Durable Object per match). It reuses the M4 event format, but it is not part of this spec.
 - Innings-based sports (cricket, baseball) and timed or ranked sports (athletics, swimming, golf).
 - Commerce, tickets and memberships. The shop stays site code in each club's site. DashCommerce is a separate project.
-- Hiding collections from users in the admin, and per-person delete rules. EmDash 1.5 offers no hook for either (M5).
+- Hiding collections from users in the admin, and per-person delete rules. EmDash 1.7 offers no hook for either (M5).
 - Native (npm) plugins, React admin pages and Portable Text match blocks. Everything here is sandboxed.
 - A hosted multi-club service, billing or club sign-up. Each club runs its own site.
 - WTL integration. Only the M4 format is kept compatible.
@@ -171,8 +171,8 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 
 ## Constraints
 
-- **Stack:** EmDash 1.5.0 and Astro 7, on Cloudflare Workers with D1, R2 and the Worker Loader sandbox runner (Workers Paid, active per FD-7). Docs on Starlight 0.42. pnpm and TypeScript strict.
-- **Registry:** sandboxed plugins only, within the bundle limits in M8. Publishing needs the Granara Atmosphere account, which only the founder can sign in to.
+- **Stack:** EmDash 1.7.1 (upgraded from 1.5.0 on 12 December 2026) and Astro 7, on Cloudflare Workers with D1, R2 and the Worker Loader sandbox runner (Workers Paid, active per FD-7). Docs on Starlight 0.42. pnpm and TypeScript strict.
+- **Registry:** sandboxed plugins only, within the bundle limits in M8. Publishing needs the Gridnara Atmosphere account, which only the founder can sign in to.
 - **Licence:** MIT. EmDash is MIT too, so its docs structure may be reused with attribution, but not its branding.
 - **Privacy:** fictional data only. History is scanned before the repository goes public, and anything personal or secret found is removed from history before the first push.
 - **House style:** British English in code, docs and copy. The demo and docs are mobile-first at 360px.
@@ -197,7 +197,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 ### Plugins
 - [ ] **MS-10** No plugin source contains a hard-coded collection name outside its settings defaults (checked by a test that greps the built bundle for the default names only in the settings module).
 - [ ] **MS-11** Each plugin passes `emdash-plugin validate` and `emdash-plugin bundle --validate-only`.
-- [ ] **MS-12** Sports declares only `content:read`. Matchday declares only `content:read` and `email:send`. Roles declares only `content:read`, `content:write`, `hooks.content-policy:register` and `users:read`: EmDash 1.5.0 skips `content:beforeSave` without `content:write` and the publish hooks without `hooks.content-policy:register` (founder decision, 22 November 2026: enforce). Roles never writes content itself. None declares `allowedHosts`.
+- [ ] **MS-12** Sports declares only `content:read`. Matchday declares only `content:read` and `email:send`. Roles declares only `content:read`, `content:write`, `hooks.content-policy:register` and `users:read`: EmDash (1.5.0 to 1.7.1) skips `content:beforeSave` without `content:write` and the publish hooks without `hooks.content-policy:register` (founder decision, 22 November 2026: enforce). Roles never writes content itself. None declares `allowedHosts`.
 - [ ] **MS-13** Roles, in a test site: a user in group "academy" saving a `news` entry is rejected with a readable reason, through the admin API and through MCP. The same user saving an `academy` entry succeeds. An Admin saving anything succeeds. Publishing outside the group is cancelled.
 - [ ] **MS-14** Roles documentation states, on the plugin's first docs page, that it does not hide content and does not scope deletes.
 - [ ] **MS-15** Matchday sends a pre-match reminder and a full-time result to an opted-in test address in the demo, and none to an address that has not confirmed.
@@ -205,12 +205,12 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 ### Starter, docs and demo
 - [ ] **MS-16** A new site created from `templates/club` runs locally with the three plugins active and the fictional seed visible, with no manual admin steps.
 - [ ] **MS-17** `docs.matchsheet.dev` serves the Starlight docs with working search, "Ask the docs", `llms.txt`, a docs MCP endpoint and "Edit page" links.
-- [ ] **MS-18** `demo.matchsheet.dev` serves the fictional club. After an edit made through the demo login, the nightly reset restores the seed (shown by one recorded reset).
+- [ ] **MS-18** `matchsheet.templates.fikanova.com` serves the fictional club. After an edit made through the demo login, the nightly reset restores the seed (shown by one recorded reset).
 - [ ] **MS-19** The demo login cannot publish, delete or edit outside its group (MS-13 rules applied to the demo).
 
 ### Registry
-- [ ] **MS-20** All three plugins install from the registry on a clean EmDash 1.5 site through the admin's Registry page, with the consent dialog listing exactly the MS-12 capabilities.
-- [ ] **MS-21** Each release was produced by the GitHub Actions workflow with provenance, not from a laptop (shown in the registry's release record).
+- [ ] **MS-20** All three plugins install from the registry on a clean EmDash 1.7 site through the admin's Registry page, with the consent dialog listing exactly the MS-12 capabilities.
+- [ ] **MS-21** Deferred (12 December 2026): first releases are published by hand without provenance. Once automated releases are set up, each release is produced by the GitHub Actions workflow with provenance (shown in the registry's release record).
 - [ ] **MS-22** A registry search for "sports" returns MatchSheet Sports.
 
 ### Nondies migration
@@ -244,7 +244,7 @@ Each question has the working assumption the build follows unless the founder sa
 
 ## What the founder must do (not automatable)
 
-1. ~~Create the Atmosphere account (FD-9).~~ Done 12 December 2026: Granara, `granara.bsky.social`. Still to do: sign in once with `emdash-plugin login` to confirm the handle.
+1. ~~Create the Atmosphere account (FD-9).~~ Done: Gridnara, `gridnara.bsky.social` (`did:plc:ekkmne66msf7uy7pwxu2i5e3`). Still to do: sign in once with `emdash-plugin login gridnara.bsky.social`.
 2. Register `matchsheet.dev` at Cloudflare Registrar.
 3. Approve making the repository public, after reviewing the MS-2 scan.
 4. Approve the first registry release of each plugin.
