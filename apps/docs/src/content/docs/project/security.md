@@ -23,7 +23,7 @@ If the consent dialog for a MatchSheet plugin lists anything beyond this table, 
 
 ## Supply chain
 
-- Releases are published under the Granara Atmosphere account (`granara.bsky.social`), Fikanova's parent company, from a clean `main` that passed CI. Install only plugins from that publisher.
+- Releases are published under the Gridnara Atmosphere account (`gridnara.bsky.social`), Fikanova's templates and plugins brand, from a clean `main` that passed CI. Install only plugins from that publisher.
 - `main` and release tags are protected, with required reviews and CI.
 - Two-factor authentication is on for the GitHub organisation and the publishing account.
 - A change to a plugin's capabilities, allowed hosts or storage is always a new version, and a major one when access widens, so EmDash asks for consent again.

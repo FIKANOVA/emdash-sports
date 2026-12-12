@@ -110,7 +110,7 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 
 ### M8. Publishing and supply-chain safety
 
-- **Publisher:** Granara, Fikanova's parent company, on the Atmosphere account `granara.bsky.social` (FD-9, created 12 December 2026). It publishes MatchSheet's plugins and templates, and its handle (or DID, if the registry needs it) goes in every manifest's `publisher`. Fikanova Limited stays the author and security contact.
+- **Publisher:** Gridnara, Fikanova's templates and plugins brand, on the Atmosphere account `gridnara.bsky.social` (DID `did:plc:ekkmne66msf7uy7pwxu2i5e3`; FD-9, done 12 December 2026). It publishes MatchSheet's plugins and templates; its DID is pinned in every manifest's `publisher`. Templates are listed on Gridnara's catalogue (templates.fikanova.com) and plugins on its planned plugins page (plugins.fikanova.com). Fikanova Limited stays the author and security contact.
 - **Releases are published by hand by the founder** from a clean, up-to-date `main` (decided 12 December 2026; steps in `RELEASING.md`). Automated releases from GitHub Actions with provenance remain the aim for later versions (MS-21).
 - **Repository protection:** `main` is protected with required reviews and CI, release tags are protected, and 2FA is on for the GitHub organisation and the Atmosphere account.
 - **Versioning:** any change to a plugin's capabilities, allowed hosts or storage is a new version, and a major one when access widens.
@@ -172,7 +172,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 ## Constraints
 
 - **Stack:** EmDash 1.5.0 and Astro 7, on Cloudflare Workers with D1, R2 and the Worker Loader sandbox runner (Workers Paid, active per FD-7). Docs on Starlight 0.42. pnpm and TypeScript strict.
-- **Registry:** sandboxed plugins only, within the bundle limits in M8. Publishing needs the Granara Atmosphere account, which only the founder can sign in to.
+- **Registry:** sandboxed plugins only, within the bundle limits in M8. Publishing needs the Gridnara Atmosphere account, which only the founder can sign in to.
 - **Licence:** MIT. EmDash is MIT too, so its docs structure may be reused with attribution, but not its branding.
 - **Privacy:** fictional data only. History is scanned before the repository goes public, and anything personal or secret found is removed from history before the first push.
 - **House style:** British English in code, docs and copy. The demo and docs are mobile-first at 360px.
@@ -244,7 +244,7 @@ Each question has the working assumption the build follows unless the founder sa
 
 ## What the founder must do (not automatable)
 
-1. ~~Create the Atmosphere account (FD-9).~~ Done 12 December 2026: Granara, `granara.bsky.social`. Still to do: sign in once with `emdash-plugin login` to confirm the handle.
+1. ~~Create the Atmosphere account (FD-9).~~ Done: Gridnara, `gridnara.bsky.social` (`did:plc:ekkmne66msf7uy7pwxu2i5e3`). Still to do: sign in once with `emdash-plugin login gridnara.bsky.social`.
 2. Register `matchsheet.dev` at Cloudflare Registrar.
 3. Approve making the repository public, after reviewing the MS-2 scan.
 4. Approve the first registry release of each plugin.

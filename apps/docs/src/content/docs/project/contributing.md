@@ -65,4 +65,4 @@ Every page has an **Edit page** link to its source in `apps/docs/src/content/doc
 
 ## Releases
 
-Releases are published by the maintainers from a clean `main` that passed CI, under the Granara publisher account. See `RELEASING.md` in the repository.
+Releases are published by the maintainers from a clean `main` that passed CI, under the Gridnara publisher account. See `RELEASING.md` in the repository.

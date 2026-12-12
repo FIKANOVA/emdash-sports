@@ -25,6 +25,6 @@ hook, and its delete hook does not say who is deleting.
 
 ## Supply chain
 
-Releases are published by Granara (Atmosphere account `granara.bsky.social`),
-Fikanova's parent company, from a clean `main` that passed CI. Check the
+Releases are published by Gridnara (Atmosphere account `gridnara.bsky.social`),
+Fikanova's templates and plugins brand, from a clean `main` that passed CI. Check the
 publisher before installing. See [RELEASING.md](RELEASING.md).
