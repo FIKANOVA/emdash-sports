@@ -1,0 +1,134 @@
+/* tokens.css: every colour, radius, shadow and font of the club starter.
+
+   The layer order (tokens, base, components) is declared once, in the <head>
+   of src/layouts/Base.astro, before any stylesheet loads. theme.css is not in
+   a layer, so anything a club sets there wins without !important.
+
+   Names follow shadcn/ui: a surface and the text on it come in pairs
+   (--card and --card-foreground). The club's own colours arrive on <html>
+   from the club marked "This is our club" and override the defaults below:
+   --club (main colour), --club-2 (second colour), --on-club (text on the
+   main colour) and --kit (the kit pattern as a background).
+
+   tests/tokens.test.ts checks that every text pair below keeps at least
+   4.5:1 contrast in both light and dark. Keep colours as #rrggbb so it can. */
+
+@layer tokens {
+	:root {
+		/* Surfaces and text */
+		--background: #f6f7f7;
+		--foreground: #101a1f;
+		--card: #ffffff;
+		--card-foreground: #101a1f;
+		--muted: #eff2f3;
+		--muted-foreground: #56646c;
+		--accent: #e9edee;
+		--accent-foreground: #101a1f;
+		--border: #e1e6e8;
+		--input: #cfd7da;
+		--ring: #101a1f;
+
+		/* The dark match panel (hero, scoreboard) in both themes */
+		--hero: #18262d;
+		--hero-foreground: #f3f6f7;
+		--hero-muted: #a9b8be;
+		--hero-border: #2c3f48;
+		--hero-accent: #22343c;
+		--hero-live: #ff9a93;
+
+		/* Results and states */
+		--win: #157347;
+		--draw: #5d6a72;
+		--loss: #b42a22;
+		--live: #c8281f;
+		--on-status: #ffffff;
+		--warning: #f8e7a6;
+		--warning-foreground: #4a3b06;
+		--card-yellow: #f2c230;
+
+		/* Table zones */
+		--zone-first: #1f6fd1;
+		--zone-second: #d98a14;
+		--zone-third: #7b52c9;
+		--zone-danger: #c23a30;
+
+		/* Demo banner */
+		--notice: #fff3c4;
+		--notice-foreground: #3d3205;
+
+		/* Club colours (overridden on <html>) */
+		--club: #17603f;
+		--club-2: #ffffff;
+		--on-club: #ffffff;
+		--kit: var(--club);
+
+		/* Shape */
+		--radius: 0.625rem;
+		--radius-sm: calc(var(--radius) - 4px);
+		--radius-md: calc(var(--radius) - 2px);
+		--radius-lg: var(--radius);
+		--radius-full: 999px;
+		--shadow-sm: 0 1px 2px 0 rgb(16 26 31 / 0.06);
+		--shadow: 0 1px 3px 0 rgb(16 26 31 / 0.08), 0 1px 2px -1px rgb(16 26 31 / 0.08);
+
+		/* Layout */
+		--gutter: 1rem;
+		--max: 76rem;
+
+		/* Type. --font-display is set by Astro's font loader (Geist). */
+		--font-sans: var(--font-display, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+		/* Weights: light and minimal. Nothing heavier than medium. */
+		--weight-light: 300;
+		--weight-normal: 400;
+		--weight-medium: 500;
+		--text-xs: 0.75rem;
+		--text-sm: 0.875rem;
+		--text-base: 1rem;
+		--text-lg: 1.125rem;
+		--text-xl: 1.25rem;
+		--text-2xl: 1.5rem;
+		--text-3xl: 1.875rem;
+		--text-4xl: 2.25rem;
+
+		color-scheme: light;
+	}
+
+	/* Dark mode follows the visitor's device. Club colours stay as they are;
+	   only the neutral surfaces and text change. */
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--background: #0b1114;
+			--foreground: #e8eef0;
+			--card: #111b20;
+			--card-foreground: #e8eef0;
+			--muted: #172429;
+			--muted-foreground: #9aabb2;
+			--accent: #1c2b31;
+			--accent-foreground: #e8eef0;
+			--border: #24343b;
+			--input: #304249;
+			--ring: #d5e0e4;
+
+			--hero: #142026;
+			--hero-border: #2a3d45;
+			--hero-accent: #1f3038;
+
+			--draw: #5b6870;
+			--warning: #4a3d10;
+			--warning-foreground: #f8e7a6;
+			--notice: #3b3315;
+			--notice-foreground: #f6e7b0;
+
+			--shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+			--shadow: 0 1px 3px 0 rgb(0 0 0 / 0.45), 0 1px 2px -1px rgb(0 0 0 / 0.45);
+
+			color-scheme: dark;
+		}
+	}
+
+	@media (min-width: 48rem) {
+		:root {
+			--gutter: 1.5rem;
+		}
+	}
+}

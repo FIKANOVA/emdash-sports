@@ -1,6 +1,8 @@
 ---
 import JsonLd from "../../components/JsonLd.astro";
-import MatchGrid from "../../components/MatchGrid.astro";
+import MatchGrid from "../../components/match/MatchGrid.astro";
+import Card from "../../components/ui/Card.astro";
+import SectionHead from "../../components/ui/SectionHead.astro";
 import Base from "../../layouts/Base.astro";
 import { COLLECTIONS, dbId, getEntry, isResult, isUpcoming, listAll, loadFixtures, num, slugOf, text } from "../../lib/content";
 import { plainText } from "../../lib/format";
@@ -47,26 +49,18 @@ const jsonld = sportsTeam({
 		{text(team.data.summary) && <p class="lede">{text(team.data.summary)}</p>}
 	</div>
 
-	<div class="grid two">
+	<div class="team-grid">
 		<div>
 			<section class="section" aria-labelledby="team-fixtures">
-				<div class="section-head">
-					<h2 id="team-fixtures">Next matches</h2>
-					<a href="/fixtures">All fixtures</a>
-				</div>
+				<SectionHead id="team-fixtures" title="Next matches" href="/fixtures" linkLabel="All fixtures" />
 				<MatchGrid fixtures={upcoming} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No fixtures scheduled." groupByDay={false} />
 			</section>
 			<section class="section" aria-labelledby="team-results">
-				<div class="section-head">
-					<h2 id="team-results">Recent results</h2>
-					<a href="/results">All results</a>
-				</div>
+				<SectionHead id="team-results" title="Recent results" href="/results" linkLabel="All results" />
 				<MatchGrid fixtures={results} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No results yet." groupByDay={false} />
 			</section>
 			<section class="section" aria-labelledby="team-squad">
-				<div class="section-head">
-					<h2 id="team-squad">Squad</h2>
-				</div>
+				<SectionHead id="team-squad" title="Squad" />
 				{squad.length === 0 && <p class="empty">No players listed yet.</p>}
 				<ul class="squad">
 					{
@@ -84,7 +78,7 @@ const jsonld = sportsTeam({
 			</section>
 		</div>
 		<aside>
-			<div class="panel">
+			<Card padded class="details">
 				<h2>Team details</h2>
 				<dl>
 					{
@@ -123,7 +117,62 @@ const jsonld = sportsTeam({
 					}
 				</dl>
 				{Array.isArray(team.data.about) && <PortableText value={team.data.about as never} />}
-			</div>
+			</Card>
 		</aside>
 	</div>
 </Base>
+
+<style>
+	@layer components {
+		.team-grid {
+			display: grid;
+			gap: 2rem;
+		}
+
+		.team-grid > * {
+			min-width: 0;
+		}
+
+		.squad {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+			gap: 0 1.25rem;
+		}
+
+		.squad li {
+			display: flex;
+			gap: 0.65rem;
+			padding: 0.5rem 0;
+			border-bottom: 1px solid var(--border);
+		}
+
+		.number {
+			font-weight: var(--weight-medium);
+			font-size: var(--text-lg);
+			min-width: 1.75rem;
+			color: var(--muted-foreground);
+		}
+
+		.details h2 {
+			font-size: var(--text-xl);
+		}
+
+		.details dt {
+			font-size: var(--text-xs);
+			color: var(--muted-foreground);
+		}
+
+		.details dd {
+			margin: 0 0 0.75rem;
+		}
+
+		@media (min-width: 48rem) {
+			.team-grid {
+				grid-template-columns: 3fr 2fr;
+			}
+		}
+	}
+</style>

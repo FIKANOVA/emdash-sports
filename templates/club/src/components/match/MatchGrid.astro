@@ -1,8 +1,8 @@
 ---
 // Match cards in a responsive grid, optionally grouped under day headings.
 import MatchCard from "./MatchCard.astro";
-import type { ClubMap, Fixture } from "../lib/content";
-import { formatLongDayHeading } from "../lib/format";
+import type { ClubMap, Fixture } from "../../lib/content";
+import { formatLongDayHeading } from "../../lib/format";
 
 interface Props {
 	fixtures: Fixture[];
@@ -67,3 +67,29 @@ const Heading = headingLevel;
 		</section>
 	))
 }
+
+<style>
+	@layer components {
+		.mg + .mg {
+			margin-top: 1.5rem;
+		}
+
+		.mg-day {
+			font-size: var(--text-lg);
+			margin: 1.25rem 0 0.75rem;
+		}
+
+		.mg-list {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+			gap: 0.75rem;
+		}
+
+		.mg-list > li {
+			display: flex;
+		}
+	}
+</style>

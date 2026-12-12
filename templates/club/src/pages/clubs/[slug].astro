@@ -3,16 +3,17 @@
 // (position, record, points, form), their next match, recent results, and
 // for opponents the record against our club. Match cards here mark this
 // club (underline, Won/Lost) rather than ours.
-import Crest from "../../components/Crest.astro";
+import ClubHero from "../../components/club/ClubHero.astro";
+import StandingCard from "../../components/club/StandingCard.astro";
 import JsonLd from "../../components/JsonLd.astro";
 import { PortableText } from "emdash/ui";
-import MatchCard from "../../components/MatchCard.astro";
-import MatchGrid from "../../components/MatchGrid.astro";
+import MatchCard from "../../components/match/MatchCard.astro";
+import MatchGrid from "../../components/match/MatchGrid.astro";
+import Card from "../../components/ui/Card.astro";
 import Base from "../../layouts/Base.astro";
 import { COLLECTIONS, dbId, getEntry, isResult, isUpcoming, loadFixtures, slugOf, text, toClub, type Fixture } from "../../lib/content";
 import { plainText } from "../../lib/format";
-import { FORM_WORDS, formFor } from "../../lib/form";
-import { kitBackground, kitOf } from "../../lib/kit";
+import { formFor } from "../../lib/form";
 import { competitionName, loadSiteContext } from "../../lib/site";
 import { loadStandings } from "../../lib/standings";
 import { parseZones, zoneFor } from "../../lib/zones";
@@ -31,14 +32,8 @@ const theirs = all.filter((f) => f.home === slug || f.away === slug);
 const now = new Date();
 const next = theirs.find((f) => isUpcoming(f, now)) ?? null;
 const recent = theirs.filter(isResult).reverse().slice(0, 4);
-const kit = kitOf(club);
 
 // Standing in each competition they have played in (per pool where there are pools).
-const ordinal = (n: number) => {
-	const s = ["th", "st", "nd", "rd"];
-	const v = n % 100;
-	return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
-};
 const standings = (
 	await Promise.all(
 		ctx.competitions.map(async (c) => {
@@ -92,22 +87,13 @@ const jsonld = {
 	location: club.ground ? { "@type": "Place", name: club.ground } : undefined,
 };
 const founded = text(entry.data.founded);
+const facts = [club.ground, founded ? `Founded ${founded}` : null, text(entry.data.colours)].filter((f): f is string => Boolean(f));
 ---
 
 <Base title={club.name} description={description} content={{ collection: COLLECTIONS.clubs, id: dbId(entry), slug }} home={ctx.home}>
 	<JsonLd slot="head" data={jsonld} />
 
-	<section class="club-hero" style={`--team:${kit.primary};--team-ink:${kit.ink};--team-kit:${kitBackground(kit, "0.375rem")}`}>
-		<Crest club={club} size="lg" />
-		<div>
-			<h1>{club.name}</h1>
-			<ul class="club-facts">
-				{club.ground && <li>{club.ground}</li>}
-				{founded && <li>Founded {founded}</li>}
-				{text(entry.data.colours) && <li>{text(entry.data.colours)}</li>}
-			</ul>
-		</div>
-	</section>
+	<ClubHero club={club} facts={facts} />
 
 	{
 		standings.length > 0 && (
@@ -115,41 +101,16 @@ const founded = text(entry.data.founded);
 				<h2 id="standing-heading">Standing</h2>
 				<div class="standing-grid">
 					{standings.map((s) => (
-						<a class="standing" href={`/competitions/${s.slug}`}>
-							<span class="standing-comp">
-								{s.name}
-								{s.pool && <span>{s.pool}</span>}
-							</span>
-							<span class="standing-pos">
-								<b>{ordinal(s.position)}</b>
-								<span>of {s.of}</span>
-							</span>
-							{s.zone && <span class={`standing-zone zone-${s.zone.tone}`}>{s.zone.label}</span>}
-							<dl class="standing-stats">
-								<div><dt>Played</dt><dd>{s.row.played}</dd></div>
-								<div><dt>Won</dt><dd>{s.row.won}</dd></div>
-								<div><dt>Drawn</dt><dd>{s.row.drawn}</dd></div>
-								<div><dt>Lost</dt><dd>{s.row.lost}</dd></div>
-								<div><dt>Difference</dt><dd>{s.row.pointsDiff > 0 ? `+${s.row.pointsDiff}` : s.row.pointsDiff}</dd></div>
-								<div><dt>Points</dt><dd>{s.row.points}</dd></div>
-							</dl>
-							{s.form.length > 0 && (
-								<span class="standing-form">
-									<span>Form</span>
-									<span class="form" aria-label={s.form.map((r) => FORM_WORDS[r]).join(", ")}>
-										{s.form.map((r) => (
-											<span class={`form-${r}`} aria-hidden="true">
-												<svg viewBox="0 0 16 16" width="12" height="12">
-													{r === "W" && <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />}
-													{r === "L" && <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />}
-													{r === "D" && <path d="M4 8h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />}
-												</svg>
-											</span>
-										))}
-									</span>
-								</span>
-							)}
-						</a>
+						<StandingCard
+							href={`/competitions/${s.slug}`}
+							competition={s.name}
+							pool={s.pool}
+							position={s.position}
+							of={s.of}
+							zone={s.zone}
+							record={s.row}
+							form={s.form}
+						/>
 					))}
 				</div>
 			</section>
@@ -169,11 +130,13 @@ const founded = text(entry.data.founded);
 			!isUs && h2h.length > 0 && (
 				<section class="section" aria-labelledby="club-h2h">
 					<h2 id="club-h2h">Against {ctx.home?.shortName ?? "us"}</h2>
-					<dl class="h2h">
-						<div><dt>{ctx.home?.shortName ?? "We"} won</dt><dd>{ourRecord.won}</dd></div>
-						<div><dt>Drawn</dt><dd>{ourRecord.drawn}</dd></div>
-						<div><dt>{club.shortName} won</dt><dd>{ourRecord.lost}</dd></div>
-					</dl>
+					<Card padded>
+						<dl class="h2h">
+							<div><dt>{ctx.home?.shortName ?? "We"} won</dt><dd>{ourRecord.won}</dd></div>
+							<div><dt>Drawn</dt><dd>{ourRecord.drawn}</dd></div>
+							<div><dt>{club.shortName} won</dt><dd>{ourRecord.lost}</dd></div>
+						</dl>
+					</Card>
 				</section>
 			)
 		}
@@ -197,3 +160,49 @@ const founded = text(entry.data.founded);
 		)
 	}
 </Base>
+
+<style>
+	@layer components {
+		.standing-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+			gap: 0.75rem;
+		}
+
+		.h2h {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 0.75rem;
+		}
+
+		.h2h div {
+			display: grid;
+		}
+
+		.h2h dt {
+			font-size: var(--text-xs);
+			color: var(--muted-foreground);
+		}
+
+		.h2h dd {
+			font-size: var(--text-xl);
+			font-weight: var(--weight-medium);
+		}
+
+		.club-grid {
+			display: grid;
+			gap: 0 1.5rem;
+			align-items: start;
+		}
+
+		.club-grid > * {
+			min-width: 0;
+		}
+
+		@media (min-width: 48rem) {
+			.club-grid:has(> :nth-child(2)) {
+				grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			}
+		}
+	}
+</style>

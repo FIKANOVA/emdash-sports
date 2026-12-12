@@ -1,0 +1,62 @@
+---
+// Recent form as round icons (tick, cross, dash), oldest first, with the
+// results written out for screen readers. The latest result is ringed.
+import Icon from "./Icon.astro";
+import { FORM_WORDS, type FormResult } from "../../lib/form";
+
+interface Props {
+	results: readonly FormResult[];
+}
+
+const { results } = Astro.props;
+const ICON = { W: "check", L: "cross", D: "dash" } as const;
+const TONE = { W: "won", L: "lost", D: "drawn" } as const;
+---
+
+<span class="form">
+	<span class="visually-hidden">{results.length ? `Last ${results.length}, oldest first: ${results.map((r) => FORM_WORDS[r]).join(", ")}` : "No results yet"}</span>
+	{
+		results.map((r) => (
+			<span class={`form-dot form-${TONE[r]}`}>
+				<Icon name={ICON[r]} size={12} />
+			</span>
+		))
+	}
+</span>
+
+<style>
+	@layer components {
+		.form {
+			display: inline-flex;
+			gap: 3px;
+		}
+
+		.form-dot {
+			display: inline-grid;
+			place-items: center;
+			width: 1.3rem;
+			height: 1.3rem;
+			border-radius: 50%;
+			color: var(--on-status);
+			background: var(--tone);
+		}
+
+		.form-dot:last-child {
+			box-shadow:
+				0 0 0 2px var(--card),
+				0 0 0 3.5px var(--tone);
+		}
+
+		.form-won {
+			--tone: var(--win);
+		}
+
+		.form-lost {
+			--tone: var(--loss);
+		}
+
+		.form-drawn {
+			--tone: var(--draw);
+		}
+	}
+</style>

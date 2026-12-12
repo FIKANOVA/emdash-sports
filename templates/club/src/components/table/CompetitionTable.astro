@@ -3,10 +3,11 @@
 // Competitions whose fixtures have pools get one table per pool.
 import StandingsTable from "./StandingsTable.astro";
 import TopScorers from "./TopScorers.astro";
-import { slugOf, text, type ClubMap, type Entry, type Fixture } from "../lib/content";
-import { loadStandings } from "../lib/standings";
-import { packFor } from "../lib/sport";
-import { parseZones } from "../lib/zones";
+import ZoneKey from "./ZoneKey.astro";
+import { slugOf, text, type ClubMap, type Entry, type Fixture } from "../../lib/content";
+import { loadStandings } from "../../lib/standings";
+import { packFor } from "../../lib/sport";
+import { parseZones } from "../../lib/zones";
 
 interface Props {
 	competition: Entry;
@@ -22,6 +23,7 @@ const name = text(competition.data.name) ?? slug;
 const zones = parseZones(competition.data.zones);
 const own = fixtures.filter((f) => f.competition === slug && (!season || !f.season || f.season === season));
 const pools = [...new Set(own.map((f) => f.pool).filter((p): p is string => p !== null))].sort();
+const hasPools = pools.length > 1;
 const tables = await Promise.all(
 	(pools.length > 0 ? pools : [null]).map(async (pool) => ({
 		pool,
@@ -34,25 +36,26 @@ const pack = packFor(text(competition.data.sport));
 const key = firstTable?.columns.map((c) => `${c.abbr} ${c.label.toLowerCase()}`).join(", ");
 ---
 
-<div class:list={["comp-body", { "has-pools": pools.length > 1 }]}>
-<div class:list={["tables", { pools: pools.length > 1 }]}>
-	{
-		tables.map((t) => (
-			<StandingsTable result={t.result} clubs={clubs} homeClub={homeClub} caption={name} zones={zones} fixtures={own} pool={t.pool} showKey={pools.length <= 1} />
-		))
-	}
+<div class:list={["comp-body", { "has-pools": hasPools }]}>
+	<div class:list={["tables", { pools: hasPools }]}>
+		{
+			tables.map((t) => (
+				<StandingsTable
+					result={t.result}
+					clubs={clubs}
+					homeClub={homeClub}
+					caption={name}
+					zones={zones}
+					fixtures={hasPools ? undefined : own}
+					pool={hasPools ? t.pool : null}
+					showKey={!hasPools}
+				/>
+			))
+		}
+	</div>
+	<TopScorers pack={pack} fixtures={own} clubs={clubs} homeClub={homeClub} />
 </div>
-<TopScorers pack={pack} fixtures={own} clubs={clubs} homeClub={homeClub} />
-</div>
-{
-	pools.length > 1 && zones.length > 0 && (
-		<ul class="zone-key" aria-label="Table zones">
-			{zones.map((z) => (
-				<li class={`zone-${z.tone}`}>{z.label}</li>
-			))}
-		</ul>
-	)
-}
+{hasPools && <ZoneKey zones={zones} />}
 {
 	firstTable && (
 		<p class="table-note">
@@ -66,3 +69,45 @@ const key = firstTable?.columns.map((c) => `${c.abbr} ${c.label.toLowerCase()}`)
 		</p>
 	)
 }
+
+<style>
+	@layer components {
+		.comp-body {
+			display: grid;
+			gap: 1.5rem;
+			align-items: start;
+			margin-top: 0.75rem;
+		}
+
+		/* The tables and the top scorers card are child components. */
+		.comp-body > :global(*) {
+			min-width: 0;
+		}
+
+		.tables {
+			display: grid;
+			gap: 1.5rem;
+		}
+
+		.table-note {
+			margin-top: 0.75rem;
+			font-size: var(--text-xs);
+			color: var(--muted-foreground);
+			max-width: 52rem;
+		}
+
+		@media (min-width: 64rem) {
+			.pools {
+				grid-template-columns: 1fr 1fr;
+			}
+
+			.comp-body:not(.has-pools):has(> :global(:nth-child(2))) {
+				grid-template-columns: minmax(0, 1fr) 19rem;
+			}
+
+			.has-pools > :global(:nth-child(2)) {
+				max-width: 28rem;
+			}
+		}
+	}
+</style>

@@ -1,0 +1,28 @@
+/* theme.css: your club's changes. This is the one file to edit.
+
+   It is not in a CSS layer, so whatever you set here beats the starter's own
+   styles (tokens, base and components layers) without !important. Your
+   club's main colour, second colour and kit pattern come from the club
+   marked "This is our club" in the admin; you do not need to set them here.
+
+   Every token is listed in src/styles/tokens.css. Some examples:
+
+   Rounder cards and buttons:
+   :root {
+     --radius: 1rem;
+   }
+
+   A warmer page background in light mode:
+   :root {
+     --background: #f8f5f0;
+   }
+
+   A darker match panel in dark mode:
+   @media (prefers-color-scheme: dark) {
+     :root {
+       --hero: #0a1013;
+     }
+   }
+
+   Keep text at least 4.5:1 against its background (run `pnpm test`, which
+   checks the starter's own tokens; check yours with any contrast checker). */

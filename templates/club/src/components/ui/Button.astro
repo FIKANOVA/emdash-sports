@@ -1,0 +1,78 @@
+---
+// A link styled as a button (shadcn's Button). Primary uses the club's main
+// colour; outline and ghost use the surrounding text colour, so they work on
+// cards and on the dark match panel alike.
+import Icon from "./Icon.astro";
+import type { IconName } from "../../lib/icons";
+
+interface Props {
+	href: string;
+	variant?: "primary" | "outline" | "ghost";
+	size?: "md" | "sm";
+	icon?: IconName;
+	download?: boolean;
+	rel?: string;
+	class?: string;
+}
+
+const { href, variant = "primary", size = "md", icon, download = false, rel, class: className } = Astro.props;
+---
+
+<a class:list={["button", `button-${variant}`, `button-${size}`, className]} href={href} download={download || undefined} rel={rel}>
+	{icon && <Icon name={icon} size={16} />}
+	<slot />
+</a>
+
+<style>
+	@layer components {
+		.button {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.5rem;
+			min-height: 44px;
+			padding: 0.5rem 1rem;
+			border-radius: var(--radius-md);
+			border: 1px solid transparent;
+			font-size: var(--text-sm);
+			font-weight: var(--weight-normal);
+			line-height: 1.2;
+			text-decoration: none;
+			white-space: nowrap;
+			transition:
+				background-color 0.15s,
+				border-color 0.15s;
+		}
+
+		.button-sm {
+			min-height: 36px;
+			padding: 0.35rem 0.75rem;
+		}
+
+		.button-primary {
+			background: var(--club);
+			color: var(--on-club);
+			box-shadow: var(--shadow-sm);
+		}
+
+		.button-primary:hover {
+			background: color-mix(in srgb, var(--club) 88%, var(--on-club));
+		}
+
+		.button-outline {
+			border-color: var(--input);
+			background: transparent;
+			color: var(--foreground);
+		}
+
+		.button-outline:hover,
+		.button-ghost:hover {
+			background: var(--accent);
+		}
+
+		.button-ghost {
+			background: transparent;
+			color: var(--foreground);
+		}
+	}
+</style>

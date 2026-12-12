@@ -1,6 +1,7 @@
 ---
 import JsonLd from "../components/JsonLd.astro";
-import CompetitionFixtures from "../components/CompetitionFixtures.astro";
+import CompetitionFixtures from "../components/match/CompetitionFixtures.astro";
+import Tabs from "../components/ui/Tabs.astro";
 import Base from "../layouts/Base.astro";
 import { involvesClub, isResult, loadFixtures } from "../lib/content";
 import { sportName, sportsEvent } from "../lib/jsonld";
@@ -23,11 +24,16 @@ const events = results
 	{events.length > 0 && <JsonLd slot="head" data={events} />}
 	<div class="page-head">
 		<h1>Results</h1>
-		<p class="lede">
-			{showAll ? "Every result in our competitions, newest first." : `Results for ${ctx.home?.name ?? ctx.title}, newest first.`}
-			{" "}
-			{showAll ? <a href="/results">Show only our matches</a> : <a href="/results?all=1">Show every club's results</a>}
-		</p>
+		<p class="lede">{showAll ? "Every result in our competitions, newest first." : `Results for ${ctx.home?.name ?? ctx.title}, newest first.`}</p>
+		<div class="actions">
+			<Tabs
+				label="Which results"
+				items={[
+					{ href: "/results", label: "Our matches", current: !showAll },
+					{ href: "/results?all=1", label: "Every club", current: showAll },
+				]}
+			/>
+		</div>
 	</div>
 	<CompetitionFixtures fixtures={results} ctx={ctx} empty="No results yet. They appear here as soon as a score is entered." />
 </Base>

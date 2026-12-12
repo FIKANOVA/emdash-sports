@@ -1,0 +1,37 @@
+---
+// A card (shadcn's Card): a bordered, rounded surface with a subtle shadow.
+// `padded` adds the standard inner spacing; leave it off when the content
+// (a table, a list of rows) brings its own.
+interface Props {
+	as?: "div" | "section" | "article" | "aside";
+	padded?: boolean;
+	class?: string;
+	[key: string]: unknown;
+}
+
+const { as: Tag = "div", padded = false, class: className, ...rest } = Astro.props;
+---
+
+<Tag class:list={["card", { padded }, className]} {...rest}><slot /></Tag>
+
+<style>
+	@layer components {
+		.card {
+			background: var(--card);
+			color: var(--card-foreground);
+			border: 1px solid var(--border);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-sm);
+		}
+
+		.padded {
+			padding: 1rem 1.1rem;
+		}
+
+		@media (min-width: 48rem) {
+			.padded {
+				padding: 1.25rem 1.5rem;
+			}
+		}
+	}
+</style>

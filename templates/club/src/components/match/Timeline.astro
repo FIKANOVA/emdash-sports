@@ -1,0 +1,260 @@
+---
+// The match centre: events as cards in match order, split by period, each
+// with an icon, the minute, the player (and their squad number and position
+// when they are in our squad) and the score after any scoring event.
+import Crest from "../ui/Crest.astro";
+import Icon from "../ui/Icon.astro";
+import MetaList from "../ui/MetaList.astro";
+import { clubName, type ClubMap, type Fixture } from "../../lib/content";
+import type { IconName } from "../../lib/icons";
+import { eventInfo, periodName, runningScores, type EventIcon, type SquadInfo } from "../../lib/sport";
+import type { SportPack } from "@matchsheet/core";
+
+interface Props {
+	fixture: Fixture;
+	clubs: ClubMap;
+	pack: SportPack;
+	/** Our players by name, for number, position and a link. */
+	squad?: Map<string, SquadInfo>;
+}
+
+const { fixture: f, clubs, pack, squad = new Map() } = Astro.props;
+const scores = runningScores(pack, f.events);
+const finalScore = scores[scores.length - 1] ?? { home: 0, away: 0 };
+
+type Row =
+	| { kind: "event"; index: number }
+	| { kind: "marker"; label: string; score: { home: number; away: number } | null };
+
+// Period markers: a heading before each period's events, a "Half time" style
+// marker between periods, and a final marker once the match is over.
+const rows: Row[] = [];
+let current: number | null = null;
+f.events.forEach((e, index) => {
+	const period = e.period ?? 1;
+	if (period !== current) {
+		if (current !== null) {
+			const before = index > 0 ? scores[index - 1] ?? null : null;
+			rows.push({ kind: "marker", label: pack.periods.count === 2 && current === 1 ? "Half time" : `End of ${periodName(pack, current).toLowerCase()}`, score: before });
+		}
+		rows.push({ kind: "marker", label: periodName(pack, period), score: null });
+		current = period;
+	}
+	rows.push({ kind: "event", index });
+});
+if (f.status === "ft" && f.events.length > 0) rows.push({ kind: "marker", label: "Full time", score: finalScore });
+const sideName = (side: "home" | "away") => clubName(clubs, side === "home" ? f.home : f.away, true);
+// Yellow and red cards share the card icon; their colour tells them apart.
+const ICON: Record<EventIcon, IconName> = { try: "try", kick: "kick", goal: "goal", yellow: "card", red: "card", sub: "sub", other: "dot" };
+---
+
+<ol class="tl">
+	{
+		rows.map((row) => {
+			if (row.kind === "marker") {
+				return (
+					<li class="tl-marker">
+						<span>{row.label}</span>
+						{row.score && (
+							<span class="tl-marker-score">
+								{row.score.home}–{row.score.away}
+							</span>
+						)}
+					</li>
+				);
+			}
+			const e = f.events[row.index];
+			if (!e) return null;
+			const info = eventInfo(pack, e.type);
+			const score = scores[row.index];
+			const slug = e.team === "home" ? f.home : f.away;
+			const club = clubs.get(slug);
+			const player = e.playerName ? squad.get(e.playerName) : undefined;
+			return (
+				<li class="ev" style={club?.primary ? `--side:${club.primary}` : undefined}>
+					<div class="ev-head">
+						<span class={`ev-icon ev-icon-${info.icon}`}>
+							<Icon name={ICON[info.icon]} size={18} />
+						</span>
+						<span class="ev-label">{info.label}</span>
+						<span class="ev-min">{e.minute !== null ? `${e.minute}′` : ""}</span>
+					</div>
+					<div class="ev-body">
+						<div class="ev-who">
+							{e.playerName ? (
+								<p class="ev-player">{player ? <a href={`/players/${player.slug}`}>{e.playerName}</a> : e.playerName}</p>
+							) : (
+								<p class="ev-player ev-player-team">
+									<Crest club={club} name={sideName(e.team)} />
+									{sideName(e.team)}
+								</p>
+							)}
+							{e.playerName && (
+								<p class="ev-team">
+									<Crest club={club} name={sideName(e.team)} size="xs" />
+									<MetaList>
+										<span>{sideName(e.team)}</span>
+										{player && (player.position || player.number !== null) && (
+											<span>
+												{player.position}
+												{player.number !== null && ` #${player.number}`}
+											</span>
+										)}
+									</MetaList>
+								</p>
+							)}
+						</div>
+						{info.points > 0 && score && (
+							<p class="ev-score" aria-label={`Score ${score.home} to ${score.away}`}>
+								<span class:list={{ now: e.team === "home" }}>{score.home}</span>
+								<span aria-hidden="true">–</span>
+								<span class:list={{ now: e.team === "away" }}>{score.away}</span>
+							</p>
+						)}
+					</div>
+				</li>
+			);
+		})
+	}
+</ol>
+
+<style>
+	@layer components {
+		.tl {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: grid;
+			gap: 0.6rem;
+		}
+
+		.tl-marker {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			margin: 0.6rem 0 0.1rem;
+			font-size: var(--text-xs);
+			font-weight: var(--weight-normal);
+			color: var(--muted-foreground);
+		}
+
+		.tl-marker::before,
+		.tl-marker::after {
+			content: "";
+			flex: 1;
+			height: 1px;
+			background: var(--border);
+		}
+
+		.tl-marker-score {
+			font-weight: var(--weight-medium);
+			font-size: var(--text-base);
+			color: var(--foreground);
+		}
+
+		.ev {
+			--side: var(--muted-foreground);
+			background: var(--card);
+			border: 1px solid var(--border);
+			border-left: 3px solid var(--side);
+			border-radius: var(--radius-md);
+			box-shadow: var(--shadow-sm);
+		}
+
+		.ev-head {
+			display: flex;
+			align-items: center;
+			gap: 0.6rem;
+			padding: 0.55rem 0.9rem;
+			border-bottom: 1px solid var(--border);
+		}
+
+		.ev-label {
+			font-weight: var(--weight-normal);
+			font-size: var(--text-sm);
+		}
+
+		.ev-min {
+			margin-left: auto;
+			font-weight: var(--weight-medium);
+			font-size: var(--text-sm);
+		}
+
+		.ev-icon {
+			display: inline-grid;
+			place-items: center;
+			width: 1.75rem;
+			height: 1.75rem;
+			border-radius: 50%;
+			background: var(--muted);
+			color: var(--foreground);
+			flex: none;
+		}
+
+		.ev-icon-try,
+		.ev-icon-goal {
+			background: var(--win);
+			color: var(--on-status);
+		}
+
+		.ev-icon-yellow {
+			color: var(--card-yellow);
+		}
+
+		.ev-icon-red {
+			color: var(--loss);
+		}
+
+		.ev-body {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			padding: 0.6rem 0.9rem 0.7rem;
+		}
+
+		.ev-who p {
+			margin: 0;
+		}
+
+		.ev-player {
+			font-weight: var(--weight-normal);
+		}
+
+		.ev-player-team {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.ev-player a {
+			text-decoration: none;
+		}
+
+		.ev-player a:hover {
+			text-decoration: underline;
+		}
+
+		.ev-team {
+			display: flex;
+			align-items: center;
+			gap: 0.45rem;
+			margin-top: 0.2rem !important;
+			font-size: var(--text-sm);
+			color: var(--muted-foreground);
+		}
+
+		.ev-score {
+			margin: 0;
+			display: flex;
+			gap: 0.2rem;
+			font-weight: var(--weight-medium);
+			font-size: var(--text-xl);
+			color: var(--muted-foreground);
+		}
+
+		.ev-score .now {
+			color: var(--foreground);
+		}
+	}
+</style>

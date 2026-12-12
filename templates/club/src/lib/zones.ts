@@ -34,3 +34,8 @@ export function parseZones(raw: unknown): Zone[] {
 export function zoneFor(zones: readonly Zone[], position: number): Zone | null {
 	return zones.find((z) => position >= z.from && position <= z.to) ?? null;
 }
+
+/** The CSS colour of a zone: one of the --zone-* tokens in tokens.css. */
+export function zoneColour(tone: ZoneTone): string {
+	return `var(--zone-${tone})`;
+}

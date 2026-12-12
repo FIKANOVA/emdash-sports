@@ -1,5 +1,6 @@
 ---
-import CompetitionTable from "../components/CompetitionTable.astro";
+import CompetitionTable from "../components/table/CompetitionTable.astro";
+import CompetitionHead from "../components/ui/CompetitionHead.astro";
 import Base from "../layouts/Base.astro";
 import { loadFixtures, slugOf, text } from "../lib/content";
 import { loadSiteContext } from "../lib/site";
@@ -24,14 +25,17 @@ const name = main ? (text(main.data.name) ?? slugOf(main)) : "Tables";
 	{
 		[main, ...others].filter((c) => c !== null).map((c) => (
 			<section class="comp" aria-labelledby={`table-${slugOf(c)}`}>
-				<div class="comp-head">
-					<h2 id={`table-${slugOf(c)}`}>
-						<a href={`/competitions/${slugOf(c)}`}>{text(c.data.name) ?? slugOf(c)}</a>
-					</h2>
-					{text(c.data.season) && <span class="comp-season">{text(c.data.season)}</span>}
-				</div>
+				<CompetitionHead id={`table-${slugOf(c)}`} name={text(c.data.name) ?? slugOf(c)} href={`/competitions/${slugOf(c)}`} season={text(c.data.season)} />
 				<CompetitionTable competition={c} clubs={ctx.clubs} fixtures={fixtures} homeClub={ctx.home?.slug ?? null} />
 			</section>
 		))
 	}
 </Base>
+
+<style>
+	@layer components {
+		.comp {
+			margin: 0 0 2.75rem;
+		}
+	}
+</style>

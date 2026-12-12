@@ -1,14 +1,17 @@
 ---
-import MatchGrid from "../components/MatchGrid.astro";
 import JsonLd from "../components/JsonLd.astro";
-import NextMatch from "../components/NextMatch.astro";
-import StandingsTable from "../components/StandingsTable.astro";
+import MatchGrid from "../components/match/MatchGrid.astro";
+import MatchHero from "../components/match/MatchHero.astro";
+import StandingsTable from "../components/table/StandingsTable.astro";
+import Card from "../components/ui/Card.astro";
+import Icon from "../components/ui/Icon.astro";
+import SectionHead from "../components/ui/SectionHead.astro";
 import Base from "../layouts/Base.astro";
 import { COLLECTIONS, involvesClub, isResult, isUpcoming, listAll, loadFixtures, slugOf, text } from "../lib/content";
 import { formatLongDate } from "../lib/format";
 import { sportName, sportsOrganization } from "../lib/jsonld";
 import { competitionName, competitionSport, loadSiteContext } from "../lib/site";
-import { loadStandings } from "../lib/standings";
+import { loadStandings, sportsRouteUrl } from "../lib/standings";
 import { parseZones } from "../lib/zones";
 
 export const prerender = false;
@@ -23,6 +26,7 @@ const upcoming = ours.filter((f) => f.status !== "live" && isUpcoming(f, now));
 const results = ours.filter(isResult).reverse();
 // The scoreboard: live match, else next match, else latest result.
 const featured = live ?? upcoming[0] ?? results[0] ?? null;
+const featuredIcs = featured ? sportsRouteUrl(Astro.url, "calendar", { id: featured.id }).href : null;
 const comingUp = upcoming.filter((f) => f !== featured).slice(0, 3);
 const recent = results.filter((f) => f !== featured).slice(0, 3);
 
@@ -44,14 +48,19 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 
 	{
 		featured ? (
-			<NextMatch fixture={featured} clubs={ctx.clubs} home={ctx.home} timeZone={ctx.timeZone} competition={competitionName(ctx, featured.competition)} />
+			<MatchHero
+				variant="home"
+				fixture={featured}
+				clubs={ctx.clubs}
+				timeZone={ctx.timeZone}
+				competition={competitionName(ctx, featured.competition)}
+				calendarUrl={featuredIcs}
+			/>
 		) : (
-			<section class="scoreboard is-empty">
-				<div class="scoreboard-head">
-					<h2>No matches yet</h2>
-				</div>
+			<Card as="section" padded class="no-match" aria-labelledby="no-match-heading">
+				<h2 id="no-match-heading">No matches yet</h2>
 				<p class="lede">Add fixtures in the admin and the next match appears here.</p>
-			</section>
+			</Card>
 		)
 	}
 
@@ -60,10 +69,7 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 			{
 				recent.length > 0 && (
 					<section class="section" aria-labelledby="results-heading">
-						<div class="section-head">
-							<h2 id="results-heading">Latest results</h2>
-							<a href="/results">All results</a>
-						</div>
+						<SectionHead id="results-heading" title="Latest results" href="/results" linkLabel="All results" />
 						<MatchGrid fixtures={recent} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={competitionNames} groupByDay={false} />
 					</section>
 				)
@@ -71,19 +77,13 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 			{
 				comingUp.length > 0 && (
 					<section class="section" aria-labelledby="next-heading">
-						<div class="section-head">
-							<h2 id="next-heading">Coming up</h2>
-							<a href="/fixtures">All fixtures</a>
-						</div>
+						<SectionHead id="next-heading" title="Coming up" href="/fixtures" linkLabel="All fixtures" />
 						<MatchGrid fixtures={comingUp} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={competitionNames} groupByDay={false} />
 					</section>
 				)
 			}
 			<section class="section" aria-labelledby="news-heading">
-				<div class="section-head">
-					<h2 id="news-heading">News</h2>
-					<a href="/news">All news</a>
-				</div>
+				<SectionHead id="news-heading" title="News" href="/news" linkLabel="All news" />
 				{stories.length === 0 && <p class="empty">No news yet. Stories you publish in the admin appear here.</p>}
 				<ul class="news-list">
 					{
@@ -109,12 +109,83 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 		</div>
 
 		<aside class="home-side" aria-labelledby="table-heading">
-			<div class="section-head">
-				<h2 id="table-heading">{main ? (text(main.data.name) ?? "Table") : "Table"}</h2>
-				<a href="/table">Full table</a>
-			</div>
+			<SectionHead id="table-heading" title={main ? (text(main.data.name) ?? "Table") : "Table"} href="/table" linkLabel="Full table" />
 			<StandingsTable result={table} clubs={ctx.clubs} homeClub={homeSlug} compact zones={main ? parseZones(main.data.zones) : []} />
-			<a class="side-link" href="/calendar">Add our fixtures to your phone's calendar</a>
+			<a class="side-link" href="/calendar">
+				<Icon name="calendar" size={16} />
+				Add our fixtures to your phone's calendar
+			</a>
 		</aside>
 	</div>
 </Base>
+
+<style>
+	@layer components {
+		.no-match {
+			margin: 0 0 2.5rem;
+		}
+
+		.home-grid {
+			display: grid;
+			gap: 0.5rem 2.5rem;
+		}
+
+		.home-grid > * {
+			min-width: 0;
+		}
+
+		.side-link {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+			min-height: 44px;
+			margin-top: 0.5rem;
+			font-weight: var(--weight-normal);
+			font-size: var(--text-sm);
+		}
+
+		.news-list {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		.news-list li {
+			padding: 1rem 0;
+			border-bottom: 1px solid var(--border);
+		}
+
+		.news-list li:first-child {
+			padding-top: 0.25rem;
+		}
+
+		.news-list h3 a {
+			text-decoration: none;
+		}
+
+		.news-list h3 a:hover {
+			text-decoration: underline;
+		}
+
+		.news-list li.lead h3 {
+			font-size: var(--text-2xl);
+		}
+
+		.news-list p {
+			margin-bottom: 0.4rem;
+			max-width: 40rem;
+		}
+
+		@media (min-width: 48rem) {
+			.home-grid {
+				grid-template-columns: minmax(0, 1fr) 22rem;
+				align-items: start;
+			}
+
+			.home-side {
+				position: sticky;
+				top: 1rem;
+			}
+		}
+	}
+</style>

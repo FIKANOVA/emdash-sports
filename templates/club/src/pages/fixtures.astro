@@ -1,6 +1,8 @@
 ---
 import JsonLd from "../components/JsonLd.astro";
-import CompetitionFixtures from "../components/CompetitionFixtures.astro";
+import CompetitionFixtures from "../components/match/CompetitionFixtures.astro";
+import Button from "../components/ui/Button.astro";
+import Tabs from "../components/ui/Tabs.astro";
 import Base from "../layouts/Base.astro";
 import { involvesClub, isUpcoming, loadFixtures } from "../lib/content";
 import { sportName, sportsEvent } from "../lib/jsonld";
@@ -23,13 +25,16 @@ const events = fixtures
 	{events.length > 0 && <JsonLd slot="head" data={events} />}
 	<div class="page-head">
 		<h1>Fixtures</h1>
-		<p class="lede">
-			{showAll ? "Every upcoming match in our competitions." : `Upcoming matches for ${ctx.home?.name ?? ctx.title}.`}
-			{" "}
-			{showAll ? <a href="/fixtures">Show only our matches</a> : <a href="/fixtures?all=1">Show every club's matches</a>}
-		</p>
+		<p class="lede">{showAll ? "Every upcoming match in our competitions." : `Upcoming matches for ${ctx.home?.name ?? ctx.title}.`}</p>
 		<div class="actions">
-			<a class="button ghost" href="/calendar">Add fixtures to your calendar</a>
+			<Tabs
+				label="Which matches"
+				items={[
+					{ href: "/fixtures", label: "Our matches", current: !showAll },
+					{ href: "/fixtures?all=1", label: "Every club", current: showAll },
+				]}
+			/>
+			<Button href="/calendar" variant="outline" icon="calendar">Add to your calendar</Button>
 		</div>
 	</div>
 	<CompetitionFixtures fixtures={fixtures} ctx={ctx} empty="No fixtures are scheduled yet. Check back once the season's draw is out." />

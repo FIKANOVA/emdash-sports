@@ -1,0 +1,94 @@
+---
+// A club crest: the uploaded image, or a monogram in the club's colours.
+// Decorative next to the club's name, so it is hidden from screen readers.
+// A parent can set --crest-outline to change the thin ring around monograms.
+import type { ImageValue } from "emdash";
+import { Image } from "emdash/ui";
+import type { Club } from "../../lib/content";
+import { kitOf, monogram } from "../../lib/kit";
+
+interface Props {
+	club: Club | null | undefined;
+	name?: string;
+	size?: "xs" | "sm" | "md" | "lg";
+}
+
+const { club, name, size = "sm" } = Astro.props;
+const label = club?.name ?? name ?? "";
+const kit = kitOf(club);
+const px = { xs: 18, sm: 24, md: 40, lg: 88 }[size];
+const hasImage = typeof club?.crest === "object" && club?.crest !== null;
+---
+
+{
+	hasImage ? (
+		<span class:list={["crest", `crest-${size}`]} aria-hidden="true">
+			<Image image={club?.crest as ImageValue} alt="" width={px} height={px} loading="lazy" placeholder={false} />
+		</span>
+	) : (
+		<span
+			class:list={["crest", "crest-mono", `crest-${size}`]}
+			style={`--crest-bg:${kit.primary};--crest-ring:${kit.secondary};--crest-ink:${kit.ink}`}
+			aria-hidden="true"
+		>
+			{monogram(label)}
+		</span>
+	)
+}
+
+<style>
+	@layer components {
+		.crest {
+			--size: 1.5rem;
+			flex: none;
+			display: inline-grid;
+			place-items: center;
+			width: var(--size);
+			height: var(--size);
+			border-radius: 50%;
+			overflow: hidden;
+		}
+
+		.crest :global(img) {
+			width: 100%;
+			height: 100%;
+			object-fit: contain;
+		}
+
+		.crest-xs {
+			--size: 1.125rem;
+		}
+
+		.crest-md {
+			--size: 2.5rem;
+		}
+
+		.crest-lg {
+			--size: 3.25rem;
+		}
+
+		.crest-mono {
+			background: var(--crest-bg);
+			color: var(--crest-ink);
+			box-shadow:
+				inset 0 0 0 calc(var(--size) * 0.07) var(--crest-ring),
+				0 0 0 var(--crest-outline-width, 1px) var(--crest-outline, color-mix(in srgb, var(--foreground) 18%, transparent));
+			font-weight: var(--weight-medium);
+			font-size: calc(var(--size) * 0.36);
+			line-height: 1;
+			letter-spacing: 0;
+		}
+
+		@media (min-width: 30rem) {
+			.crest-lg {
+				--size: 4.5rem;
+			}
+		}
+
+		@media (min-width: 48rem) {
+			.crest-lg {
+				--size: 5.5rem;
+			}
+		}
+	}
+</style>

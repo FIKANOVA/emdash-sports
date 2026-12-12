@@ -1,0 +1,73 @@
+---
+// A club page's header: crest and name on the club's main colour, with its
+// kit along the top edge, and a few facts underneath the name.
+import Crest from "../ui/Crest.astro";
+import type { Club } from "../../lib/content";
+import { kitBackground, kitOf } from "../../lib/kit";
+
+interface Props {
+	club: Club;
+	facts: string[];
+}
+
+const { club, facts } = Astro.props;
+const kit = kitOf(club);
+---
+
+<section class="club-hero" style={`--team:${kit.primary};--team-ink:${kit.ink};--team-kit:${kitBackground(kit, "0.375rem")}`}>
+	<Crest club={club} size="lg" />
+	<div>
+		<h1>{club.name}</h1>
+		{
+			facts.length > 0 && (
+				<ul class="club-facts">
+					{facts.map((fact) => (
+						<li>{fact}</li>
+					))}
+				</ul>
+			)
+		}
+	</div>
+</section>
+
+<style>
+	@layer components {
+		.club-hero {
+			--crest-outline: var(--team-ink);
+			--crest-outline-width: 2px;
+			position: relative;
+			display: flex;
+			align-items: center;
+			gap: 1.1rem;
+			padding: 1.75rem 1.25rem 1.25rem;
+			margin: 0 0 2rem;
+			border-radius: var(--radius-lg);
+			background: var(--team);
+			color: var(--team-ink);
+			box-shadow: var(--shadow);
+			overflow: hidden;
+		}
+
+		.club-hero::before {
+			content: "";
+			position: absolute;
+			inset: 0 0 auto;
+			height: 0.6rem;
+			background: var(--team-kit);
+		}
+
+		h1 {
+			margin: 0 0 0.35rem;
+		}
+
+		.club-facts {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.2rem 1.25rem;
+			font-size: var(--text-sm);
+		}
+	}
+</style>

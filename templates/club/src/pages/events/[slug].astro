@@ -1,5 +1,6 @@
 ---
 import JsonLd from "../../components/JsonLd.astro";
+import Button from "../../components/ui/Button.astro";
 import Base from "../../layouts/Base.astro";
 import { COLLECTIONS, dbId, getEntry, text } from "../../lib/content";
 import { formatLongDate, formatTime, plainText } from "../../lib/format";
@@ -47,9 +48,9 @@ const jsonld = {
 		{
 			tickets && isSafeHref(tickets) && (
 				<div class="actions">
-					<a class="button" href={tickets} rel="noopener">
+					<Button href={tickets} rel="noopener">
 						Tickets
-					</a>
+					</Button>
 				</div>
 			)
 		}

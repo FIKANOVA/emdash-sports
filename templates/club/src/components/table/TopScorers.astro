@@ -1,0 +1,98 @@
+---
+// Leading scorers of the sport's main scoring event (tries, goals) in one
+// competition, from match events that name a player.
+import Card from "../ui/Card.astro";
+import Crest from "../ui/Crest.astro";
+import type { ClubMap, Fixture } from "../../lib/content";
+import { mainScoringEvent, topScorers } from "../../lib/sport";
+import type { SportPack } from "@matchsheet/core";
+
+interface Props {
+	pack: SportPack;
+	fixtures: Fixture[];
+	clubs: ClubMap;
+	homeClub: string | null;
+}
+
+const { pack, fixtures, clubs, homeClub } = Astro.props;
+const main = mainScoringEvent(pack);
+const rows = topScorers(pack, fixtures);
+// Sites often record names only for their own players; say so in the heading.
+const onlyOurs = rows.length > 0 && rows.every((r) => r.club === homeClub);
+const what = main ? main.label.toLowerCase() : "score";
+const heading = onlyOurs ? `Our top ${what} scorers` : `Top ${what} scorers`;
+---
+
+{
+	rows.length > 0 && (
+		<Card as="section" aria-label={heading}>
+			<h3 class="leaders-head">{heading}</h3>
+			<ol class="leaders">
+				{rows.map((r, i) => (
+					<li>
+						<span class="leaders-pos">{i + 1}</span>
+						<Crest club={clubs.get(r.club)} name={r.club} size="md" />
+						<span class="leaders-who">
+							<span class="leaders-name">{r.name}</span>
+							<span class="leaders-club">{clubs.get(r.club)?.shortName ?? r.club}</span>
+						</span>
+						<span class="leaders-count">{r.count}</span>
+					</li>
+				))}
+			</ol>
+		</Card>
+	)
+}
+
+<style>
+	@layer components {
+		.leaders-head {
+			margin: 0;
+			padding: 0.85rem 1rem;
+			font-size: var(--text-base);
+			border-bottom: 1px solid var(--border);
+		}
+
+		.leaders {
+			list-style: none;
+			margin: 0;
+			padding: 0 1rem;
+		}
+
+		li {
+			display: grid;
+			grid-template-columns: 1.25rem auto minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 0.7rem;
+			padding: 0.55rem 0;
+		}
+
+		li + li {
+			border-top: 1px solid var(--border);
+		}
+
+		.leaders-pos {
+			font-weight: var(--weight-medium);
+			color: var(--muted-foreground);
+		}
+
+		.leaders-who {
+			display: grid;
+			line-height: 1.25;
+		}
+
+		.leaders-name {
+			font-weight: var(--weight-normal);
+		}
+
+		.leaders-club {
+			font-size: var(--text-xs);
+			color: var(--muted-foreground);
+		}
+
+		.leaders-count {
+			font-weight: var(--weight-medium);
+			font-size: var(--text-xl);
+		}
+	}
+</style>

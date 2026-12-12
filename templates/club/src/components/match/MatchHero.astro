@@ -1,0 +1,445 @@
+---
+// The one match hero, used twice: on the home page for the live match, else
+// the next one, else the latest result ("home"); and as the match page
+// header ("page"). Competition, date and venue on top; each team in a block
+// of its own main colour either side of the score (or kick-off time); a
+// countdown before kick-off; then actions, and on the match page links to
+// the sections below.
+//
+// The panel is dark in both themes. It re-points the neutral tokens at the
+// --hero ones, so buttons and tabs inside it need no special cases.
+import Button from "../ui/Button.astro";
+import Crest from "../ui/Crest.astro";
+import Icon from "../ui/Icon.astro";
+import MetaList from "../ui/MetaList.astro";
+import Tabs from "../ui/Tabs.astro";
+import { clubName, type ClubMap, type Fixture } from "../../lib/content";
+import { formatLongDate, formatTime, STATUS_LABELS } from "../../lib/format";
+import { kitOf } from "../../lib/kit";
+
+interface Props {
+	fixture: Fixture;
+	clubs: ClubMap;
+	timeZone?: string;
+	competition?: string | null;
+	variant?: "page" | "home";
+	/** Match page: in-page sections to link to, in order. */
+	sections?: Array<{ id: string; label: string }>;
+	/** The match's .ics file, offered before kick-off. */
+	calendarUrl?: string | null;
+}
+
+const { fixture: f, clubs, timeZone, competition = null, variant = "page", sections = [], calendarUrl = null } = Astro.props;
+const scored = f.homeScore !== null && f.awayScore !== null && f.status !== "upcoming";
+const sides = (["home", "away"] as const).map((side) => {
+	const slug = side === "home" ? f.home : f.away;
+	const club = clubs.get(slug);
+	const kit = kitOf(club);
+	return { side, slug, club, full: clubName(clubs, slug), short: clubName(clubs, slug, true), kit };
+});
+const [home, away] = sides as [(typeof sides)[number], (typeof sides)[number]];
+const title = `${home.full} v ${away.full}`;
+const status = f.status === "ft" ? "Full time" : f.status === "upcoming" ? "Kick-off" : STATUS_LABELS[f.status];
+const countdown = f.status === "upcoming" && f.date !== null && f.date.getTime() > Date.now();
+const heading = f.status === "live" ? "Live now" : f.status === "ft" ? "Latest result" : "Next match";
+const detailsLabel = f.status === "ft" ? "Read the match report" : f.status === "live" ? "Follow the match" : "Match details";
+const headingId = variant === "page" ? "match-title" : "hero-heading";
+---
+
+<section class:list={["mh", `is-${f.status}`, `mh-${variant}`]} aria-labelledby={headingId}>
+	{
+		variant === "page" ? (
+			<h1 id={headingId} class="visually-hidden">{title}</h1>
+		) : (
+			<h2 id={headingId} class="mh-heading">
+				{heading}
+				<span class="visually-hidden">: {title}</span>
+			</h2>
+		)
+	}
+	<ul class="mh-meta">
+		{
+			(competition || f.round) && (
+				<li>
+					<Icon name="trophy" size={16} />
+					<MetaList>
+						{competition && (f.competition ? <a href={`/competitions/${f.competition}`}>{competition}</a> : <span>{competition}</span>)}
+						{f.round && <span>{f.round}</span>}
+					</MetaList>
+				</li>
+			)
+		}
+		<li>
+			<Icon name="fixtures" size={16} />
+			{f.date ? <time datetime={f.date.toISOString()}>{formatLongDate(f.date, timeZone)}</time> : "Date to be confirmed"}
+		</li>
+		{
+			f.venue && (
+				<li>
+					<Icon name="pin" size={16} />
+					{f.venue}
+				</li>
+			)
+		}
+	</ul>
+
+	<div class="mh-board">
+		<div class="mh-side mh-home" style={`--team:${home.kit.primary};--team-ink:${home.kit.ink}`}>
+			<a class="mh-name" href={`/clubs/${home.slug}`}><span class="name-full">{home.full}</span><span class="name-short">{home.short}</span></a>
+			<Crest club={home.club} name={home.full} size="lg" />
+		</div>
+		<div class="mh-centre">
+			{
+				scored ? (
+					<p class="mh-score" aria-label={`${home.full} ${f.homeScore}, ${away.full} ${f.awayScore}`}>
+						<span>{f.homeScore}</span>
+						<span class="mh-dash" aria-hidden="true">–</span>
+						<span>{f.awayScore}</span>
+					</p>
+				) : (
+					<p class="mh-score">{f.date ? <time datetime={f.date.toISOString()}>{formatTime(f.date, timeZone)}</time> : "TBC"}</p>
+				)
+			}
+			<p class="mh-status">
+				{f.status === "live" && <span class="live-dot" aria-hidden="true" />}
+				{status}
+			</p>
+		</div>
+		<div class="mh-side mh-away" style={`--team:${away.kit.primary};--team-ink:${away.kit.ink}`}>
+			<Crest club={away.club} name={away.full} size="lg" />
+			<a class="mh-name" href={`/clubs/${away.slug}`}><span class="name-full">{away.full}</span><span class="name-short">{away.short}</span></a>
+		</div>
+	</div>
+
+	{
+		countdown && f.date && (
+			<div class="mh-count" data-kickoff={f.date.toISOString()} hidden>
+				<p class="visually-hidden">Time until kick-off</p>
+				<span><b data-unit="d">0</b>Days</span>
+				<span><b data-unit="h">0</b>Hours</span>
+				<span><b data-unit="m">0</b>Minutes</span>
+				<span><b data-unit="s">0</b>Seconds</span>
+			</div>
+		)
+	}
+
+	{
+		(variant === "home" || (calendarUrl && f.status === "upcoming")) && (
+			<div class="mh-actions">
+				{variant === "home" && (
+					<Button href={`/matches/${f.slug}`} icon="arrow">
+						{detailsLabel}
+					</Button>
+				)}
+				{calendarUrl && f.status === "upcoming" && (
+					<Button href={calendarUrl} variant="outline" icon="calendar" download>
+						Add to calendar
+					</Button>
+				)}
+			</div>
+		)
+	}
+
+	{
+		variant === "page" && sections.length > 1 && (
+			<div class="mh-tabs">
+				<Tabs label="On this page" items={sections.map((s) => ({ href: `#${s.id}`, label: s.label }))} />
+			</div>
+		)
+	}
+</section>
+
+<script is:inline>
+	// Countdown to kick-off. Without JavaScript the box stays hidden; the
+	// kick-off date and time are shown above it either way.
+	(() => {
+		const box = document.querySelector(".mh-count[data-kickoff]");
+		if (!box) return;
+		const target = Date.parse(box.getAttribute("data-kickoff") || "");
+		if (!Number.isFinite(target)) return;
+		const cells = Object.fromEntries([...box.querySelectorAll("[data-unit]")].map((el) => [el.getAttribute("data-unit"), el]));
+		const pad = (n) => String(n).padStart(2, "0");
+		const tick = () => {
+			const left = Math.max(0, Math.floor((target - Date.now()) / 1000));
+			cells.d.textContent = pad(Math.floor(left / 86400));
+			cells.h.textContent = pad(Math.floor((left % 86400) / 3600));
+			cells.m.textContent = pad(Math.floor((left % 3600) / 60));
+			cells.s.textContent = pad(left % 60);
+			return left;
+		};
+		box.hidden = false;
+		tick();
+		const timer = setInterval(() => {
+			if (tick() === 0) clearInterval(timer);
+		}, 1000);
+	})();
+</script>
+
+<style>
+	@layer components {
+		.mh {
+			--background: var(--hero);
+			--card: var(--hero);
+			--foreground: var(--hero-foreground);
+			--card-foreground: var(--hero-foreground);
+			--muted: var(--hero-accent);
+			--muted-foreground: var(--hero-muted);
+			--accent: var(--hero-accent);
+			--border: var(--hero-border);
+			--input: var(--hero-muted);
+			--ring: var(--hero-foreground);
+
+			background: var(--hero);
+			color: var(--hero-foreground);
+			border: 1px solid var(--hero-border);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow);
+			overflow: hidden;
+			margin: 0 0 2.5rem;
+			padding-bottom: 1.25rem;
+		}
+
+		.mh-heading {
+			margin: 0;
+			padding: 1rem 1rem 0;
+			font-size: var(--text-lg);
+			text-align: center;
+		}
+
+		.mh.is-live .mh-heading,
+		.mh.is-live .mh-status {
+			color: var(--hero-live);
+		}
+
+		.mh-meta {
+			list-style: none;
+			margin: 0;
+			padding: 0.85rem 1rem;
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.4rem 1.5rem;
+			font-size: var(--text-sm);
+		}
+
+		.mh-heading + .mh-meta {
+			padding-top: 0.4rem;
+		}
+
+		.mh-meta li {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.45rem;
+		}
+
+		.mh-meta li > :global(.icon) {
+			color: var(--hero-muted);
+		}
+
+		.mh-board {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			grid-template-areas:
+				"home away"
+				"centre centre";
+		}
+
+		.mh-side {
+			--crest-outline: var(--team-ink);
+			--crest-outline-width: 2px;
+			display: flex;
+			flex-direction: column-reverse;
+			align-items: center;
+			justify-content: center;
+			gap: 0.6rem;
+			padding: 1.1rem 0.6rem;
+			min-width: 0;
+			background: var(--team);
+			color: var(--team-ink);
+			text-align: center;
+		}
+
+		.mh-home {
+			grid-area: home;
+		}
+
+		.mh-away {
+			grid-area: away;
+			flex-direction: column;
+		}
+
+		.mh-name {
+			font-weight: var(--weight-medium);
+			font-size: 0.95rem;
+			line-height: 1.1;
+			letter-spacing: -0.01em;
+			max-width: 100%;
+			text-decoration: none;
+		}
+
+		.mh-name:hover {
+			text-decoration: underline;
+		}
+
+		.name-full {
+			display: none;
+		}
+
+		.mh-centre {
+			grid-area: centre;
+			display: grid;
+			align-content: center;
+			justify-items: center;
+			padding: 0.9rem 0.85rem 0;
+		}
+
+		.mh-centre p {
+			margin: 0;
+		}
+
+		.mh-score {
+			display: flex;
+			gap: 0.25em;
+			font-weight: var(--weight-light);
+			font-size: 2.5rem;
+			line-height: 1;
+			white-space: nowrap;
+			letter-spacing: -0.03em;
+		}
+
+		.mh-dash {
+			color: var(--hero-muted);
+		}
+
+		.mh-status {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+			margin-top: 0.35rem !important;
+			font-size: var(--text-sm);
+			color: var(--hero-muted);
+		}
+
+		.mh.is-live .mh-status {
+			font-weight: var(--weight-medium);
+		}
+
+		.live-dot {
+			width: 0.55em;
+			height: 0.55em;
+			border-radius: 50%;
+			background: currentColor;
+			animation: pulse 1.6s ease-in-out infinite;
+		}
+
+		@keyframes pulse {
+			50% {
+				opacity: 0.35;
+			}
+		}
+
+		.mh-count {
+			display: flex;
+			justify-content: center;
+			gap: 0.5rem;
+			margin: 1.25rem auto 0;
+			padding: 0 1rem;
+		}
+
+		.mh-count[hidden] {
+			display: none;
+		}
+
+		.mh-count span {
+			display: grid;
+			justify-items: center;
+			min-width: 4.2rem;
+			padding: 0.5rem 0.4rem;
+			background: var(--hero-accent);
+			border-radius: var(--radius-md);
+			font-size: var(--text-xs);
+			color: var(--hero-muted);
+		}
+
+		.mh-count b {
+			font-weight: var(--weight-light);
+			font-size: 1.6rem;
+			line-height: 1;
+			color: var(--hero-foreground);
+		}
+
+		.mh-actions {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.75rem;
+			margin: 1.25rem 0 0;
+			padding: 0 1rem;
+		}
+
+		.mh-tabs {
+			display: flex;
+			justify-content: center;
+			margin-top: 1.25rem;
+			padding: 0 1rem;
+		}
+
+		@media (min-width: 30rem) {
+			.name-full {
+				display: inline;
+			}
+
+			.name-short {
+				display: none;
+			}
+		}
+
+		@media (min-width: 48rem) {
+			.mh {
+				padding-bottom: 1.5rem;
+			}
+
+			.mh-heading {
+				padding-top: 1.25rem;
+			}
+
+			.mh-board {
+				grid-template-columns: minmax(0, 1fr) minmax(12rem, auto) minmax(0, 1fr);
+				grid-template-areas: "home centre away";
+			}
+
+			.mh-side {
+				flex-direction: row;
+				justify-content: flex-end;
+				gap: 1.25rem;
+				padding: 1.5rem;
+				text-align: right;
+			}
+
+			.mh-away {
+				justify-content: flex-start;
+				text-align: left;
+			}
+
+			.mh-centre {
+				padding: 0.75rem 1rem;
+			}
+
+			.mh-name {
+				font-size: 1.6rem;
+			}
+
+			.mh-score {
+				font-size: 3.5rem;
+			}
+
+			.mh-count b {
+				font-size: 2.1rem;
+			}
+
+			.mh-count span {
+				min-width: 5.5rem;
+			}
+		}
+	}
+</style>

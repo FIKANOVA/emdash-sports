@@ -78,6 +78,9 @@ export function clubSiteConfig(options = {}) {
 		adapter: cloudflare(),
 		...(options.srcDir ? { srcDir: options.srcDir } : {}),
 		image: { layout: "constrained", responsiveStyles: true },
+		// Scoped component styles add no specificity (`:where(.astro-…)`), so
+		// the unlayered src/styles/theme.css always wins over them.
+		scopedStyleStrategy: "where",
 		devToolbar: { enabled: false },
 		// One clean variable sans for all text, with even-width (tabular)
 		// digits for scores and tables. Downloaded at build time and served
@@ -87,7 +90,7 @@ export function clubSiteConfig(options = {}) {
 				provider: fontProviders.google(),
 				name: "Geist",
 				cssVariable: "--font-display",
-				weights: ["400 800"],
+				weights: ["300 500"],
 				styles: ["normal"],
 				subsets: ["latin"],
 				fallbacks: ["system-ui", "sans-serif"],

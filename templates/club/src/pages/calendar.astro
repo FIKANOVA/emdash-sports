@@ -2,6 +2,8 @@
 // Calendar subscriptions. The feeds come from the MatchSheet Sports plugin's
 // public `calendar` route, which serves text/calendar.
 import Base from "../layouts/Base.astro";
+import Button from "../components/ui/Button.astro";
+import Card from "../components/ui/Card.astro";
 import { slugOf, text } from "../lib/content";
 import { loadSiteContext } from "../lib/site";
 import { sportsRouteUrl } from "../lib/standings";
@@ -25,28 +27,44 @@ const feeds = ctx.competitions.map((c) => {
 	{feeds.length === 0 && <p class="empty">No competitions yet.</p>}
 	{
 		feeds.map((feed) => (
-			<section class="section panel">
+			<Card as="section" padded class="feed">
 				<h2>
 					{feed.name}
 					{feed.season && ` ${feed.season}`}
 				</h2>
 				<div class="actions">
-					<a class="button" href={feed.webcal}>
+					<Button href={feed.webcal} icon="calendar">
 						Subscribe
-					</a>
-					<a class="button secondary" href={feed.url} download>
+					</Button>
+					<Button href={feed.url} variant="outline" icon="download" download>
 						Download .ics
-					</a>
+					</Button>
 				</div>
 				<p class="meta">
 					Feed address, for Google Calendar (Other calendars, then From URL) or Outlook (Add calendar, then Subscribe from web):
 				</p>
-				<p>
+				<p class="feed-url">
 					<code>{feed.url}</code>
 				</p>
-			</section>
+			</Card>
 		))
 	}
 
 	<p class="meta">Each match gets a two-hour slot. Calendar apps check for changes every few hours.</p>
 </Base>
+
+<style>
+	@layer components {
+		.feed {
+			margin: 0 0 1.5rem;
+		}
+
+		.feed h2 {
+			font-size: var(--text-xl);
+		}
+
+		.feed-url {
+			margin: 0;
+		}
+	}
+</style>
