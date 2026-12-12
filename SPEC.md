@@ -32,7 +32,7 @@ packages/matchday   sandboxed plugin: reminders and fan notifications
 packages/roles      sandboxed plugin: who can edit and publish which collections
 templates/club      starter site: collections, seed, pages for a club
 apps/docs           Starlight documentation (docs.matchsheet.dev)
-apps/demo           demo club site built from templates/club (demo.matchsheet.dev),
+apps/demo           demo club site built from templates/club (matchsheet.templates.fikanova.com),
                     also the integration-test site in CI
 ```
 
@@ -106,7 +106,7 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 
   It has MatchSheet's own logo and colours, never EmDash's branding.
 - **`apps/demo`** is a fictional rugby union club with one senior team, a league of six fictional clubs, a season of fixtures and results, and a table. It is reset from its seed nightly by cron. Visitors browse it read-only. A shared demo login with the Contributor role, scoped by the roles plugin, lets visitors try editing; it is reset nightly too.
-- **Domains:** `matchsheet.dev` registered at Cloudflare Registrar by the founder. `docs.matchsheet.dev` and `demo.matchsheet.dev` are Workers custom domains. The apex redirects to the docs until there is a product page.
+- **Domains:** the demo is `matchsheet.templates.fikanova.com` (founder, 12 December 2026), following the Gridnara catalogue's `<slug>.templates.fikanova.com` scheme, with the starter listed on templates.fikanova.com. It is a Workers custom domain on the fikanova.com zone, so adding it needs founder approval. The docs stay planned for `docs.matchsheet.dev` once `matchsheet.dev` is registered.
 
 ### M8. Publishing and supply-chain safety
 
@@ -205,7 +205,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 ### Starter, docs and demo
 - [ ] **MS-16** A new site created from `templates/club` runs locally with the three plugins active and the fictional seed visible, with no manual admin steps.
 - [ ] **MS-17** `docs.matchsheet.dev` serves the Starlight docs with working search, "Ask the docs", `llms.txt`, a docs MCP endpoint and "Edit page" links.
-- [ ] **MS-18** `demo.matchsheet.dev` serves the fictional club. After an edit made through the demo login, the nightly reset restores the seed (shown by one recorded reset).
+- [ ] **MS-18** `matchsheet.templates.fikanova.com` serves the fictional club. After an edit made through the demo login, the nightly reset restores the seed (shown by one recorded reset).
 - [ ] **MS-19** The demo login cannot publish, delete or edit outside its group (MS-13 rules applied to the demo).
 
 ### Registry

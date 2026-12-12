@@ -1,6 +1,6 @@
 # MatchSheet demo
 
-The public demo club (`demo.matchsheet.dev` once the domain exists): a
+The public demo club (`matchsheet.templates.fikanova.com` once its custom domain is added): a
 fictional rugby union club, Kestrelmoor RFC, with one senior team in the
 fictional six-club Westmere Premiership, a season of fixtures and results,
 and a table worked out by MatchSheet Sports. It is reset from its seed every
@@ -185,8 +185,8 @@ A new deployment starts empty until someone finishes the setup wizard at
 `/_emdash/admin/setup`, which also applies the demo seed. Until then the
 first visitor to that page can claim the admin account, so finish it straight
 after deploying. Production deploys go through CI, not a laptop. Add
-`demo.matchsheet.dev` as a Workers custom domain once `matchsheet.dev` is
-registered.
+`matchsheet.templates.fikanova.com` as a Workers custom domain (a DNS record on the
+fikanova.com zone, so the founder approves it first).
 
 ## Gaps
 
