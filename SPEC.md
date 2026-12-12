@@ -111,7 +111,7 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
 ### M8. Publishing and supply-chain safety
 
 - **Publisher:** Granara, Fikanova's parent company, on the Atmosphere account `granara.bsky.social` (FD-9, created 12 December 2026). It publishes MatchSheet's plugins and templates, and its handle (or DID, if the registry needs it) goes in every manifest's `publisher`. Fikanova Limited stays the author and security contact.
-- **Releases come only from GitHub Actions, on a version tag, with provenance.** Nothing is published from a laptop after the first release.
+- **Releases are published by hand by the founder** from a clean, up-to-date `main` (decided 12 December 2026; steps in `RELEASING.md`). Automated releases from GitHub Actions with provenance remain the aim for later versions (MS-21).
 - **Repository protection:** `main` is protected with required reviews and CI, release tags are protected, and 2FA is on for the GitHub organisation and the Atmosphere account.
 - **Versioning:** any change to a plugin's capabilities, allowed hosts or storage is a new version, and a major one when access widens.
 - **Size limits:** every plugin bundle passes `emdash-plugin bundle --validate-only` (256 KB total, 128 KB per file, 20 files, no Node built-ins).
@@ -210,7 +210,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 
 ### Registry
 - [ ] **MS-20** All three plugins install from the registry on a clean EmDash 1.5 site through the admin's Registry page, with the consent dialog listing exactly the MS-12 capabilities.
-- [ ] **MS-21** Each release was produced by the GitHub Actions workflow with provenance, not from a laptop (shown in the registry's release record).
+- [ ] **MS-21** Deferred (12 December 2026): first releases are published by hand without provenance. Once automated releases are set up, each release is produced by the GitHub Actions workflow with provenance (shown in the registry's release record).
 - [ ] **MS-22** A registry search for "sports" returns MatchSheet Sports.
 
 ### Nondies migration

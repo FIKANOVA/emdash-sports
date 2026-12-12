@@ -20,6 +20,10 @@
 	"keywords": ["sports", "rugby", "football", "fixtures", "league table"],
 	"repo": "https://github.com/FIKANOVA/emdash-sports",
 
+	// Listing images for the registry (256×256 icon). Screenshots go in
+	// images/ and are declared here before the first release.
+	"release": { "artifacts": { "icon": { "file": "./icon.png" } } },
+
 	"capabilities": ["content:read"],
 	"allowedHosts": [],
 	"storage": {

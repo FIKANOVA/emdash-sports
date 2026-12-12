@@ -23,6 +23,10 @@
 	// publication hooks without hooks.content-policy:register (HookPipeline
 	// HOOK_REQUIRED_CAPABILITY in emdash 1.5.0), so enforcement needs both.
 	// The plugin never writes content itself. Founder decision pending.
+	// Listing images for the registry (256×256 icon). Screenshots go in
+	// images/ and are declared here before the first release.
+	"release": { "artifacts": { "icon": { "file": "./icon.png" } } },
+
 	"capabilities": ["content:read", "content:write", "hooks.content-policy:register", "users:read"],
 	"allowedHosts": [],
 	"storage": {

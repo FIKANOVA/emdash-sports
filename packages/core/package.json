@@ -1,19 +1,52 @@
 {
   "name": "@matchsheet/core",
   "version": "0.1.0",
-  "private": true,
+  "description": "Shared, pure TypeScript core for MatchSheet: match events, sport packs, score derivation, tables and knockout seeding. No EmDash, Astro or Cloudflare imports.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FIKANOVA/emdash-sports.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/FIKANOVA/emdash-sports/tree/main/packages/core#readme",
+  "keywords": [
+    "matchsheet",
+    "sports",
+    "rugby",
+    "football",
+    "league-table",
+    "fixtures"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "API.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs"
+      }
+    },
+    "main": "./dist/index.mjs",
+    "types": "./dist/index.d.mts"
+  },
   "scripts": {
+    "build": "tsdown src/index.ts --format esm --dts --clean --no-sourcemap --target es2022",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.parity.json"
   },
   "devDependencies": {
+    "tsdown": "0.20.3",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"
-  },
-  "description": "Shared, pure TypeScript core for MatchSheet: match events, sport packs, score derivation, tables and knockout seeding. No EmDash, Astro or Cloudflare imports."
+  }
 }

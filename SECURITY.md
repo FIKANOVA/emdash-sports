@@ -25,5 +25,6 @@ hook, and its delete hook does not say who is deleting.
 
 ## Supply chain
 
-Releases come only from GitHub Actions, on a version tag, with provenance. See
-[RELEASING.md](RELEASING.md).
+Releases are published by Granara (Atmosphere account `granara.bsky.social`),
+Fikanova's parent company, from a clean `main` that passed CI. Check the
+publisher before installing. See [RELEASING.md](RELEASING.md).

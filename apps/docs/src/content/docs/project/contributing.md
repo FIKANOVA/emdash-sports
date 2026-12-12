@@ -65,4 +65,4 @@ Every page has an **Edit page** link to its source in `apps/docs/src/content/doc
 
 ## Releases
 
-Releases are made only by GitHub Actions, on a version tag, with provenance. Nothing is published from a laptop after the first release.
+Releases are published by the maintainers from a clean `main` that passed CI, under the Granara publisher account. See `RELEASING.md` in the repository.

@@ -24,5 +24,6 @@ pnpm --filter './packages/*' -r --if-present bundle:check
 - Collection names only in each plugin's settings defaults (MS-10).
 - Fictional data only. No club data, WTL material, shop or GM code.
 - No secrets in the repository. No deploys from a laptop to anything but the
-  preview Workers; registry releases only through GitHub Actions (RELEASING.md).
+  preview Workers. Agents never publish: the founder publishes to the registry
+  and npm by hand (RELEASING.md).
 - British English everywhere.
