@@ -35,5 +35,6 @@ writing your own pack, roles and their limits, and upgrading.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to work on MatchSheet.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability.
 - [RELEASING.md](RELEASING.md): how the plugins, packages and template are published.
+- [ROADMAP.md](ROADMAP.md): what comes next, from first publish to 1.0.
 
 Maintained by [Fikanova Limited](https://fikanova.com).
