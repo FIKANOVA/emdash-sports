@@ -1,6 +1,6 @@
 # Plan: a clean implementation of the club starter
 
-Date: 6 December 2026. Status: proposed, waiting for founder decisions (end of this file).
+Date: 6 December 2026. Status: approved 12 December 2026 with the recommended answers (merge pull request 2 first, edge caching on the demo now, presets after the first registry release).
 Scope: `templates/club` (and `apps/demo`, which reuses its pages), plus the CI fix the first pull request needs.
 Spec: `SPEC.md` M9 says what the starter shows. This plan is about how it is built, so that it is clean enough to publish as MatchSheet's first template.
 
