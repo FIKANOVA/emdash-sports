@@ -79,18 +79,18 @@ export function clubSiteConfig(options = {}) {
 		...(options.srcDir ? { srcDir: options.srcDir } : {}),
 		image: { layout: "constrained", responsiveStyles: true },
 		devToolbar: { enabled: false },
-		// One condensed display face for headings, team names and scores,
-		// downloaded at build time and served from the site (latin only).
-		// Body text uses system fonts, so there is nothing else to load.
+		// One clean variable sans for all text, with even-width (tabular)
+		// digits for scores and tables. Downloaded at build time and served
+		// from the site (latin only): one file for every weight.
 		fonts: [
 			{
 				provider: fontProviders.google(),
-				name: "Big Shoulders",
+				name: "Geist",
 				cssVariable: "--font-display",
-				weights: [600, 800],
+				weights: ["400 800"],
 				styles: ["normal"],
 				subsets: ["latin"],
-				fallbacks: ["Arial Narrow", "sans-serif"],
+				fallbacks: ["system-ui", "sans-serif"],
 			},
 		],
 		vite: {

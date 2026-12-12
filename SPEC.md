@@ -127,6 +127,12 @@ The starter is MatchSheet's first template, so it sets the pattern for every spo
 - **Tables** take their columns from the sport pack, plus recent form (last five) on wider screens, crests, our club's row highlighted, and optional zones per competition ("1-4: Semi-finals; 6: Relegation play-off") drawn as coloured bars with a key. Pool competitions show one table per pool.
 - **Competition sport field** picks the sport pack when the plugin settings have no line for that competition.
 
+**Revision, 24 November 2026** (founder: the first pass truncated team names and looked dated; references: a sevens series' match cards, a football match centre timeline, a football table with form icons):
+- **Match cards everywhere.** Fixtures, results and the home page show each match as a card: competition and round at the top, each team on its own line with its crest and score, kick-off time or result on the right, venue and date below, and a full-width "Match centre" link. Matches are grouped by day. Team names are never cut off.
+- **Match centre.** The match page lists events as cards with an icon per event type, the minute, the player and the running score, split by period ("First half", "Half time", "Full time"). Event labels and points come from the competition's sport pack, so any sport works.
+- **Tables.** Form shows as round icons (tick, cross, dash) with text for screen readers; zones are a full-height bar at the row's left edge. The table page adds a "Top scorers" panel for the sport's main scoring event (tries, goals).
+- **Dark mode** follows the visitor's device setting.
+
 ### M10. Implementation standards for the starter (decided 12 December 2026)
 
 From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-implementation.md`). The look stays as M9; this is how it is built, so the starter is clean enough to publish.

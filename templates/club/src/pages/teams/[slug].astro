@@ -1,6 +1,6 @@
 ---
 import JsonLd from "../../components/JsonLd.astro";
-import FixtureList from "../../components/FixtureList.astro";
+import MatchGrid from "../../components/MatchGrid.astro";
 import Base from "../../layouts/Base.astro";
 import { COLLECTIONS, dbId, getEntry, isResult, isUpcoming, listAll, loadFixtures, num, slugOf, text } from "../../lib/content";
 import { plainText } from "../../lib/format";
@@ -54,14 +54,14 @@ const jsonld = sportsTeam({
 					<h2 id="team-fixtures">Next matches</h2>
 					<a href="/fixtures">All fixtures</a>
 				</div>
-				<FixtureList fixtures={upcoming} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No fixtures scheduled." />
+				<MatchGrid fixtures={upcoming} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No fixtures scheduled." groupByDay={false} />
 			</section>
 			<section class="section" aria-labelledby="team-results">
 				<div class="section-head">
 					<h2 id="team-results">Recent results</h2>
 					<a href="/results">All results</a>
 				</div>
-				<FixtureList fixtures={results} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No results yet." />
+				<MatchGrid fixtures={results} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={club?.slug ?? null} empty="No results yet." groupByDay={false} />
 			</section>
 			<section class="section" aria-labelledby="team-squad">
 				<div class="section-head">
