@@ -1,4 +1,4 @@
-// content.ts: typed, read-only access to the club collections for pages.
+// content.ts: the club collections' names, and typed views of their entries.
 //
 // Collection names match the MatchSheet plugins' settings defaults. If you
 // rename a collection, change it here and in the plugins' settings.
@@ -125,10 +125,57 @@ export async function loadClubs(): Promise<ClubMap> {
 	return map;
 }
 
+/** Clubs by slug. */
+export function clubMap(entries: readonly Entry[]): ClubMap {
+	const map: ClubMap = new Map();
+	for (const entry of entries) {
+		const club = toClub(entry);
+		map.set(club.slug, club);
+	}
+	return map;
+}
+
 /** The club marked "This is our club", or the first club. */
 export function homeClub(clubs: ClubMap): Club | null {
 	for (const club of clubs.values()) if (club.isHome) return club;
 	return clubs.values().next().value ?? null;
+}
+
+// -- Competitions ------------------------------------------------------------
+
+export interface Competition {
+	slug: string;
+	name: string;
+	season: string | null;
+	/** Sport-pack id, for display and as a fallback for the plugin settings. */
+	sport: string | null;
+	/** The raw "zones" field; see zones.ts. */
+	zones: string | null;
+	entry: Entry;
+}
+
+export type CompetitionMap = Map<string, Competition>;
+
+export function toCompetition(entry: Entry): Competition {
+	const d = entry.data;
+	return {
+		slug: slugOf(entry),
+		name: text(d.name) ?? slugOf(entry),
+		season: text(d.season),
+		sport: text(d.sport),
+		zones: text(d.zones),
+		entry,
+	};
+}
+
+/** Competitions by slug, in the order given. */
+export function competitionMap(entries: readonly Entry[]): CompetitionMap {
+	const map: CompetitionMap = new Map();
+	for (const entry of entries) {
+		const competition = toCompetition(entry);
+		map.set(competition.slug, competition);
+	}
+	return map;
 }
 
 // -- Fixtures ----------------------------------------------------------------
@@ -220,6 +267,11 @@ export function toFixture(entry: Entry): Fixture {
 export async function loadFixtures(): Promise<Fixture[]> {
 	const fixtures = (await listAll(COLLECTIONS.fixtures)).map(toFixture);
 	return fixtures.sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
+}
+
+/** Earliest first; undated matches count as the earliest, as before. */
+export function byDate(a: Fixture, b: Fixture): number {
+	return (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0);
 }
 
 export function isResult(f: Fixture): boolean {
