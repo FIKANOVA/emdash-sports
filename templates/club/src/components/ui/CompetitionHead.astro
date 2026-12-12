@@ -1,0 +1,50 @@
+---
+// A competition's heading over its fixtures or table: the name (linked to
+// the competition page when there is one), the season beside it, and a
+// hairline rule underneath.
+interface Props {
+	id: string;
+	name: string;
+	href?: string | null;
+	season?: string | null;
+}
+
+const { id, name, href = null, season = null } = Astro.props;
+---
+
+<div class="comp-head">
+	<h2 id={id}>{href ? <a href={href}>{name}</a> : name}</h2>
+	{season && <span class="comp-season">{season}</span>}
+</div>
+
+<style>
+	@layer components {
+		.comp-head {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0 0.75rem;
+			padding-bottom: 0.5rem;
+			margin-bottom: 0.25rem;
+			border-bottom: 1px solid var(--border);
+		}
+
+		h2 {
+			margin: 0;
+		}
+
+		a {
+			text-decoration: none;
+		}
+
+		a:hover {
+			text-decoration: underline;
+		}
+
+		.comp-season {
+			font-weight: 500;
+			font-size: var(--text-lg);
+			color: var(--muted-foreground);
+		}
+	}
+</style>

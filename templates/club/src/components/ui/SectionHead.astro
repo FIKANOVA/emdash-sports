@@ -1,0 +1,60 @@
+---
+// A section heading with an optional "see all" link on the right.
+import Icon from "./Icon.astro";
+
+interface Props {
+	id: string;
+	title: string;
+	href?: string;
+	linkLabel?: string;
+	level?: "h2" | "h3";
+}
+
+const { id, title, href, linkLabel, level = "h2" } = Astro.props;
+const Heading = level;
+---
+
+<div class="section-head">
+	<Heading id={id}>{title}</Heading>
+	{
+		href && linkLabel && (
+			<a href={href}>
+				{linkLabel}
+				<Icon name="arrow" size={14} />
+			</a>
+		)
+	}
+</div>
+
+<style>
+	@layer components {
+		.section-head {
+			display: flex;
+			align-items: baseline;
+			justify-content: space-between;
+			gap: 1rem;
+			margin-bottom: 0.75rem;
+		}
+
+		.section-head > :first-child {
+			margin: 0;
+		}
+
+		a {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.3rem;
+			min-height: 44px;
+			font-weight: 500;
+			font-size: var(--text-sm);
+			white-space: nowrap;
+			color: var(--muted-foreground);
+			text-decoration: none;
+		}
+
+		a:hover {
+			color: var(--foreground);
+			text-decoration: underline;
+		}
+	}
+</style>

@@ -1,0 +1,26 @@
+---
+// One icon from the registry in lib/icons.ts. Always decorative: whatever
+// the icon stands for is also written out as text next to it.
+import { ICONS, type IconName } from "../../lib/icons";
+
+interface Props {
+	name: IconName;
+	/** Width and height in pixels. */
+	size?: number;
+	class?: string;
+}
+
+const { name, size = 18, class: className } = Astro.props;
+---
+
+<svg class:list={["icon", className]} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false" set:html={ICONS[name]} />
+
+<style>
+	@layer components {
+		.icon {
+			flex: none;
+			display: inline-block;
+			vertical-align: middle;
+		}
+	}
+</style>

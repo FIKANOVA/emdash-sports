@@ -1,0 +1,40 @@
+---
+// A line of short facts ("Westmere Premiership | Round 5") separated by thin
+// rules. Each direct child of the slot is one fact.
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<span class:list={["meta-list", className]}><slot /></span>
+
+<style>
+	@layer components {
+		/* Every fact starts with a rule; the list is shifted left by one rule's
+		   width and clipped there, so the rule at the start of each line is
+		   hidden however the facts wrap. */
+		.meta-list {
+			--sep: calc(1px + 1.1rem);
+			display: inline-flex;
+			flex-wrap: wrap;
+			align-items: center;
+			row-gap: 0.15rem;
+			margin-left: calc(var(--sep) * -1);
+			clip-path: inset(-0.5rem -0.5rem -0.5rem var(--sep));
+		}
+
+		/* The facts come from the caller's template, so the rule reaches them. */
+		.meta-list > :global(*)::before {
+			content: "";
+			display: inline-block;
+			width: 1px;
+			height: 0.8em;
+			margin: 0 0.55rem;
+			background: currentColor;
+			opacity: 0.35;
+			vertical-align: -0.05em;
+		}
+	}
+</style>

@@ -1,0 +1,60 @@
+---
+// Links that switch between views of a page, drawn as a segmented control
+// (shadcn's Tabs). The current view carries aria-current. Scrolls sideways
+// rather than wrapping when there are many.
+interface Props {
+	label: string;
+	items: Array<{ href: string; label: string; current?: boolean }>;
+	class?: string;
+}
+
+const { label, items, class: className } = Astro.props;
+---
+
+<nav class:list={["tabs", className]} aria-label={label}>
+	{
+		items.map((item) => (
+			<a href={item.href} aria-current={item.current ? "page" : undefined}>
+				{item.label}
+			</a>
+		))
+	}
+</nav>
+
+<style>
+	@layer components {
+		.tabs {
+			display: inline-flex;
+			max-width: 100%;
+			gap: 0.25rem;
+			padding: 0.25rem;
+			border-radius: var(--radius-lg);
+			background: var(--muted);
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+
+		a {
+			display: inline-flex;
+			align-items: center;
+			min-height: 40px;
+			padding: 0 0.9rem;
+			border-radius: var(--radius-md);
+			font-size: var(--text-sm);
+			font-weight: 500;
+			color: var(--muted-foreground);
+			text-decoration: none;
+			white-space: nowrap;
+		}
+
+		a:hover {
+			color: var(--foreground);
+		}
+
+		a[aria-current="page"] {
+			background: var(--card);
+			color: var(--foreground);
+			box-shadow: var(--shadow-sm);
+		}
+	}
+</style>

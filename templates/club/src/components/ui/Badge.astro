@@ -1,0 +1,86 @@
+---
+// A small status label (shadcn's Badge): Won, Lost, Drawn, Live, Postponed,
+// or a neutral tag such as a pool or round.
+export type BadgeTone = "neutral" | "outline" | "won" | "lost" | "drawn" | "live" | "warning";
+
+interface Props {
+	tone?: BadgeTone;
+	class?: string;
+}
+
+const { tone = "neutral", class: className } = Astro.props;
+---
+
+<span class:list={["badge", `badge-${tone}`, className]}>
+	{tone === "live" && <span class="live-dot" aria-hidden="true" />}
+	<slot />
+</span>
+
+<style>
+	@layer components {
+		.badge {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.35em;
+			font-size: var(--text-xs);
+			font-weight: 600;
+			line-height: 1;
+			padding: 0.3rem 0.5rem;
+			border-radius: var(--radius-sm);
+			border: 1px solid transparent;
+			white-space: nowrap;
+		}
+
+		.badge-neutral {
+			background: var(--muted);
+			color: var(--foreground);
+		}
+
+		.badge-outline {
+			border-color: var(--border);
+			color: var(--foreground);
+		}
+
+		.badge-won,
+		.badge-lost,
+		.badge-drawn,
+		.badge-live {
+			color: var(--on-status);
+		}
+
+		.badge-won {
+			background: var(--win);
+		}
+
+		.badge-lost {
+			background: var(--loss);
+		}
+
+		.badge-drawn {
+			background: var(--draw);
+		}
+
+		.badge-live {
+			background: var(--live);
+		}
+
+		.badge-warning {
+			background: var(--warning);
+			color: var(--warning-foreground);
+		}
+
+		.live-dot {
+			width: 0.5em;
+			height: 0.5em;
+			border-radius: 50%;
+			background: currentColor;
+			animation: pulse 1.6s ease-in-out infinite;
+		}
+
+		@keyframes pulse {
+			50% {
+				opacity: 0.35;
+			}
+		}
+	}
+</style>
