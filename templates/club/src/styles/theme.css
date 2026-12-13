@@ -1,11 +1,24 @@
 /* theme.css: your club's changes. This is the one file to edit.
 
-   It is not in a CSS layer, so whatever you set here beats the starter's own
-   styles (tokens, base and components layers) without !important. Your
-   club's main colour, second colour and kit pattern come from the club
-   marked "This is our club" in the admin; you do not need to set them here.
+   1. The look. Pick a preset by changing the name in the line below:
+        scoreboard  club-coloured header, dark match panel (the default)
+        light       light header and match panel, club colours as accents
+        club        club-coloured header and match panel
+   Each works in light and dark mode. */
+@import "./presets/scoreboard.css";
 
-   Every token is listed in src/styles/tokens.css. Some examples:
+/* 2. Your own changes. This file is not in a CSS layer, so whatever you set
+   here beats the preset and the starter's own styles (tokens, base and
+   components layers) without !important.
+
+   Your club's main colour, second colour and kit pattern come from the club
+   marked "This is our club" in the admin. Do not set --club, --club-2,
+   --on-club, --kit or the --club-panel tokens here: they are worked out from
+   those fields on every page.
+
+   Every token, with its light and dark default, is listed in the README
+   ("Change the look"); the values are in src/styles/tokens.css. Some
+   examples:
 
    Rounder cards and buttons:
    :root {
@@ -24,5 +37,12 @@
      }
    }
 
+   A header in the club's second colour (check the text still reads):
+   :root {
+     --header: var(--club-2);
+     --header-foreground: #101a1f;
+   }
+
    Keep text at least 4.5:1 against its background (run `pnpm test`, which
-   checks the starter's own tokens; check yours with any contrast checker). */
+   checks the starter's own tokens and presets; check yours with any
+   contrast checker). */

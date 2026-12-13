@@ -199,26 +199,153 @@ Caching only happens in the built Worker: `astro dev` never caches.
 
 ## Change the look
 
-Your club's main colour, second colour and kit pattern come from the club
-marked "This is our club" in the admin: change those first.
+Step by step, with pictures of each preset: the docs page
+[Make it your club's](https://matchsheet.fikanova.com/guides/make-it-your-clubs/).
+In short:
 
-For anything else, edit `src/styles/theme.css`, the one file meant for your
-changes. It is not in a CSS layer, so it beats the starter's own styles
-without `!important`. Every token (colours for light and dark, radius,
-shadows, type sizes) is listed in `src/styles/tokens.css`; the names follow
-shadcn/ui (`--background`, `--card`, `--muted-foreground`, `--ring` and so
-on). Keep text at least 4.5:1 against its background.
+1. **Your club's fields.** In the admin, open **Clubs**, open your club and
+   tick **This is our club**. Set **Name**, **Main colour**, **Second colour**
+   and **Kit pattern**, and upload a **Crest**. The header, kit band, crests,
+   buttons and your row in tables follow these fields. The site name in the
+   header comes from **Settings**, **Site title**.
+2. **A preset (optional).** Change the name in the `@import` line at the top
+   of `src/styles/theme.css`:
+
+   | Preset | Looks like |
+   |---|---|
+   | `scoreboard` (default) | Header in the club's main colour, match panel as a dark scoreboard |
+   | `light` | No dark blocks in light mode: header and match panel on the light card colour; the club's colours stay in the kit band, crests and buttons |
+   | `club` | Header and match panel both in the club's colour; the panel is a deepened shade so your kit block still stands out |
+
+   Every preset works in light and dark mode (dark mode follows the
+   visitor's device), and each keeps text at 4.5:1 or more for any club
+   colour: `pnpm test` checks every preset in both modes against 4,096
+   colours. A preset only sets tokens; it changes no component.
+3. **Your own changes (optional).** Below the `@import` line in
+   `src/styles/theme.css`, set any token in the table below. The file is not
+   in a CSS layer, so it beats the preset and the starter's own styles
+   without `!important`. Keep text at least 4.5:1 against its background.
+
+A rebrand needs only those two things: the club's fields and `theme.css`.
 
 How the styles are organised:
 
 - `src/styles/tokens.css` (`@layer tokens`): every design value.
+- `src/styles/presets/*.css` (`@layer tokens`, after `tokens.css`): the
+  presets, imported by `theme.css`.
 - `src/styles/base.css` (`@layer base`): reset, type, links, focus and the
   page shell.
+- `src/styles/theme.css` (no layer): your changes.
 - Each component owns its styles in a scoped `<style>` block, in
   `@layer components`. Scoping adds no specificity.
 - Components live in `src/components/ui/` (icons, crests, badges, buttons,
   cards, form guide), `match/`, `table/` and `club/`. Icons come from one
   registry, `src/lib/icons.ts`.
+
+### Every token
+
+Names follow shadcn/ui: a surface and the text on it come in pairs (`--card`
+and `--card-foreground`). Where dark is blank, the light value is used in
+both modes. `pnpm test` fails if a token is missing from this list.
+
+**From your club's fields.** Worked out on every page from the club marked
+"This is our club"; do not set these in `theme.css`. The values shown are
+the starter's defaults (main colour `#17603F`).
+
+| Token | What it controls | Default |
+|---|---|---|
+| `--club` | Main colour: header (in `scoreboard` and `club`), buttons, your row in tables, link hover on match cards | `#17603f` |
+| `--club-2` | Second colour; the starter's components do not use it, so it is there for `theme.css` | `#ffffff` |
+| `--on-club` | Text on the main colour: white, near-black or black, whichever keeps 4.5:1 | `#ffffff` |
+| `--kit` | The kit pattern (plain, hoops, stripes, halves) as a background: the band under the header | `var(--club)` |
+| `--club-panel` | The main colour deepened, for the match panel in the `club` preset | `#12402e` |
+| `--on-club-panel` | Text on `--club-panel` | `#ffffff` |
+| `--on-club-panel-muted` | Quieter text on `--club-panel` | `#acbcb6` |
+| `--club-panel-accent` | Countdown boxes and borders inside the `club` panel | `#254f3f` |
+
+**Surfaces and text.**
+
+| Token | What it controls | Light | Dark |
+|---|---|---|---|
+| `--background` | The page | `#f6f7f7` | `#0b1114` |
+| `--foreground` | Text on the page | `#101a1f` | `#e8eef0` |
+| `--card` | Cards, tables, footer | `#ffffff` | `#111b20` |
+| `--card-foreground` | Text on cards | `#101a1f` | `#e8eef0` |
+| `--muted` | Quiet fills: card footers, table headers, tabs | `#eff2f3` | `#172429` |
+| `--muted-foreground` | Secondary text: dates, venues, labels | `#56646c` | `#9aabb2` |
+| `--accent` | Hover fill on plain buttons | `#e9edee` | `#1c2b31` |
+| `--accent-foreground` | Text on `--accent` | `#101a1f` | `#e8eef0` |
+| `--border` | Hairlines and card borders | `#e1e6e8` | `#24343b` |
+| `--input` | Outlined buttons and form fields | `#cfd7da` | `#304249` |
+| `--ring` | Keyboard focus outline | `#101a1f` | `#d5e0e4` |
+
+**The header.**
+
+| Token | What it controls | Light | Dark |
+|---|---|---|---|
+| `--header` | Header background | `var(--club)` | |
+| `--header-foreground` | Header text, menu and focus ring | `var(--on-club)` | |
+
+**The match panel** (the next or live match on the home page, and the top
+of a match page).
+
+| Token | What it controls | Light | Dark |
+|---|---|---|---|
+| `--hero` | Panel background | `#18262d` | `#142026` |
+| `--hero-foreground` | Panel text and score | `#f3f6f7` | |
+| `--hero-muted` | Quieter panel text: kick-off, labels | `#a9b8be` | |
+| `--hero-border` | Panel border and dividers | `#2c3f48` | `#2a3d45` |
+| `--hero-accent` | Countdown boxes and tabs inside the panel | `#22343c` | `#1f3038` |
+| `--hero-live` | "Live" heading and status inside the panel | `#ff9a93` | |
+
+**Results and states.**
+
+| Token | What it controls | Light | Dark |
+|---|---|---|---|
+| `--win` | Won badge, form guide, timeline | `#157347` | |
+| `--draw` | Drawn badge, form guide | `#5d6a72` | `#5b6870` |
+| `--loss` | Lost badge, form guide, timeline | `#b42a22` | |
+| `--live` | Live badge and live match cards | `#c8281f` | |
+| `--on-status` | Text on `--win`, `--draw`, `--loss` and `--live` | `#ffffff` | |
+| `--warning` | Postponed and similar badges | `#f8e7a6` | `#4a3d10` |
+| `--warning-foreground` | Text on `--warning` | `#4a3b06` | `#f8e7a6` |
+| `--card-yellow` | Yellow card in the match timeline | `#f2c230` | |
+
+**Table zones** (the coloured edge on promotion, play-off and relegation
+places, and the key under the table).
+
+| Token | What it controls | Light | Dark |
+|---|---|---|---|
+| `--zone-first` | First zone, usually the title or promotion | `#1f6fd1` | |
+| `--zone-second` | Second zone | `#d98a14` | |
+| `--zone-third` | Third zone | `#7b52c9` | |
+| `--zone-danger` | Relegation | `#c23a30` | |
+
+**Demo banner.**
+
+| Token | What it controls | Light | Dark |
+|---|---|---|---|
+| `--notice` | Banner background (only on the demo) | `#fff3c4` | `#3b3315` |
+| `--notice-foreground` | Banner text | `#3d3205` | `#f6e7b0` |
+
+**Shape, layout and type.**
+
+| Token | What it controls | Light | Dark |
+|---|---|---|---|
+| `--radius` | Corner radius of cards and panels; the others follow it | `0.625rem` | |
+| `--radius-sm` | Small corners: badges | `calc(var(--radius) - 4px)` | |
+| `--radius-md` | Medium corners: buttons, inputs | `calc(var(--radius) - 2px)` | |
+| `--radius-lg` | Large corners | `var(--radius)` | |
+| `--radius-full` | Pills and round markers | `999px` | |
+| `--shadow-sm` | Light shadow on cards and buttons | `0 1px 2px 0 rgb(16 26 31 / 0.06)` | `0 1px 2px 0 rgb(0 0 0 / 0.4)` |
+| `--shadow` | Shadow on panels and club headers | two soft layers | darker layers |
+| `--gutter` | Space at the page edges | `1rem` (`1.5rem` from 48rem wide) | |
+| `--max` | Widest the content gets | `76rem` | |
+| `--font-sans` | The text font: Geist, then the system font | `var(--font-display, system-ui), …` | |
+| `--weight-light` | Light weight: big numbers | `300` | |
+| `--weight-normal` | Body text | `400` | |
+| `--weight-medium` | Headings and emphasis; nothing is heavier | `500` | |
+| `--text-xs` to `--text-4xl` | The type scale: `--text-xs`, `--text-sm`, `--text-base`, `--text-lg`, `--text-xl`, `--text-2xl`, `--text-3xl`, `--text-4xl` | `0.75rem` to `2.25rem` | |
 
 ## Change the sample content
 

@@ -1,0 +1,27 @@
+/* light: no dark blocks in light mode. The header and the match panel use
+   the same light surfaces as cards; the club's colours stay in the kit band
+   under the header, the crests and the buttons. In dark mode the header and
+   panel follow the dark card colours.
+
+   Presets only set tokens, in the tokens layer. They come after tokens.css,
+   so they win over it; theme.css is unlayered, so it wins over them. */
+
+@layer tokens {
+	:root {
+		--header: var(--card);
+		--header-foreground: var(--card-foreground);
+
+		--hero: var(--card);
+		--hero-foreground: var(--card-foreground);
+		--hero-muted: var(--muted-foreground);
+		--hero-border: var(--border);
+		--hero-accent: var(--muted);
+		--hero-live: var(--live);
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--hero-live: #ff9a93;
+		}
+	}
+}
