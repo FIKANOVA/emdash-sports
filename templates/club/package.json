@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "MatchSheet club starter: an EmDash 1.5 + Astro 7 site for Cloudflare with fixtures, results, a league table, teams, news and events.",
+  "description": "MatchSheet club starter: an EmDash 1.7 + Astro 7 site for Cloudflare with fixtures, results, a league table, teams, news and events.",
   "emdash": {
     "label": "MatchSheet club",
     "seed": "seed/seed.json"
