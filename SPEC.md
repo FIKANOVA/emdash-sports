@@ -225,7 +225,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 - [ ] **MS-24** The starter's home, fixtures, results, table, match and team pages follow M9 at 360px and 1440px: no sideways page scroll, kit band and crests in club colours, form and zones shown, pool tables for the sevens sample.
 
 ### Implementation standards (M10)
-- [ ] **MS-25** Every public content page passes EmDash cache hints, and every public route has a route rule.
+- [x] **MS-25** Every public content page passes EmDash cache hints, and every public route has a route rule.
 - [ ] **MS-26** No page loads a whole collection: fixture lists are filtered, ordered and limited in the database.
 - [ ] **MS-27** Component styles are scoped; global CSS is limited to tokens, base and theme; a rebrand needs only `theme.css` and the club's colour fields.
 - [ ] **MS-28** Helpers and view functions have unit tests; key components have render tests.

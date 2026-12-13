@@ -5,14 +5,16 @@ import Base from "../../layouts/Base.astro";
 import { COLLECTIONS, dbId, text } from "../../lib/content";
 import { formatLongDate, formatTime, plainText } from "../../lib/format";
 import { entryBySlug } from "../../lib/queries";
-import { loadSite } from "../../lib/request";
+import { cachePage, loadSite } from "../../lib/request";
 import { isSafeHref } from "emdash";
 import { PortableText } from "emdash/ui";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const [{ entry: event }, ctx] = await Promise.all([entryBySlug(COLLECTIONS.events, slug), loadSite(Astro.locals)]);
+const [found, ctx] = await Promise.all([entryBySlug(COLLECTIONS.events, slug), loadSite(Astro.locals)]);
+cachePage(Astro, ctx, [found]);
+const event = found.entry;
 if (!event) return Astro.rewrite("/404");
 
 const title = text(event.data.title) ?? slug;

@@ -21,6 +21,7 @@ import {
 	latestNews,
 	latestResults,
 	LIMITS,
+	listHint,
 	mergeFound,
 	NOT_FINISHED,
 	playersNamed,
@@ -51,6 +52,27 @@ beforeEach(() => {
 	emdash.getEmDashCollection.mockReset();
 	emdash.getEmDashEntry.mockReset();
 	emdash.getEmDashCollection.mockResolvedValue(answer());
+});
+
+describe("cache tags on list reads", () => {
+	it("keeps only the collection tag and the newest change, not every entry id", async () => {
+		const lastModified = new Date("2026-12-12T09:00:00Z");
+		emdash.getEmDashCollection.mockResolvedValueOnce(
+			answer([], { cacheHint: { tags: ["fixtures_results", "01ABC", "01DEF"], lastModified } }),
+		);
+		const found = await latestResults({}, 5);
+		expect(found.hints).toEqual([{ tags: ["fixtures_results"], lastModified }]);
+	});
+
+	it("tags with the collection even when EmDash sends no tags", () => {
+		expect(listHint("news", {})).toEqual({ tags: ["news"] });
+	});
+
+	it("a single entry keeps its id tag", async () => {
+		emdash.getEmDashEntry.mockResolvedValueOnce({ entry: entry("a"), cacheHint: { tags: ["news", "01ABC"] } });
+		const found = await entryBySlug("news", "a");
+		expect(found.hints).toEqual([{ tags: ["news", "01ABC"] }]);
+	});
 });
 
 describe("fixture queries", () => {

@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import { formatLongDate } from "../../lib/format";
 import { latestNews, LIMITS } from "../../lib/queries";
-import { loadSite } from "../../lib/request";
+import { cachePage, loadSite } from "../../lib/request";
 import { storySummary } from "../../lib/view/posts";
 
 export const prerender = false;
@@ -10,6 +10,7 @@ export const prerender = false;
 const cursor = Astro.url.searchParams.get("after") ?? undefined;
 const [ctx, result] = await Promise.all([loadSite(Astro.locals), latestNews(LIMITS.news, cursor)]);
 const stories = result.entries.map(storySummary);
+cachePage(Astro, ctx, [result]);
 const nextUrl = result.hasMore && result.nextCursor ? `/news?after=${encodeURIComponent(result.nextCursor)}` : null;
 ---
 

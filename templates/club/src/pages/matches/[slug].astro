@@ -10,7 +10,7 @@ import { formatLongDate, plainText } from "../../lib/format";
 import { packFor } from "../../lib/sport";
 import { sportName, sportsEvent } from "../../lib/jsonld";
 import { entryBySlug, playersNamed } from "../../lib/queries";
-import { loadCompetitions, loadSite } from "../../lib/request";
+import { cachePage, loadCompetitions, loadSite } from "../../lib/request";
 import { sportsRouteUrl } from "../../lib/standings";
 import { matchSections, namedPlayers } from "../../lib/view/match";
 import { squadByName } from "../../lib/view/squad";
@@ -20,12 +20,17 @@ import { PortableText } from "emdash/ui";
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const [{ entry }, ctx, { competitions }] = await Promise.all([
+const [found, ctx, competitionsFound] = await Promise.all([
 	entryBySlug(COLLECTIONS.fixtures, slug),
 	loadSite(Astro.locals),
 	loadCompetitions(Astro.locals),
 ]);
-if (!entry) return Astro.rewrite("/404");
+const { entry } = found;
+const { competitions } = competitionsFound;
+if (!entry) {
+	cachePage(Astro, ctx, [found, competitionsFound]);
+	return Astro.rewrite("/404");
+}
 
 const f = toFixture(entry);
 const home = clubName(ctx.clubs, f.home);
@@ -43,9 +48,11 @@ const description =
 const pack = packFor(competitionSport(competitions, f.competition));
 // Our squad by name, so match events can show number and position: only the
 // players the events name are read.
-const squad = squadByName((await playersNamed(namedPlayers(f))).entries);
+const named = await playersNamed(namedPlayers(f));
+const squad = squadByName(named.entries);
 const sections = matchSections(f, report !== null);
 const jsonld = sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(competitions, f.competition)), league);
+cachePage(Astro, ctx, [found, competitionsFound, named], { live: f.status === "live" });
 ---
 
 <Base title={title} description={description} content={{ collection: COLLECTIONS.fixtures, id: f.id, slug }} site={ctx}>

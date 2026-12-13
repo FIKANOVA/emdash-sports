@@ -10,7 +10,7 @@ import Base from "../layouts/Base.astro";
 import { formatLongDate } from "../lib/format";
 import { sportName, sportsOrganization } from "../lib/jsonld";
 import { clubFixtures, latestNews, latestResults, upcomingFixtures } from "../lib/queries";
-import { loadCompetitions, loadMainCompetition, loadSite, loadTable } from "../lib/request";
+import { cachePage, loadCompetitions, loadMainCompetition, loadSite, loadTable } from "../lib/request";
 import { sportsRouteUrl } from "../lib/standings";
 import { homeMatches } from "../lib/view/fixtures";
 import { storySummary } from "../lib/view/posts";
@@ -20,11 +20,13 @@ import { parseZones } from "../lib/zones";
 export const prerender = false;
 
 const now = new Date();
-const [ctx, { competitions }, { competition: main }] = await Promise.all([
+const [ctx, competitionsFound, mainFound] = await Promise.all([
 	loadSite(Astro.locals),
 	loadCompetitions(Astro.locals),
 	loadMainCompetition(Astro.locals),
 ]);
+const { competitions } = competitionsFound;
+const main = mainFound.competition;
 const homeSlug = ctx.home?.slug ?? null;
 // One more of each than the lists show: the featured match may be one of them.
 const SHOWN = 3;
@@ -45,6 +47,8 @@ const sport = sportName(competitionSport(competitions, competitionSlug));
 const stories = news.entries.map(storySummary);
 // Rows on the home page mix competitions, so each names its own.
 const names = competitionNames(competitions);
+// The table comes from fixtures, so the fixture reads' tags cover it too.
+cachePage(Astro, ctx, [competitionsFound, mainFound, upcoming, results, news], { live: featured?.status === "live" });
 ---
 
 <Base title={ctx.title} description={ctx.tagline} site={ctx}>

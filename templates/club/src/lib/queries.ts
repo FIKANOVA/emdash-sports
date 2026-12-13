@@ -84,10 +84,21 @@ async function read(collection: string, { where, orderBy, limit, cursor }: Read)
 	return {
 		// Typed collections (emdash-env.d.ts) vary by site; pages read fields defensively.
 		entries: result.entries as unknown as Entry[],
-		hints: result.cacheHint ? [result.cacheHint] : [],
+		hints: result.cacheHint ? [listHint(collection, result.cacheHint)] : [],
 		hasMore: result.hasMore === true,
 		nextCursor: result.nextCursor ?? null,
 	};
+}
+
+/**
+ * A list read is tagged with its collection only. EmDash also tags it with
+ * every entry id it returned, but publishing purges the collection tag as
+ * well as the id, so the ids add nothing on a list and would make the
+ * Cache-Tag header grow with the league (Cloudflare caps it at 16 KB).
+ * Single entries keep their id tag (entryBySlug).
+ */
+export function listHint(collection: string, hint: CacheHint): CacheHint {
+	return { tags: [collection], ...(hint.lastModified ? { lastModified: hint.lastModified } : {}) };
 }
 
 /** A whole small collection in one bounded read; says so if it was cut short. */

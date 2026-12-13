@@ -7,7 +7,8 @@ import { COLLECTIONS, dbId, toCompetition } from "../../lib/content";
 import { plainText } from "../../lib/format";
 import { sportName } from "../../lib/jsonld";
 import { competitionFixtures, entryBySlug, latestResults, LIMITS, upcomingFixtures } from "../../lib/queries";
-import { loadCompetitionTables, loadCompetitions, loadSite } from "../../lib/request";
+import { anyLive } from "../../lib/cache";
+import { cachePage, loadCompetitionTables, loadCompetitions, loadSite } from "../../lib/request";
 import { poolsOf } from "../../lib/view/fixtures";
 import { PortableText } from "emdash/ui";
 
@@ -15,12 +16,17 @@ export const prerender = false;
 
 const RESULTS_SHOWN = 12;
 const slug = Astro.params.slug ?? "";
-const [{ entry }, ctx, { competitions }] = await Promise.all([
+const [found, ctx, competitionsFound] = await Promise.all([
 	entryBySlug(COLLECTIONS.competitions, slug),
 	loadSite(Astro.locals),
 	loadCompetitions(Astro.locals),
 ]);
-if (!entry) return Astro.rewrite("/404");
+const { entry } = found;
+const { competitions } = competitionsFound;
+if (!entry) {
+	cachePage(Astro, ctx, [found, competitionsFound]);
+	return Astro.rewrite("/404");
+}
 const competition = toCompetition(entry);
 const [season, upcomingFound, resultsFound] = await Promise.all([
 	// This season's matches: the tables, form and top scorers come from them.
@@ -32,6 +38,7 @@ const fixtures = season.entries;
 const tables = await loadCompetitionTables(Astro.locals, Astro.url, competition, poolsOf(fixtures));
 const upcoming = upcomingFound.entries;
 const results = resultsFound.entries;
+cachePage(Astro, ctx, [found, competitionsFound, season, upcomingFound, resultsFound], { live: anyLive(upcoming) });
 const name = competition.name;
 const description = plainText(entry.data.about) || `The ${name} table.`;
 const jsonld = {

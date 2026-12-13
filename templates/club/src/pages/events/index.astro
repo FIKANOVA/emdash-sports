@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import { formatLongDate, formatTime } from "../../lib/format";
 import { upcomingEvents } from "../../lib/queries";
-import { loadSite } from "../../lib/request";
+import { cachePage, loadSite } from "../../lib/request";
 import { eventSummary } from "../../lib/view/posts";
 
 export const prerender = false;
@@ -10,6 +10,7 @@ export const prerender = false;
 // Events from yesterday on, soonest first.
 const [ctx, found] = await Promise.all([loadSite(Astro.locals), upcomingEvents()]);
 const events = found.entries.map(eventSummary);
+cachePage(Astro, ctx, [found]);
 ---
 
 <Base title="Events" description={`Club events at ${ctx.title}.`} site={ctx}>

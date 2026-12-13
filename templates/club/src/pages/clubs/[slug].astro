@@ -15,7 +15,8 @@ import { COLLECTIONS, dbId, text, toClub } from "../../lib/content";
 import { plainText } from "../../lib/format";
 import { formFor } from "../../lib/form";
 import { clubFixtures, entryBySlug, LIMITS } from "../../lib/queries";
-import { loadCompetitions, loadSite, loadTable } from "../../lib/request";
+import { anyLive } from "../../lib/cache";
+import { cachePage, loadCompetitions, loadSite, loadTable } from "../../lib/request";
 import { clubCompetitions, clubMatches } from "../../lib/view/fixtures";
 import { clubFacts } from "../../lib/view/club";
 import { competitionName, competitionNames } from "../../lib/view/site";
@@ -25,19 +26,27 @@ import { parseZones } from "../../lib/zones";
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const [{ entry }, ctx, { competitions }, { entries: theirs }] = await Promise.all([
+const [found, ctx, competitionsFound, theirsFound] = await Promise.all([
 	entryBySlug(COLLECTIONS.clubs, slug),
 	loadSite(Astro.locals),
 	loadCompetitions(Astro.locals),
 	// The club's matches, at home and away, earliest first.
 	clubFixtures(slug, "all", LIMITS.club),
 ]);
-if (!entry) return Astro.rewrite("/404");
+const { entry } = found;
+const { competitions } = competitionsFound;
+const theirs = theirsFound.entries;
+if (!entry) {
+	cachePage(Astro, ctx, [found, competitionsFound, theirsFound]);
+	return Astro.rewrite("/404");
+}
 const club = toClub(entry);
 const homeSlug = ctx.home?.slug ?? null;
 const isUs = club.slug === homeSlug;
 const now = new Date();
 const { next, recent, headToHead: h2h, ourRecord } = clubMatches(theirs, slug, homeSlug, now);
+// Standings come from fixtures, so the club's fixture read covers them too.
+cachePage(Astro, ctx, [found, competitionsFound, theirsFound], { live: anyLive([next]) });
 
 // Standing in each competition they have played in (per pool where there are pools).
 const played = clubCompetitions(theirs, slug);
