@@ -8,6 +8,7 @@ import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import cloudflare from "@astrojs/cloudflare";
+import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import { d1, r2, sandbox } from "@emdash-cms/cloudflare";
 import matchday from "@matchsheet/matchday";
 import roles from "@matchsheet/roles";
@@ -16,6 +17,7 @@ import { defineConfig, fontProviders } from "astro/config";
 import emdash from "emdash/astro";
 
 import { devSeed } from "./scripts/dev-seed.mjs";
+import { ROUTE_RULES } from "./src/lib/cache.ts";
 
 // The EmDash admin is a React app, so @astrojs/react must be registered.
 // It and react/react-dom are peer dependencies of emdash; pnpm installs them
@@ -67,10 +69,12 @@ function emdashPeers() {
  *   srcDir?: string,
  *   demoNotice?: string,
  *   integrations?: import("astro").AstroIntegration[],
+ *   cache?: boolean,
  * }} [options]
  *   srcDir: where pages, layouts and styles live (absolute path or URL).
  *   demoNotice: text for a banner on every page; empty for a real club site.
  *   integrations: extra Astro integrations, such as the demo's reset tools.
+ *   cache: false turns off caching public pages in Cloudflare (default on).
  */
 export function clubSiteConfig(options = {}) {
 	return defineConfig({
@@ -82,6 +86,11 @@ export function clubSiteConfig(options = {}) {
 		// the unlayered src/styles/theme.css always wins over them.
 		scopedStyleStrategy: "where",
 		devToolbar: { enabled: false },
+		// Public pages are cached in Cloudflare's Workers cache, tagged with
+		// what they show; publishing in EmDash purges those tags. Lifetimes
+		// and the one rule per public route are in src/lib/cache.ts. The
+		// admin and every /_emdash route have no rule and are never cached.
+		...(options.cache === false ? {} : { cache: { provider: cacheCloudflare() }, routeRules: ROUTE_RULES }),
 		// One clean variable sans for all text, with even-width (tabular)
 		// digits for scores and tables. Downloaded at build time and served
 		// from the site (latin only): one file for every weight.
@@ -114,6 +123,10 @@ export function clubSiteConfig(options = {}) {
 				// collection names, so nothing needs configuring.
 				sandboxed: [sports, matchday, roles],
 				sandboxRunner: sandbox(),
+				// The same HTML for every visitor, so cached pages stay cached:
+				// signed-in editors get an "Edit" button that reloads the page
+				// with ?_edit, which is never cached and shows the full toolbar.
+				toolbar: "client",
 			}),
 			// `astro dev` only: seed an empty local database on first start.
 			devSeed(),
