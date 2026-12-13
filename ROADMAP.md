@@ -4,7 +4,7 @@ What we are building next, in order. Each stage lists what it delivers and the
 spec criteria (`SPEC.md`, MS-1 to MS-29) it closes. The order is firm; the
 months are targets, not promises.
 
-Last updated: 12 December 2026.
+Last updated: 13 December 2026.
 
 ## Where we are
 
@@ -27,6 +27,10 @@ Get the plugins and the starter into clubs' hands.
   (`gridnara.bsky.social`); its DID is already pinned in the manifests.
 - The three plugins on the EmDash registry and `@matchsheet/*` on npm,
   published by hand by the founder.
+- Theme presets in the starter (`scoreboard`, `light`, `club`) and a "Make
+  it your club's" docs page: change four fields, upload a crest, done.
+  Brought forward to before the first registry release (decided 13 December
+  2026).
 - The club starter as Gridnara's second template: its own public repository
   with a Deploy to Cloudflare button, a demo at
   `matchsheet.templates.fikanova.com` and a page on templates.fikanova.com.
@@ -71,8 +75,6 @@ Closes: MS-24 to MS-29.
   the demo from its seed.
 - An email provider for Matchday on the demo, so a reminder and a full-time
   result reach an opted-in test address.
-- Theme presets and a "Make it your club's" docs page: change four fields,
-  upload a crest, done.
 
 Closes: MS-13 and MS-19 on a live site, MS-15, MS-16, MS-17, MS-18.
 

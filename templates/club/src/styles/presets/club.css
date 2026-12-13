@@ -1,0 +1,20 @@
+/* club: the club's colour everywhere it counts. The header is the club's
+   main colour (as in scoreboard), and the match panel is the same colour,
+   deepened so the club's own kit block still stands out against it. The
+   panel colours are worked out from the club's main colour on every page
+   (lib/kit.ts clubPanel), with text kept at 4.5:1 or more for any colour.
+   Light and dark mode show the same panel; club colours do not change.
+
+   Presets only set tokens, in the tokens layer. They come after tokens.css,
+   so they win over it; theme.css is unlayered, so it wins over them. */
+
+@layer tokens {
+	:root {
+		--hero: var(--club-panel);
+		--hero-foreground: var(--on-club-panel);
+		--hero-muted: var(--on-club-panel-muted);
+		--hero-border: var(--club-panel-accent);
+		--hero-accent: var(--club-panel-accent);
+		--hero-live: var(--on-club-panel);
+	}
+}

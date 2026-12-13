@@ -18,7 +18,9 @@ describe("view/club", () => {
 
 	it("uses the default colours without a club", () => {
 		expect(siteStyle(null)).toEqual({
-			style: "--club:#17603F;--club-2:#FFFFFF;--on-club:#FFFFFF;--kit:#17603F",
+			style:
+				"--club:#17603F;--club-2:#FFFFFF;--on-club:#FFFFFF;--kit:#17603F;" +
+				"--club-panel:#12402E;--on-club-panel:#FFFFFF;--on-club-panel-muted:#ACBCB6;--club-panel-accent:#254F3F",
 			themeColour: "#17603F",
 		});
 	});

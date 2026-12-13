@@ -14,7 +14,9 @@ import Icon from "../components/ui/Icon.astro";
 import type { SiteContext } from "../lib/request";
 import { siteStyle } from "../lib/view/club";
 import { navItems, pageTitle } from "../lib/view/site";
-// Order matters only for theme.css, which is unlayered and so wins anyway.
+// tokens.css must come before theme.css: the preset theme.css imports sits in
+// the same tokens layer and wins by coming later. theme.css itself is
+// unlayered, so it wins over everything.
 import "../styles/tokens.css";
 import "../styles/base.css";
 import "../styles/theme.css";
@@ -174,10 +176,10 @@ const year = new Date().getFullYear();
 		/* -- Header: brand row, then the nav (one row from 64rem) ---------------- */
 
 		.site-header {
-			--ring: var(--on-club);
-			--crest-outline: color-mix(in srgb, var(--on-club) 45%, transparent);
-			background: var(--club);
-			color: var(--on-club);
+			--ring: var(--header-foreground);
+			--crest-outline: color-mix(in srgb, var(--header-foreground) 45%, transparent);
+			background: var(--header);
+			color: var(--header-foreground);
 		}
 
 		/* The home club's kit, drawn where the header meets the page. */
@@ -280,11 +282,11 @@ const year = new Date().getFullYear();
 		}
 
 		.site-nav a:hover {
-			background: color-mix(in srgb, var(--on-club) 10%, transparent);
+			background: color-mix(in srgb, var(--header-foreground) 10%, transparent);
 		}
 
 		.site-nav a[aria-current="page"] {
-			background: color-mix(in srgb, var(--on-club) 16%, transparent);
+			background: color-mix(in srgb, var(--header-foreground) 16%, transparent);
 			font-weight: var(--weight-medium);
 		}
 

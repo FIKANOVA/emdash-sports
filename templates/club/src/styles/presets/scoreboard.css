@@ -1,0 +1,6 @@
+/* scoreboard: the starter's own look, and the default. The header is the
+   club's main colour and the match panel is a dark scoreboard in light and
+   dark mode. It changes nothing: the values are the ones in tokens.css. */
+
+@layer tokens {
+}

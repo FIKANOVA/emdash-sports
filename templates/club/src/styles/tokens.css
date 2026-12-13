@@ -8,7 +8,12 @@
    (--card and --card-foreground). The club's own colours arrive on <html>
    from the club marked "This is our club" and override the defaults below:
    --club (main colour), --club-2 (second colour), --on-club (text on the
-   main colour) and --kit (the kit pattern as a background).
+   main colour), --kit (the kit pattern as a background) and the
+   --club-panel group.
+
+   A preset (src/styles/presets/, chosen at the top of theme.css) changes
+   some of these values; theme.css itself beats both. Every token is
+   described in the README, "Change the look".
 
    tests/tokens.test.ts checks that every text pair below keeps at least
    4.5:1 contrast in both light and dark. Keep colours as #rrggbb so it can. */
@@ -56,11 +61,21 @@
 		--notice: #fff3c4;
 		--notice-foreground: #3d3205;
 
-		/* Club colours (overridden on <html>) */
+		/* Club colours (overridden on <html> from the club's colour fields).
+		   The --club-panel group is the match panel in the club's colour,
+		   which the `club` preset uses; lib/kit.ts clubPanel works it out. */
 		--club: #17603f;
 		--club-2: #ffffff;
 		--on-club: #ffffff;
 		--kit: var(--club);
+		--club-panel: #12402e;
+		--on-club-panel: #ffffff;
+		--on-club-panel-muted: #acbcb6;
+		--club-panel-accent: #254f3f;
+
+		/* The site header (brand and menu). The kit band under it is --kit. */
+		--header: var(--club);
+		--header-foreground: var(--on-club);
 
 		/* Shape */
 		--radius: 0.625rem;
