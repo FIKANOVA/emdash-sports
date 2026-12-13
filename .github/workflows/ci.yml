@@ -58,6 +58,91 @@ jobs:
             pnpm exec emdash-plugin release plan --dir ../.. --package "$id"
           done
 
+  # Browser, accessibility and Lighthouse checks for the club starter
+  # (SPEC MS-29 and the LCP budget). The repository has no Cloudflare token,
+  # so nothing is deployed: this job builds the starter, seeds a local D1
+  # database and serves the production Worker with `wrangler dev` on
+  # 127.0.0.1 (templates/club/e2e/serve.mjs). Nothing touches Cloudflare.
+  #
+  # To check a deployed preview instead, set BASE_URL below to the preview's
+  # address (for example from a deploy step's output) and drop the "Serve"
+  # step; the tests and the Lighthouse script read BASE_URL and nothing else.
+  starter-browser:
+    name: Starter in a browser (layout, console, accessibility, LCP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      BASE_URL: http://127.0.0.1:8788
+    defaults:
+      run:
+        working-directory: templates/club
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        working-directory: .
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (plugins, then the starter)
+        working-directory: .
+        run: pnpm --filter './packages/*' -r build && pnpm --filter @matchsheet/template-club build
+
+      # The browser version follows the pinned @playwright/test in the
+      # starter's package.json, so the cache key is the lockfile.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install Chromium's system libraries
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+
+      - name: Serve the production build locally
+        id: serve
+        run: |
+          nohup node e2e/serve.mjs > serve.log 2>&1 &
+          for i in $(seq 1 150); do
+            if curl -sf -o /dev/null "$BASE_URL/"; then echo "Up after $((i * 2))s"; exit 0; fi
+            sleep 2
+          done
+          cat serve.log
+          exit 1
+
+      - name: Pages at 360 and 1440px, light and dark, with an accessibility scan
+        run: pnpm test:e2e
+
+      # Runs even when a page check failed, so one run reports both.
+      - name: Lighthouse LCP budget (simulated slow 4G, mid-range phone)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+        run: pnpm test:lh
+
+      - name: Keep reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: starter-browser-reports
+          path: |
+            templates/club/playwright-report/
+            templates/club/test-results/
+            templates/club/lighthouse-report/
+            templates/club/serve.log
+          retention-days: 7
+
   secrets:
     name: Secret scan (full history)
     runs-on: ubuntu-latest

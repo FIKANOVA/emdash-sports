@@ -21,7 +21,19 @@ const templateDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(templateDir, "../..");
 
 /** Never copied: generated, local or installed. */
-export const EXCLUDED = new Set(["node_modules", "dist", ".astro", ".wrangler", ".emdash", ".dev.vars", ".env"]);
+export const EXCLUDED = new Set([
+	"node_modules",
+	"dist",
+	".astro",
+	".wrangler",
+	".emdash",
+	".dev.vars",
+	".env",
+	// Reports from the browser and Lighthouse checks.
+	"test-results",
+	"playwright-report",
+	"lighthouse-report",
+]);
 
 /** Where each workspace package lives, so its version can be read. */
 const WORKSPACE_PACKAGES = {

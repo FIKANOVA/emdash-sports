@@ -65,6 +65,8 @@ const year = new Date().getFullYear();
 			@layer tokens, base, components;
 		</style>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- EmDashHead writes the description, OG and Twitter tags, but leaves <title> to the template. -->
+		<title>{fullTitle}</title>
 		<meta name="theme-color" content={themeColour} />
 		<Font cssVariable="--font-display" preload />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -106,14 +108,23 @@ const year = new Date().getFullYear();
 				<script is:inline>
 					// Phones: if the current page's item is off screen or under the
 					// right-hand fade, scroll the row just far enough to show it.
-					// Runs before first paint; does nothing when it is already visible.
+					// Runs before first paint, then again once web fonts load: they
+					// change the item widths, so the second pass corrects the first
+					// to the exact edge. Does nothing when the item is already visible.
 					(() => {
 						const link = document.querySelector('.site-nav a[aria-current="page"]');
 						const nav = link && link.closest(".site-nav");
-						if (!nav || nav.scrollWidth <= nav.clientWidth) return;
-						const edge = nav.getBoundingClientRect().right - 48;
-						const right = link.getBoundingClientRect().right;
-						if (right > edge) nav.scrollLeft += right - edge;
+						if (!nav) return;
+						let moved = false;
+						const reveal = () => {
+							if (nav.scrollWidth <= nav.clientWidth) return;
+							const shift = link.getBoundingClientRect().right - (nav.getBoundingClientRect().right - 48);
+							if (shift <= 0 && !moved) return;
+							nav.scrollLeft = Math.max(0, nav.scrollLeft + shift);
+							moved = true;
+						};
+						reveal();
+						if (document.fonts) document.fonts.ready.then(reveal);
 					})();
 				</script>
 			</div>

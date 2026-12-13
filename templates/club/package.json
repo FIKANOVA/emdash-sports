@@ -14,6 +14,9 @@
     "build": "astro build",
     "typecheck": "wrangler types && astro check",
     "test": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "test:lh": "node e2e/lighthouse.mjs",
+    "serve:build": "node e2e/serve.mjs",
     "preview": "astro preview",
     "seed:write": "node scripts/write-seed.mjs",
     "seed:check": "node scripts/write-seed.mjs --check",
@@ -31,8 +34,12 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "wrangler": "^4.166.0",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "lighthouse": "13.8.0",
+    "linkedom": "0.18.15",
     "typescript": "~5.9.3",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.166.0"
   }
 }

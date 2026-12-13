@@ -230,14 +230,56 @@ the demo:
 - `pnpm seed:write` regenerates `seed/seed.json`; `pnpm test` fails when the
   two differ.
 
-## Checks
+## Quality checks
 
 ```sh
-pnpm test        # seed validity, plugin collection defaults, fictional data,
-                 # first-start seeding and the standalone export
+pnpm test        # unit and render tests (no browser): seed validity, plugin
+                 # collection defaults, fictional data, first-start seeding,
+                 # the standalone export, helpers, view functions, data
+                 # boundaries, design tokens, and the key components
 pnpm typecheck   # wrangler types, then astro check
 pnpm build
+
+# Browser checks: build first. Both start the local production build
+# themselves (node e2e/serve.mjs) unless something already answers.
+pnpm exec playwright install chromium   # once
+pnpm test:e2e    # every main page at 360 and 1440px, light and dark
+pnpm test:lh     # Lighthouse: LCP at most 2 s on a throttled phone
 ```
+
+- **Render tests** (`tests/components/`) render the match hero, match card,
+  standings and pool tables, form guide, layout header and empty states with
+  Astro's container API, and check their structure: table captions and
+  `scope` on headers, spoken labels for scores and form, the current page in
+  the nav, the page `<title>`, and no literal colours in the markup. They run
+  under `pnpm test` with the rest (`vitest.config.ts` has two projects:
+  `unit` and `components`).
+- **Browser checks** (`e2e/pages.spec.ts`, Playwright and Chromium) load
+  home, fixtures, results, table, calendar, a match, a club, a league and a
+  pool competition, a team, a player, news, a story, events and an event, at
+  360 and 1440px wide in light and dark. A page fails on any status but 200,
+  a console error or page error, sideways scrolling, a missing `<table>` on
+  a table page, or a serious or critical accessibility violation found by
+  axe-core (WCAG 2.2 A and AA rules). The pages and their sample slugs are
+  in `e2e/pages.mjs`.
+- **Lighthouse budget** (`e2e/lighthouse.mjs`): the home page, the table and
+  a match page, three runs each on Lighthouse's mobile settings (4x CPU
+  slowdown, simulated slow 4G); the median LCP must be at most 2000 ms.
+  The throttling is simulated from a local load, so it measures what the
+  page asks for (HTML, CSS, fonts, images), not Cloudflare's response time.
+- **The local production build** (`pnpm serve:build`, `e2e/serve.mjs`) is
+  the Worker `wrangler deploy` would upload, run by `wrangler dev` on
+  http://127.0.0.1:8788 with local D1, R2 and KV. On its first run it seeds
+  the local database by starting `astro dev` once on port 4399. Delete
+  `.wrangler/state` to start again from the seed.
+- **Against a deployed preview:** set `BASE_URL`, for example
+  `BASE_URL=https://preview.example.workers.dev pnpm test:e2e`. Nothing is
+  started locally then.
+
+CI runs all of this on every pull request (`starter-browser` in
+`.github/workflows/ci.yml`) against the local production build, because the
+repository has no Cloudflare token to deploy a preview. Reports are kept as
+a build artifact when a check fails.
 
 ## Known stopgap
 

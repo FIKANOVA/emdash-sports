@@ -1,0 +1,5 @@
+---
+// Stands in for EmDash's <Image>: a plain img with the given alt.
+const { image, alt = "", width, height } = Astro.props;
+---
+<img src={image?.src ?? ""} alt={alt} width={width} height={height} />
