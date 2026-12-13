@@ -16,5 +16,7 @@
 		--hero-border: var(--club-panel-accent);
 		--hero-accent: var(--club-panel-accent);
 		--hero-live: var(--on-club-panel);
+		/* The main button is in the club colour too: give it a visible edge. */
+		--hero-button-edge: var(--on-club-panel-muted);
 	}
 }

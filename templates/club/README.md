@@ -297,6 +297,7 @@ of a match page).
 | `--hero-border` | Panel border and dividers | `#2c3f48` | `#2a3d45` |
 | `--hero-accent` | Countdown boxes and tabs inside the panel | `#22343c` | `#1f3038` |
 | `--hero-live` | "Live" heading and status inside the panel | `#ff9a93` | |
+| `--hero-button-edge` | Edge of the main button inside the panel, for panels close to the club colour | `transparent` | |
 
 **Results and states.**
 
