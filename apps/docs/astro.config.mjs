@@ -23,6 +23,7 @@ export default defineConfig({
 				SkipLink: "./src/components/SkipLink.astro",
 				PageFrame: "./src/components/PageFrame.astro",
 				PageTitle: "./src/components/PageTitle.astro",
+				Search: "./src/components/Search.astro",
 			},
 			logo: {
 				light: "./src/assets/logo-light.svg",

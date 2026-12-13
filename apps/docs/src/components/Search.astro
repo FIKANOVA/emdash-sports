@@ -1,0 +1,545 @@
+---
+// Header search: an inline combobox with a suggestion dropdown, in place of
+// Starlight's full-screen dialog. Results come from Starlight's own Pagefind
+// index, loaded on first focus so pages stay light on mobile data.
+// Follows the WAI-ARIA 1.2 combobox pattern (list autocomplete).
+import { Icon } from "@astrojs/starlight/components";
+
+const label = Astro.locals.t("search.label");
+---
+
+<ms-search data-base={import.meta.env.BASE_URL}>
+	<button type="button" class="ms-search-open" aria-label={label} aria-keyshortcuts="/ Control+K">
+		<Icon name="magnifier" />
+	</button>
+	<div class="ms-search-box" role="search">
+		<label for="ms-search-input" class="sr-only">Search the docs</label>
+		<Icon name="magnifier" class="ms-search-icon" />
+		<input
+			id="ms-search-input"
+			type="text"
+			role="combobox"
+			aria-autocomplete="list"
+			aria-expanded="false"
+			aria-controls="ms-search-listbox"
+			aria-keyshortcuts="/ Control+K"
+			autocomplete="off"
+			autocapitalize="off"
+			spellcheck="false"
+			enterkeyhint="go"
+			placeholder={label}
+		/>
+		<kbd class="ms-search-kbd" aria-hidden="true">/</kbd>
+		<button type="button" class="ms-search-close" aria-label="Close search">
+			<Icon name="close" />
+		</button>
+		<div class="ms-search-popup" hidden>
+			<p class="ms-search-heading" id="ms-search-heading">Popular pages</p>
+			<div id="ms-search-listbox" role="listbox" aria-labelledby="ms-search-heading"></div>
+			<p class="ms-search-message" hidden></p>
+		</div>
+	</div>
+	<div class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+</ms-search>
+
+<script>
+	import {
+		MIN_QUERY_LENGTH,
+		popularSuggestions,
+		resultsAnnouncement,
+		safeText,
+		shapeSuggestions,
+		type PagefindPage,
+		type Suggestion,
+	} from "../lib/search-suggest";
+
+	interface Pagefind {
+		options(opts: Record<string, unknown>): Promise<void>;
+		init(): Promise<void>;
+		search(term: string): Promise<{ results: Array<{ data(): Promise<PagefindPage> }> }>;
+	}
+
+	const DEBOUNCE_MS = 150;
+	const LOADING_DELAY_MS = 200;
+
+	class MatchSheetSearch extends HTMLElement {
+		#input!: HTMLInputElement;
+		#popup!: HTMLElement;
+		#listbox!: HTMLElement;
+		#heading!: HTMLElement;
+		#message!: HTMLElement;
+		#status!: HTMLElement;
+		#pagefind?: Promise<Pagefind | null>;
+		#active = -1;
+		#searchId = 0;
+		#debounce?: ReturnType<typeof setTimeout>;
+		#loading?: ReturnType<typeof setTimeout>;
+
+		connectedCallback() {
+			this.#input = this.querySelector("input")!;
+			this.#popup = this.querySelector(".ms-search-popup")!;
+			this.#listbox = this.querySelector("[role=listbox]")!;
+			this.#heading = this.querySelector(".ms-search-heading")!;
+			this.#message = this.querySelector(".ms-search-message")!;
+			this.#status = this.querySelector("[role=status]")!;
+
+			this.querySelector(".ms-search-open")!.addEventListener("click", () => this.focusInput());
+			this.querySelector(".ms-search-close")!.addEventListener("click", () => this.collapse());
+			this.#input.addEventListener("focus", () => this.#onFocus());
+			this.#input.addEventListener("input", () => this.#onInput());
+			this.#input.addEventListener("keydown", (e) => this.#onKeydown(e));
+			// Keep focus in the input while choosing with the mouse.
+			this.#listbox.addEventListener("mousedown", (e) => e.preventDefault());
+			document.addEventListener("pointerdown", (e) => {
+				if (!this.contains(e.target as Node)) this.#onOutside();
+			});
+			this.addEventListener("focusout", (e) => {
+				if (!this.contains(e.relatedTarget as Node | null)) this.#onOutside();
+			});
+			window.addEventListener("keydown", (e) => this.#onGlobalKeydown(e));
+		}
+
+		/** Opens the input (expanding it across the header on phones) and focuses it. */
+		focusInput() {
+			this.toggleAttribute("data-expanded", true);
+			this.#input.focus();
+			this.#input.select();
+		}
+
+		/** Closes the dropdown and, on phones, folds the input back into the icon. */
+		collapse() {
+			this.#close();
+			this.toggleAttribute("data-expanded", false);
+			this.querySelector<HTMLButtonElement>(".ms-search-open")!.focus({ preventScroll: true });
+		}
+
+		#onGlobalKeydown(e: KeyboardEvent) {
+			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+				e.preventDefault();
+				this.focusInput();
+				return;
+			}
+			if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+			const target = e.target as HTMLElement | null;
+			if (target?.closest("input, textarea, select, [contenteditable=''], [contenteditable=true]")) return;
+			e.preventDefault();
+			this.focusInput();
+		}
+
+		#onFocus() {
+			this.toggleAttribute("data-expanded", true);
+			void this.#loadPagefind();
+			this.#update();
+		}
+
+		#onOutside() {
+			this.#close();
+			if (!this.#input.value) this.toggleAttribute("data-expanded", false);
+		}
+
+		#onInput() {
+			// Typing moves the user back to the input, so nothing stays highlighted.
+			this.#setActive(-1);
+			clearTimeout(this.#debounce);
+			this.#debounce = setTimeout(() => this.#update(), DEBOUNCE_MS);
+		}
+
+		#onKeydown(e: KeyboardEvent) {
+			const options = this.#options();
+			switch (e.key) {
+				case "ArrowDown":
+				case "ArrowUp": {
+					e.preventDefault();
+					if (this.#popup.hidden) {
+						this.#update();
+						return;
+					}
+					if (!options.length) return;
+					const step = e.key === "ArrowDown" ? 1 : -1;
+					this.#setActive((this.#active + step + options.length) % options.length);
+					return;
+				}
+				case "Enter": {
+					const option = options[this.#active] ?? (this.#popup.hidden ? undefined : options[0]);
+					if (!option) return;
+					e.preventDefault();
+					if (e.metaKey || e.ctrlKey) window.open(option.href, "_blank", "noopener");
+					else window.location.assign(option.href);
+					return;
+				}
+				case "Escape": {
+					e.preventDefault();
+					if (!this.#popup.hidden) this.#close();
+					else if (this.#input.value) this.#input.value = "";
+					else this.collapse();
+					return;
+				}
+				case "Tab":
+					this.#close();
+			}
+		}
+
+		#loadPagefind(): Promise<Pagefind | null> {
+			this.#pagefind ??= (async () => {
+				try {
+					const base = (this.dataset.base ?? "/").replace(/\/$/, "");
+					const url = `${base}/pagefind/pagefind.js`;
+					const pagefind = (await import(/* @vite-ignore */ url)) as Pagefind;
+					await pagefind.options({ excerptLength: 14 });
+					await pagefind.init();
+					return pagefind;
+				} catch {
+					// The index only exists in a build, not in `astro dev`.
+					return null;
+				}
+			})();
+			return this.#pagefind;
+		}
+
+		async #update() {
+			const query = this.#input.value.trim();
+			const id = ++this.#searchId;
+			clearTimeout(this.#loading);
+
+			if (query.length < MIN_QUERY_LENGTH) {
+				this.#render(popularSuggestions(), "Popular pages");
+				return;
+			}
+
+			this.#loading = setTimeout(() => {
+				if (id === this.#searchId) this.#showMessage("Searching…");
+			}, LOADING_DELAY_MS);
+
+			const pagefind = await this.#loadPagefind();
+			if (id !== this.#searchId) return;
+			if (!pagefind) {
+				clearTimeout(this.#loading);
+				this.#render([], "Search");
+				this.#showMessage("Search is not available right now.");
+				return;
+			}
+			const search = await pagefind.search(query);
+			const pages = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+			if (id !== this.#searchId) return;
+			clearTimeout(this.#loading);
+
+			const rows = shapeSuggestions(pages);
+			this.#render(rows, "Suggestions");
+			if (!rows.length) this.#showMessage(`No results for “${query}”`);
+			this.#announce(resultsAnnouncement(rows.length, query));
+		}
+
+		#render(rows: Suggestion[], heading: string) {
+			this.#heading.textContent = heading;
+			this.#listbox.innerHTML = rows
+				.map(
+					(row, i) => `<a role="option" id="ms-search-option-${i}" href="${safeText(row.url)}" tabindex="-1" aria-selected="false">
+						<span class="ms-search-title">${safeText(row.title)}${
+							row.heading ? `<span class="ms-search-sep" aria-hidden="true"> › </span><span class="ms-search-section">${safeText(row.heading)}</span>` : ""
+						}</span>
+						<span class="ms-search-excerpt">${row.excerpt}</span>
+					</a>`,
+				)
+				.join("");
+			this.#listbox.hidden = rows.length === 0;
+			this.#message.hidden = true;
+			this.#heading.hidden = rows.length === 0;
+			this.#active = -1;
+			this.#input.removeAttribute("aria-activedescendant");
+			this.#open();
+		}
+
+		#showMessage(text: string) {
+			this.#message.textContent = text;
+			this.#message.hidden = false;
+			this.#open();
+		}
+
+		#announce(text: string) {
+			// Clear first so the same count is still read out after a new query.
+			this.#status.textContent = "";
+			setTimeout(() => (this.#status.textContent = text), 50);
+		}
+
+		#options(): HTMLAnchorElement[] {
+			return [...this.#listbox.querySelectorAll<HTMLAnchorElement>("[role=option]")];
+		}
+
+		#setActive(index: number) {
+			const options = this.#options();
+			options.forEach((o, i) => o.setAttribute("aria-selected", String(i === index)));
+			this.#active = index;
+			const option = options[index];
+			if (option) {
+				this.#input.setAttribute("aria-activedescendant", option.id);
+				option.scrollIntoView({ block: "nearest" });
+			} else {
+				this.#input.removeAttribute("aria-activedescendant");
+			}
+		}
+
+		#open() {
+			this.#popup.hidden = false;
+			this.#input.setAttribute("aria-expanded", "true");
+		}
+
+		#close() {
+			clearTimeout(this.#debounce);
+			clearTimeout(this.#loading);
+			this.#searchId++;
+			this.#popup.hidden = true;
+			this.#input.setAttribute("aria-expanded", "false");
+			this.#setActive(-1);
+		}
+	}
+
+	customElements.define("ms-search", MatchSheetSearch);
+</script>
+
+<style is:global>
+	ms-search {
+		display: flex;
+		align-items: center;
+		width: 100%;
+		max-width: 26rem;
+	}
+
+	ms-search .ms-search-open {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		margin-inline-start: auto;
+		border: 0;
+		background: transparent;
+		color: var(--sl-color-gray-1);
+		font-size: var(--sl-text-xl);
+		cursor: pointer;
+	}
+
+	ms-search .ms-search-box {
+		position: relative;
+		display: none;
+		align-items: center;
+		width: 100%;
+	}
+
+	ms-search .ms-search-icon {
+		position: absolute;
+		inset-inline-start: 0.75rem;
+		color: var(--sl-color-gray-3);
+		pointer-events: none;
+	}
+
+	ms-search input {
+		width: 100%;
+		height: 2.5rem;
+		padding-inline: 2.25rem 2.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		background: var(--sl-color-black);
+		color: var(--sl-color-white);
+		font: inherit;
+		font-size: var(--sl-text-sm);
+	}
+
+	ms-search input::placeholder {
+		color: var(--sl-color-gray-3);
+		opacity: 1;
+	}
+
+	ms-search input:hover {
+		border-color: var(--sl-color-gray-3);
+	}
+
+	ms-search input:focus-visible {
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 1px;
+		border-color: var(--sl-color-accent);
+	}
+
+	ms-search .ms-search-kbd {
+		position: absolute;
+		inset-inline-end: 0.6rem;
+		padding: 0 0.4rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.25rem;
+		background: var(--sl-color-gray-6);
+		color: var(--sl-color-gray-2);
+		font-family: var(--sl-font);
+		font-size: var(--sl-text-2xs);
+		line-height: 1.5;
+		pointer-events: none;
+	}
+
+	ms-search input:focus ~ .ms-search-kbd {
+		display: none;
+	}
+
+	ms-search .ms-search-close {
+		display: none;
+		position: absolute;
+		inset-inline-end: 0.25rem;
+		align-items: center;
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		border: 0;
+		border-radius: 0.375rem;
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		cursor: pointer;
+	}
+
+	ms-search .ms-search-popup {
+		position: absolute;
+		inset-block-start: calc(100% + 0.4rem);
+		inset-inline-start: 0;
+		z-index: 1;
+		width: max(100%, min(32rem, calc(100vw - 2rem)));
+		max-height: calc(100dvh - var(--sl-nav-height) - 1.5rem);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0.4rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: var(--ms-radius, 0.75rem);
+		background: var(--sl-color-black);
+		box-shadow: var(--sl-shadow-lg);
+	}
+
+	ms-search .ms-search-popup[hidden],
+	ms-search [role="listbox"][hidden],
+	ms-search .ms-search-popup [hidden] {
+		display: none;
+	}
+
+	ms-search .ms-search-heading {
+		margin: 0;
+		padding: 0.35rem 0.6rem 0.25rem;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-2xs);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	ms-search [role="option"] {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		margin: 0;
+		padding: 0.5rem 0.6rem;
+		border-radius: 0.5rem;
+		border-inline-start: 3px solid transparent;
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		font-size: var(--sl-text-sm);
+		line-height: 1.4;
+	}
+
+	ms-search [role="option"]:hover {
+		background: var(--sl-color-gray-6);
+	}
+
+	ms-search [role="option"][aria-selected="true"] {
+		background: var(--sl-color-accent-low);
+		border-inline-start-color: var(--sl-color-accent);
+		color: var(--sl-color-white);
+	}
+
+	ms-search .ms-search-title {
+		color: var(--sl-color-white);
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	ms-search .ms-search-sep {
+		color: var(--sl-color-gray-3);
+		font-weight: 400;
+	}
+
+	ms-search .ms-search-section {
+		color: var(--sl-color-text-accent);
+		font-weight: 500;
+	}
+
+	ms-search .ms-search-excerpt {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		font-size: var(--sl-text-xs);
+	}
+
+	ms-search mark {
+		padding: 0 0.1em;
+		border-radius: 0.2em;
+		background: color-mix(in srgb, var(--ms-amber, #f5b82e) 35%, transparent);
+		color: inherit;
+	}
+
+	ms-search .ms-search-message {
+		margin: 0;
+		padding: 0.6rem;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+	}
+
+	/* Phones: just the icon until it is tapped, then the input spans the header. */
+	@media (max-width: 49.99rem) {
+		ms-search[data-expanded] {
+			position: absolute;
+			inset: 0;
+			z-index: 2;
+			max-width: none;
+			padding: var(--sl-nav-pad-y) var(--sl-nav-pad-x);
+			background: var(--sl-color-bg-nav);
+		}
+
+		/* Leave the menu button beside the input uncovered. */
+		:root[data-has-sidebar] ms-search[data-expanded] {
+			padding-inline-end: calc(var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size));
+		}
+
+		ms-search[data-expanded] .ms-search-open {
+			display: none;
+		}
+
+		ms-search[data-expanded] .ms-search-box {
+			display: flex;
+		}
+
+		ms-search[data-expanded] .ms-search-close {
+			display: flex;
+		}
+
+		ms-search .ms-search-kbd {
+			display: none;
+		}
+
+		ms-search .ms-search-popup {
+			position: fixed;
+			inset-block-start: calc(var(--sl-nav-height) + 0.25rem);
+			inset-inline: 0.5rem;
+			width: auto;
+		}
+
+		/* 16px stops iOS zooming into the field. */
+		ms-search input {
+			font-size: 1rem;
+		}
+	}
+
+	@media (min-width: 50rem) {
+		ms-search .ms-search-open {
+			display: none;
+		}
+
+		ms-search .ms-search-box {
+			display: flex;
+		}
+	}
+</style>
