@@ -6,17 +6,21 @@ import Tabs from "../components/ui/Tabs.astro";
 import Base from "../layouts/Base.astro";
 import { sportName, sportsEvent } from "../lib/jsonld";
 import { clubFixtures, upcomingFixtures, LIMITS } from "../lib/queries";
-import { loadCompetitions, loadSite } from "../lib/request";
+import { anyLive } from "../lib/cache";
+import { cachePage, loadCompetitions, loadSite } from "../lib/request";
 import { competitionName, competitionSport } from "../lib/view/site";
 
 export const prerender = false;
 
-const [ctx, { competitions }] = await Promise.all([loadSite(Astro.locals), loadCompetitions(Astro.locals)]);
+const [ctx, competitionsFound] = await Promise.all([loadSite(Astro.locals), loadCompetitions(Astro.locals)]);
+const { competitions } = competitionsFound;
 const showAll = Astro.url.searchParams.get("all") === "1";
 const homeSlug = ctx.home?.slug ?? null;
 // Soonest first, at most LIMITS.list matches.
-const { entries: fixtures } =
+const found =
 	showAll || !homeSlug ? await upcomingFixtures({}, LIMITS.list) : await clubFixtures(homeSlug, "upcoming", LIMITS.list);
+const fixtures = found.entries;
+cachePage(Astro, ctx, [competitionsFound, found], { live: anyLive(fixtures) });
 const events = fixtures
 	.slice(0, 20)
 	.map((f) =>

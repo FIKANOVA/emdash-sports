@@ -4,17 +4,23 @@ import Base from "../../layouts/Base.astro";
 import { COLLECTIONS, dbId, num, text } from "../../lib/content";
 import { plainText } from "../../lib/format";
 import { entryBySlug } from "../../lib/queries";
-import { loadSite } from "../../lib/request";
+import { cachePage, loadSite } from "../../lib/request";
 import { PortableText } from "emdash/ui";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const [{ entry: player }, ctx] = await Promise.all([entryBySlug(COLLECTIONS.players, slug), loadSite(Astro.locals)]);
-if (!player) return Astro.rewrite("/404");
+const [found, ctx] = await Promise.all([entryBySlug(COLLECTIONS.players, slug), loadSite(Astro.locals)]);
+const player = found.entry;
+if (!player) {
+	cachePage(Astro, ctx, [found]);
+	return Astro.rewrite("/404");
+}
 const name = text(player.data.name) ?? slug;
 const teamSlug = text(player.data.team);
-const team = teamSlug ? ((await entryBySlug(COLLECTIONS.teams, teamSlug)).entry ?? undefined) : undefined;
+const teamFound = teamSlug ? await entryBySlug(COLLECTIONS.teams, teamSlug) : null;
+const team = teamFound?.entry ?? undefined;
+cachePage(Astro, ctx, teamFound ? [found, teamFound] : [found]);
 const position = text(player.data.position);
 const number = num(player.data.squad_number);
 const jsonld = {

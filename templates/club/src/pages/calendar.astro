@@ -4,12 +4,14 @@
 import Base from "../layouts/Base.astro";
 import Button from "../components/ui/Button.astro";
 import Card from "../components/ui/Card.astro";
-import { loadCompetitions, loadSite } from "../lib/request";
+import { cachePage, loadCompetitions, loadSite } from "../lib/request";
 import { sportsRouteUrl } from "../lib/standings";
 
 export const prerender = false;
 
-const [ctx, { competitions }] = await Promise.all([loadSite(Astro.locals), loadCompetitions(Astro.locals)]);
+const [ctx, competitionsFound] = await Promise.all([loadSite(Astro.locals), loadCompetitions(Astro.locals)]);
+const { competitions } = competitionsFound;
+cachePage(Astro, ctx, [competitionsFound]);
 const feeds = [...competitions.values()].map((c) => {
 	const url = sportsRouteUrl(Astro.url, "calendar", { competition: c.slug, season: c.season });
 	const webcal = url.href.replace(/^https?:/, "webcal:");

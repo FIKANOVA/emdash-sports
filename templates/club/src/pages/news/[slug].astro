@@ -4,13 +4,15 @@ import Base from "../../layouts/Base.astro";
 import { COLLECTIONS, dbId, text } from "../../lib/content";
 import { formatLongDate, plainText } from "../../lib/format";
 import { entryBySlug } from "../../lib/queries";
-import { loadSite } from "../../lib/request";
+import { cachePage, loadSite } from "../../lib/request";
 import { Image, PortableText } from "emdash/ui";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const [{ entry: story }, ctx] = await Promise.all([entryBySlug(COLLECTIONS.news, slug), loadSite(Astro.locals)]);
+const [found, ctx] = await Promise.all([entryBySlug(COLLECTIONS.news, slug), loadSite(Astro.locals)]);
+cachePage(Astro, ctx, [found]);
+const story = found.entry;
 if (!story) return Astro.rewrite("/404");
 
 const title = text(story.data.title) ?? slug;

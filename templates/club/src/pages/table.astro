@@ -3,32 +3,36 @@ import CompetitionTable from "../components/table/CompetitionTable.astro";
 import CompetitionHead from "../components/ui/CompetitionHead.astro";
 import Base from "../layouts/Base.astro";
 import { competitionFixtures } from "../lib/queries";
-import { loadCompetitionTables, loadCompetitions, loadMainCompetition, loadSite } from "../lib/request";
+import { cachePage, loadCompetitionTables, loadCompetitions, loadMainCompetition, loadSite } from "../lib/request";
 import { poolsOf } from "../lib/view/fixtures";
 
 export const prerender = false;
 
-const [ctx, { competitions }, { competition: main }] = await Promise.all([
+const [ctx, competitionsFound, mainFound] = await Promise.all([
 	loadSite(Astro.locals),
 	loadCompetitions(Astro.locals),
 	loadMainCompetition(Astro.locals),
 ]);
+const { competitions } = competitionsFound;
+const main = mainFound.competition;
 const homeSlug = ctx.home?.slug ?? null;
 // The main competition first, then every other competition that has matches
 // this season. Each competition's season is one filtered read.
-const sections = (
-	await Promise.all(
-		[main, ...[...competitions.values()].filter((c) => c.slug !== main?.slug)]
-			.filter((c) => c !== null)
-			.map(async (c) => {
-				const { entries: fixtures } = await competitionFixtures(c.slug, { season: c.season });
-				if (c !== main && fixtures.length === 0) return null;
-				const tables = await loadCompetitionTables(Astro.locals, Astro.url, c, poolsOf(fixtures));
-				return { competition: c, fixtures, tables };
-			}),
-	)
-).filter((s) => s !== null);
+const read = await Promise.all(
+	[main, ...[...competitions.values()].filter((c) => c.slug !== main?.slug)]
+		.filter((c) => c !== null)
+		.map(async (c) => {
+			const season = await competitionFixtures(c.slug, { season: c.season });
+			const fixtures = season.entries;
+			if (c !== main && fixtures.length === 0) return { season, section: null };
+			const tables = await loadCompetitionTables(Astro.locals, Astro.url, c, poolsOf(fixtures));
+			return { season, section: { competition: c, fixtures, tables } };
+		}),
+);
+const sections = read.map((r) => r.section).filter((s) => s !== null);
 const name = main ? main.name : "Tables";
+// Tables come from fixtures, so the season reads' tags cover them too.
+cachePage(Astro, ctx, [competitionsFound, mainFound, ...read.map((r) => r.season)]);
 ---
 
 <Base title={main ? `${name} table` : "Tables"} description={`League and pool tables for ${ctx.title}, worked out from the results.`} site={ctx}>

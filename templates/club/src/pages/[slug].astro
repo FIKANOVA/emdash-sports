@@ -5,13 +5,15 @@ import Base from "../layouts/Base.astro";
 import { COLLECTIONS, dbId, text } from "../lib/content";
 import { plainText } from "../lib/format";
 import { entryBySlug } from "../lib/queries";
-import { loadSite } from "../lib/request";
+import { cachePage, loadSite } from "../lib/request";
 import { PortableText } from "emdash/ui";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const [{ entry: page }, ctx] = await Promise.all([entryBySlug(COLLECTIONS.pages, slug), loadSite(Astro.locals)]);
+const [found, ctx] = await Promise.all([entryBySlug(COLLECTIONS.pages, slug), loadSite(Astro.locals)]);
+cachePage(Astro, ctx, [found]);
+const page = found.entry;
 if (!page) return Astro.rewrite("/404");
 const title = text(page.data.title) ?? slug;
 const description = text(page.data.summary) ?? plainText(page.data.body);

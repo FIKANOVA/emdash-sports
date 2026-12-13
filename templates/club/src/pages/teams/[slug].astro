@@ -8,7 +8,8 @@ import { COLLECTIONS, dbId, text } from "../../lib/content";
 import { plainText } from "../../lib/format";
 import { sportName, sportsTeam } from "../../lib/jsonld";
 import { entryBySlug, latestResults, teamPlayers, upcomingFixtures } from "../../lib/queries";
-import { loadCompetitions, loadSite } from "../../lib/request";
+import { anyLive } from "../../lib/cache";
+import { cachePage, loadCompetitions, loadSite } from "../../lib/request";
 import { squadList } from "../../lib/view/squad";
 import { competitionName, competitionSport } from "../../lib/view/site";
 import { PortableText } from "emdash/ui";
@@ -17,7 +18,7 @@ export const prerender = false;
 
 const SHOWN = 5;
 const slug = Astro.params.slug ?? "";
-const [{ entry: team }, ctx, { competitions }, players, upcomingFound, resultsFound] = await Promise.all([
+const [found, ctx, competitionsFound, players, upcomingFound, resultsFound] = await Promise.all([
 	entryBySlug(COLLECTIONS.teams, slug),
 	loadSite(Astro.locals),
 	loadCompetitions(Astro.locals),
@@ -25,6 +26,9 @@ const [{ entry: team }, ctx, { competitions }, players, upcomingFound, resultsFo
 	upcomingFixtures({ team: slug }, SHOWN),
 	latestResults({ team: slug }, SHOWN),
 ]);
+const team = found.entry;
+const { competitions } = competitionsFound;
+cachePage(Astro, ctx, [found, competitionsFound, players, upcomingFound, resultsFound], { live: anyLive(upcomingFound.entries) });
 if (!team) return Astro.rewrite("/404");
 
 const name = text(team.data.name) ?? slug;
