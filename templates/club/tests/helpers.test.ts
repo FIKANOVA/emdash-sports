@@ -103,6 +103,8 @@ describe("kit", () => {
 		expect(contrast("#FFFFFF", "#FFFFFF")).toBe(1);
 		expect(inkOn("#17603F")).toBe("#FFFFFF");
 		expect(inkOn("#FFD400")).toBe("#142229");
+		// Mid grey: neither white nor the near-black reaches 4.5:1, black does.
+		expect(inkOn("#777777")).toBe("#000000");
 	});
 
 	it("falls back to the default kit, and to plain for unknown patterns", () => {
