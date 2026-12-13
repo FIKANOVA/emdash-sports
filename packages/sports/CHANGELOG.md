@@ -10,6 +10,9 @@ Rebuilt on `@matchsheet/core` as part of MatchSheet.
 
 ### Breaking
 
+- The `./ics` subpath export is removed. It pointed at a TypeScript source file
+  and nothing used it; calendar feeds are served by the plugin's `ics` route.
+
 - Plugin slug is now `sports` (was `emdash-sports`); listing name
   "MatchSheet Sports"; npm package `@matchsheet/sports` (was
   `@fikanova/emdash-sports`). Route URLs move to

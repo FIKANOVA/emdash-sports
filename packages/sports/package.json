@@ -15,17 +15,14 @@
       "import": "./dist/index.mjs",
       "types": "./dist/index.d.mts"
     },
-    "./sandbox": "./dist/plugin.mjs",
-    "./ics": "./src/ics.ts"
+    "./sandbox": "./dist/plugin.mjs"
   },
   "files": [
     "dist",
-    "src/ics.ts",
     "emdash-plugin.jsonc",
     "LICENSE",
     "README.md",
     "CHANGELOG.md",
-    "AGENTS.md",
     "icon.png"
   ],
   "scripts": {

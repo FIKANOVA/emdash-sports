@@ -40,6 +40,7 @@
 		--hero-border: #2c3f48;
 		--hero-accent: #22343c;
 		--hero-live: #ff9a93;
+		--hero-button-edge: transparent;
 
 		/* Results and states */
 		--win: #157347;
