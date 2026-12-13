@@ -5,6 +5,9 @@
 	// Never point this at another site's database.
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "matchsheet-demo-preview",
+	// FIKANOVA LIMITED (Workers Paid, needed for the plugin sandbox). Pinned so a
+	// deploy never lands in another account the login can see.
+	"account_id": "2e98a4f98d5c9c9c2013953df149748b",
 	"main": "./worker/index.ts",
 	"compatibility_date": "2026-02-24",
 	"compatibility_flags": ["nodejs_compat"],
