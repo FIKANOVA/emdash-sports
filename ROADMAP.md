@@ -6,79 +6,67 @@ months are targets, not promises.
 
 Last updated: 13 December 2026.
 
+## Lite and Pro
+
+MatchSheet is open core.
+
+- **MatchSheet Lite** is free and open source (MIT), for good. Everything on
+  this roadmap up to v1.0 is Lite: the three plugins, the scoring core and
+  its sport packs, the club starter and its themes, the docs and the demo.
+  Anything that ships in Lite stays in Lite.
+- **MatchSheet Pro** is a paid add-on that comes later, for clubs that want
+  more. It is built on Lite and needs it. The features below are candidates,
+  not commitments; each needs its own spec, and the price, licence and how
+  it is delivered are decided before work starts.
+
 ## Where we are
 
 - Three sandboxed plugins (Sports, Matchday, Roles) on EmDash 1.7, a shared
-  scoring core with rugby union, rugby sevens and football packs, a club
-  starter, docs and a demo, all in one repository.
-- About 350 tests pass. CI checks the build, types, tests, plugin manifests,
-  bundle limits and the full history for secrets.
-- Docs and demo run as previews on workers.dev. Nothing is published yet.
-- MatchSheet is independent of any one club. Nondies takes its sports data
-  from WTL and is not a MatchSheet user.
+  scoring core with rugby union, rugby sevens and football packs, and a club
+  starter with three themes, edge caching and dark mode.
+- About 600 tests pass. CI checks the build, types, tests, plugin manifests,
+  bundle limits, the full history for secrets, and the starter in a browser
+  at 360 and 1440px (layout, console errors, accessibility, load time).
+- The repository is public. The docs are live at
+  [matchsheet.fikanova.com](https://matchsheet.fikanova.com) and the demo is
+  running. The plugins are not on the registry yet.
+- MatchSheet is independent of any one club.
 
-## v0.1: first publish (December 2026)
+## v0.1: MatchSheet Lite launch (December 2026)
 
-Get the plugins and the starter into clubs' hands.
+Get the plugins and the starter into clubs' hands, ready for the launch
+posts. The step-by-step checklist is [`LAUNCH.md`](LAUNCH.md).
 
-- The publishing guide in `RELEASING.md`, with packages that are ready for npm
-  and plugin icons for the registry listing.
-- The founder signs in to the Gridnara publisher account
-  (`gridnara.bsky.social`); its DID is already pinned in the manifests.
-- The three plugins on the EmDash registry and `@matchsheet/*` on npm,
-  published by hand by the founder.
-- Theme presets in the starter (`scoreboard`, `light`, `club`) and a "Make
-  it your club's" docs page: change four fields, upload a crest, done.
-  Brought forward to before the first registry release (decided 13 December
-  2026).
+- The three plugins on the EmDash registry under Gridnara, and
+  `@matchsheet/*` on npm, published by hand by the founder.
 - The club starter as Gridnara's second template: its own public repository
-  with a Deploy to Cloudflare button, a demo at
-  `matchsheet.templates.fikanova.com` and a page on templates.fikanova.com.
-- A Gridnara plugins page (plugins.fikanova.com) that sends visitors to the
-  registry listings.
-- The repository goes public, with `main` and release tags protected and
-  two-factor sign-in on for the GitHub organisation.
-- The security address tested.
+  with a Deploy to Cloudflare button, a page on templates.fikanova.com and a
+  demo at `matchsheet.templates.fikanova.com` (view-only at launch).
+- Theme presets (`scoreboard`, `light`, `club`) and a "Make it your club's"
+  guide. Done.
+- A clean starter: a shadcn-style design system in plain CSS, scoped
+  component styles, filtered database reads, edge caching and CI checks in a
+  browser. Done.
+- Getting started out of draft, tested word for word on a clean machine.
+- `main` protected, the security address tested, two-factor sign-in on for
+  the GitHub organisation.
 
-Closes: MS-1, MS-2, MS-4, MS-11, MS-12, MS-20, MS-22.
+Closes: MS-1, MS-2, MS-4, MS-11, MS-12, MS-16, MS-17, MS-20, MS-22, MS-24 to
+MS-29.
 
-## v0.2: a clean starter clubs can make their own (January 2027)
+## v0.2: a demo visitors can use (January 2027)
 
-The starter is the template every club copies, so it has to be easy to read
-and change.
-
-- A design system on shadcn's model (background, card, muted, border, ring,
-  radius) in plain CSS, with no React or Tailwind, so pages stay light. Cards,
-  badges, buttons and tables in one consistent style.
-- A header with the club's crest and an icon and label for every section,
-  all reachable on a 360px phone and by keyboard.
-- Styles split into tokens, base and one `theme.css` a club edits; each
-  component owns its styles. One match hero for the home and match pages.
-- Pages read from the database with filters and limits, never whole
-  collections, and every helper has tests.
-- Edge caching with EmDash cache hints, so publishing a result refreshes
-  exactly the pages that show it.
-- CI checks the preview at 360 and 1440px for sideways scroll, console errors
-  and accessibility, and holds the home pages to an LCP under 2 seconds.
-- Screenshots on each registry listing.
-
-Closes: MS-24 to MS-29.
-
-## v0.3: live docs and demo (February 2027)
-
-- The demo at `matchsheet.templates.fikanova.com` (decided 12 December 2026)
-  and the docs at `matchsheet.fikanova.com`, so the preview addresses stop
-  showing a personal name.
-- "Ask the docs" through Cloudflare AI Search, a docs MCP endpoint and
-  `llms.txt`.
-- A demo sign-in (Contributor role, scoped by Roles) and a nightly reset of
-  the demo from its seed.
+- A demo sign-in (Contributor role, scoped by Roles) so visitors can edit a
+  fixture and see the table change, with a nightly reset from the seed.
 - An email provider for Matchday on the demo, so a reminder and a full-time
   result reach an opted-in test address.
+- Screenshots on each registry listing, and the Gridnara plugins page
+  (plugins.fikanova.com).
+- "Ask the docs" through Cloudflare AI Search.
 
-Closes: MS-13 and MS-19 on a live site, MS-15, MS-16, MS-17, MS-18.
+Closes: MS-13 and MS-19 on a live site, MS-15, MS-18.
 
-## v1.0: stable (March 2027)
+## v1.0: stable Lite (March 2027)
 
 - Sports, Matchday and Roles at 1.0, with an upgrade guide and no breaking
   setting changes after it.
@@ -90,19 +78,36 @@ Closes: MS-13 and MS-19 on a live site, MS-15, MS-16, MS-17, MS-18.
 
 Closes: MS-21 and anything left open.
 
-## Later: ideas, not commitments
+## Lite, after 1.0: ideas, not commitments
 
 Each needs its own spec before work starts.
 
-- **Live in-match scoring**, with one Durable Object per match, reusing the
-  match-event format (SPEC M4).
 - **More sport packs** where each side has one score built from events:
   rugby league, hockey and netball. Community packs through "Writing a sport
   pack".
 - **Season tools:** importing fixtures from a spreadsheet, and moving to the
   next season.
-- **A product page** at `matchsheet.fikanova.com`, with setup, hosting and support
-  offered by Fikanova.
+
+## MatchSheet Pro (paid, later)
+
+Candidates, in no fixed order. Pro starts after Lite reaches 1.0.
+
+- **Live in-match scoring:** a scorer at the ground records events and fans
+  see the score change within seconds (one Durable Object per match, reusing
+  the match-event format, SPEC M4).
+- **More ways to reach members:** WhatsApp, SMS and push alongside
+  Matchday's email reminders.
+- **Player and season statistics:** appearances, scorers, cards and
+  leaderboards across seasons.
+- **Sponsors:** sponsor slots on match pages, tables and emails, managed in
+  the admin.
+- **Multi-team and league admin:** running several sections or a whole
+  league from one site.
+- **Set-up help and priority support** from Fikanova.
+
+Open questions for Pro: the licence (a commercial licence for Pro packages,
+with Lite staying MIT), how it is sold (Payhip, in line with Fikanova's
+other products) and how a site receives Pro plugins.
 
 ## Not planned
 
@@ -110,12 +115,12 @@ These stay out unless the spec changes:
 
 - Innings-based sports (cricket, baseball) and timed or ranked sports.
 - Tickets, memberships and shops. Commerce stays in each club's own site.
-- A hosted multi-club service with billing or sign-up.
+- Taking a feature out of Lite to sell it in Pro.
 - Hiding content in the admin or limiting deletes per person: EmDash 1.7 has
   no hook for either.
 - Real club or player data anywhere in this repository, the docs or the demo.
 
 ## How to suggest something
 
-Open an issue on GitHub. Say what your club needs and why; we will add it
-under "Later" or explain why it does not fit.
+Open an issue on GitHub. Say what your club needs and why; we will add it to
+the roadmap or explain why it does not fit.

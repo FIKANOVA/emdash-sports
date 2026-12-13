@@ -42,6 +42,7 @@ export const sidebar = [
 	{
 		label: "Project",
 		items: [
+			{ label: "Roadmap", slug: "project/roadmap" },
 			{ label: "Contributing", slug: "project/contributing" },
 			{ label: "Security", slug: "project/security" },
 		],
