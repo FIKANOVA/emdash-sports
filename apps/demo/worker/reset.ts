@@ -11,6 +11,11 @@
 //    reset. Schema changes are re-applied too.
 // 4. MatchSheet Sports' cached tables are cleared (its `migrate` route with
 //    no body does this), because seed writes do not run plugin hooks.
+// 5. The report lists the seed's collection names as `purgeTags`. Seed
+//    writes do not purge cached pages either, so worker/index.ts purges
+//    these tags afterwards: every public page reads the clubs collection
+//    for the layout, and lists carry their collection's tag, so purging
+//    every seed collection empties the page cache.
 //
 // Not reset: users, sessions, plugin settings and plugin storage other than
 // the sports cache (the roles plugin's groups live there, which is wanted),
@@ -63,6 +68,8 @@ export interface ResetReport {
 	restored: Record<string, number>;
 	seed: Pick<SeedApplyResult, "content" | "settings" | "menus"> | null;
 	sportsCacheCleared: boolean;
+	/** Cache tags to purge once the reset is done: the seed's collection names. */
+	purgeTags: string[];
 	errors: string[];
 }
 
@@ -80,6 +87,7 @@ export async function resetDemo(
 		restored: {},
 		seed: null,
 		sportsCacheCleared: false,
+		purgeTags: [],
 		errors: [],
 	};
 	const seed = await deps.loadSeed();
@@ -153,6 +161,7 @@ export async function resetDemo(
 		report.errors.push(`sports cache: ${String(error)}`);
 	}
 
+	report.purgeTags = Object.keys(seed.content ?? {}).filter((collection) => COLLECTION_SLUG.test(collection));
 	report.finishedAt = new Date().toISOString();
 	return report;
 }

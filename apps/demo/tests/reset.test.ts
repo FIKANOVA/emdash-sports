@@ -133,6 +133,8 @@ describe("resetDemo", () => {
 		expect(report.sportsCacheCleared).toBe(true);
 		expect(report.errors).toEqual([]);
 		expect(report.finishedAt).not.toBe("");
+		// Seed writes purge no cached pages, so the Worker purges these afterwards.
+		expect(report.purgeTags).toEqual(["news", "fixtures_results"]);
 	});
 
 	it("never deletes a seed slug, even when a visitor edited the entry", async () => {
@@ -209,6 +211,7 @@ describe("resetDemo", () => {
 		const report = await resetDemo(runtime, { ...deps, loadSeed: async () => odd });
 		expect(calls.tables).toEqual([]);
 		expect(report.errors[0]).toMatch(/unexpected name/);
+		expect(report.purgeTags).toEqual([]);
 	});
 });
 
@@ -221,5 +224,14 @@ describe("demo seed and reset together", () => {
 			for (const slug of slugs) expect(typeof slug === "string" && slug !== "", `${collection} entry without slug`).toBe(true);
 			expect(new Set(slugs).size, `${collection} has duplicate slugs`).toBe(slugs.length);
 		}
+	});
+
+	it("purges the clubs collection, which every cached page carries as a tag", async () => {
+		const { demoSeed } = await import("../scripts/demo-seed.mjs");
+		const real = demoSeed() as SeedFile;
+		const { runtime, deps } = fakeRuntime({ tables: {} });
+		const report = await resetDemo(runtime, { ...deps, loadSeed: async () => real });
+		expect(report.purgeTags).toContain("clubs");
+		expect(report.purgeTags).toEqual(Object.keys(real.content ?? {}));
 	});
 });
