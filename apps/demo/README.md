@@ -178,7 +178,7 @@ requires; a plain random string is rejected).
 To redeploy the preview:
 
 ```sh
-CLOUDFLARE_ACCOUNT_ID=<Fikanova account> pnpm build && pnpm wrangler deploy
+pnpm build && pnpm wrangler deploy   # account pinned in wrangler.jsonc
 ```
 
 A new deployment starts empty until someone finishes the setup wizard at
