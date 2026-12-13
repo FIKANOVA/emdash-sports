@@ -65,6 +65,8 @@ const year = new Date().getFullYear();
 			@layer tokens, base, components;
 		</style>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- EmDashHead writes the description, OG and Twitter tags, but leaves <title> to the template. -->
+		<title>{fullTitle}</title>
 		<meta name="theme-color" content={themeColour} />
 		<Font cssVariable="--font-display" preload />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
