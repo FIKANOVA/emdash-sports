@@ -1,6 +1,6 @@
 # Plan: a clean implementation of the club starter
 
-Date: 6 December 2026. Status: approved 12 December 2026 with the recommended answers (merge pull request 2 first, edge caching on the demo now, presets after the first registry release).
+Date: 6 December 2026. Status: approved 12 December 2026 with the recommended answers (merge pull request 2 first, edge caching on the demo now). Revised 13 December 2026: presets come before the first registry release, not after (founder's decision). Steps 0 to 6 are built.
 Scope: `templates/club` (and `apps/demo`, which reuses its pages), plus the CI fix the first pull request needs.
 Spec: `SPEC.md` M9 says what the starter shows. This plan is about how it is built, so that it is clean enough to publish as MatchSheet's first template.
 
@@ -79,6 +79,8 @@ As built (13 December 2026): the repository has no Cloudflare token, so the brow
 
 **6. Theming and docs.** Document `theme.css` with every token; add two or three presets (for example the current dark scoreboard, an all-light one, and one where the club colour fills the header); a "Make it your club's" docs page (change four fields, upload a crest, done). Then the release work (publisher ID, registry).
 
+As built (13 December 2026): three presets (`scoreboard`, the default and the existing look; `light`; `club`, with the match panel in a deepened club colour, since the header was already club-coloured), chosen by one `@import` line at the top of `theme.css`; every token documented in `templates/club/README.md` ("Every token"); and the docs guide `guides/make-it-your-clubs`. The release work follows separately.
+
 ## Spec changes this needs
 
 Add M10 "Implementation standards" to `SPEC.md` with criteria:
@@ -92,4 +94,4 @@ Add M10 "Implementation standards" to `SPEC.md` with criteria:
 
 1. Merge pull request 2 as the baseline before the clean-up (recommended), or hold it and fold it into the clean-up?
 2. Turn on edge caching for the demo now (recommended), knowing editors may briefly see the cached public page?
-3. Presets (step 6) before the first registry release, or after?
+3. Presets (step 6) before the first registry release, or after? Decided 13 December 2026: before. They were built in step 6, ahead of the release work.
