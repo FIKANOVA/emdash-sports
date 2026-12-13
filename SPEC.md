@@ -10,8 +10,8 @@ Clubs that want an EmDash site have nothing for sport. The EmDash plugin registr
 
 ## Users
 
-- **Club admin**, often a volunteer secretary rather than a developer. Starts a site from the MatchSheet starter, picks a sport, adds teams and fixtures, enters results, and gives other volunteers limited access.
-- **Club volunteer** (fixtures secretary, scorer, academy lead, news editor). Edits only their own area.
+- **Club admin**, often a volunteer secretary rather than a developer. Starts a site from the MatchSheet starter, picks a sport, adds teams and fixtures, enters results, and gives other staff and volunteers limited access.
+- **Club staff member or volunteer** (club secretary, fixtures secretary, coach, scorer, academy lead, media officer). Edits only their own area.
 - **Fan.** Reads fixtures, results and tables, subscribes to calendars, and opts in to match reminders.
 - **Plugin developer.** Installs one plugin into an existing EmDash site, reads the docs, and contributes a sport pack.
 - **Fikanova.** Maintains the suite, publishes releases and sells setup, hosting and support around it.
@@ -89,7 +89,7 @@ The roles plugin therefore:
 - leaves EmDash Admins (role 50 or above) unrestricted;
 - treats a save with no actor as internal and lets it through, recording it in the plugin's audit storage;
 - declares `content:write` and `hooks.content-policy:register` only because EmDash (1.5.0 to 1.7.1) will not run these hooks without them (decided 22 November 2026), and never writes content;
-- documents plainly that it does not hide content and does not scope deletes, and recommends that scoped volunteers hold an EmDash role that cannot delete (Contributor or Author).
+- documents plainly that it does not hide content and does not scope deletes, and recommends that scoped users hold an EmDash role that cannot delete (Contributor or Author).
 
 ### M6. Matchday stays a separate plugin
 

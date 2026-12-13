@@ -1,10 +1,10 @@
 ---
 title: MatchSheet
-description: Open-source sports plugins for EmDash. Fixtures, results, league tables, calendar feeds, match reminders and volunteer roles for any club.
+description: Open-source sports plugins for EmDash. Fixtures, results, league tables, calendar feeds, match reminders and access roles for staff and volunteers, for any club.
 template: splash
 hero:
   title: Run your club's site on EmDash
-  tagline: Fixtures, results, league tables, match reminders and volunteer roles. Open source, MIT licensed, built for clubs run by volunteers.
+  tagline: Fixtures, results, league tables, match reminders and access roles for staff and volunteers. Open source, MIT licensed, built for clubs of every size.
   actions:
     - text: Get started
       link: /getting-started/
@@ -23,7 +23,7 @@ MatchSheet is a set of three sandboxed plugins and a starter site for [EmDash CM
 |---|---|---|
 | [MatchSheet Sports](/plugins/sports/) | Fixtures, results, league tables and calendar feeds | Read content |
 | [MatchSheet Matchday](/plugins/matchday/) | Pre-match reminders, full-time results and news emails to fans who opted in | Read content, send email |
-| [MatchSheet Roles](/plugins/roles/) | Which collections each group of volunteers can save and publish in | Read content, read users (see the Roles page) |
+| [MatchSheet Roles](/plugins/roles/) | Which collections each group of staff or volunteers can save and publish in | Read content, read users (see the Roles page) |
 | Club starter (`templates/club`) | A ready EmDash site with collections, a fictional seed and the three plugins set up | None of its own |
 
 ## Sports

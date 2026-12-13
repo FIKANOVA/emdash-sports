@@ -1,6 +1,6 @@
 ---
 title: MatchSheet Roles
-description: Limit which collections each group of volunteers can save and publish in. Roles does not hide content and does not scope deletes.
+description: Limit which collections each group of staff or volunteers can save and publish in. Roles does not hide content and does not scope deletes.
 ---
 
 :::danger[What roles cannot do]
@@ -8,7 +8,7 @@ description: Limit which collections each group of volunteers can save and publi
 
 **MatchSheet Roles does not scope deletes.** EmDash's delete hook does not say who is deleting, so the plugin cannot allow a delete for one person and refuse it for another. Deletes follow the user's EmDash role only.
 
-Give scoped volunteers the EmDash **Contributor** or **Author** role, which cannot delete other people's entries. Keep **Editor** and **Admin** for people you trust with the whole site.
+Give scoped staff and volunteers the EmDash **Contributor** or **Author** role, which cannot delete other people's entries. Keep **Editor** and **Admin** for people you trust with the whole site.
 :::
 
 ## What roles cannot do
@@ -43,9 +43,9 @@ Roles only ever **narrows** what an EmDash role allows. It never widens it.
 2. Open **Roles** in the admin sidebar.
 3. Add a group: an id such as `academy`, a name such as `Academy`, and comma-separated collection slugs for "save in" and "publish in".
 4. Add members: type the person's email address or EmDash user id and pick a group.
-5. Give each volunteer the EmDash **Contributor** or **Author** role.
+5. Give each person the EmDash **Contributor** or **Author** role.
 
-A worked example for a typical club is in [Giving volunteers access](/guides/roles/).
+A worked example for a typical club is in [Giving staff and volunteers access](/guides/roles/).
 
 ## Capabilities
 

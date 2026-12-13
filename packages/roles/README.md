@@ -4,9 +4,9 @@
 
 MatchSheet Roles limits **who can save and publish in which collections**. It does not do anything else.
 
-- **It does not hide content.** EmDash 1.7 has no read hook, so every signed-in editor can still see and open every collection their EmDash role allows. A volunteer in the "academy" group can read the news collection; they just cannot save or publish there.
+- **It does not hide content.** EmDash 1.7 has no read hook, so every signed-in editor can still see and open every collection their EmDash role allows. Someone in the "academy" group can read the news collection; they just cannot save or publish there.
 - **It does not scope deletes.** EmDash's `content:beforeDelete` hook does not say who is deleting, so the plugin cannot allow a delete for one person and refuse it for another. Deletes follow the user's EmDash role only.
-- **So give scoped volunteers the Contributor or Author role.** Those EmDash roles cannot delete other people's entries. Keep Editor and Admin for people you trust with the whole site.
+- **So give scoped staff and volunteers the Contributor or Author role.** Those EmDash roles cannot delete other people's entries. Keep Editor and Admin for people you trust with the whole site.
 
 EmDash Admins (role 50 or above) are never restricted by this plugin.
 
@@ -17,7 +17,7 @@ EmDash Admins (role 50 or above) are never restricted by this plugin.
 - When a non-admin saves an entry outside their groups, EmDash refuses the save and shows a reason, for example: *MatchSheet Roles: you cannot save entries in "news". Your groups (Academy) can save in: academy. Ask a site admin if you need access.*
 - When a non-admin publishes, unpublishes or schedules outside their groups, EmDash cancels the action with a reason.
 - This applies to every way of saving: the admin, the REST API, MCP and the visual editor.
-- A signed-in non-admin who is **in no group** cannot save or publish anything. Set up groups before you give volunteers access.
+- A signed-in non-admin who is **in no group** cannot save or publish anything. Set up groups before you give staff or volunteers access.
 - Saves and publication changes made **without a signed-in user** (seeding, imports, the scheduler, other plugins) pass, and are written to the plugin's audit log. Rejected saves and cancelled publication changes are logged too.
 
 ## Set up
@@ -26,7 +26,7 @@ EmDash Admins (role 50 or above) are never restricted by this plugin.
 2. Open **Roles** in the admin sidebar.
 3. Add a group: an ID such as `academy`, a name such as `Academy`, and comma-separated collection slugs for "save in" and "publish in".
 4. Add members: type the person's email address (or EmDash user ID) and pick a group.
-5. Give each volunteer the EmDash **Contributor** or **Author** role.
+5. Give each person the EmDash **Contributor** or **Author** role.
 
 ## Capabilities
 

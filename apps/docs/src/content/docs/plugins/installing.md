@@ -62,7 +62,7 @@ export default defineConfig({
 
 - **Sports:** check the `config` route or the settings page for warnings about collection names. See [Sports settings](/sports/settings/).
 - **Matchday:** add a Cron Trigger so reminders go out. See [Running matchday](/guides/matchday/).
-- **Roles:** create groups **before** giving volunteers access. A signed-in non-admin in no group cannot save anything. See [Giving volunteers access](/guides/roles/).
+- **Roles:** create groups **before** giving staff or volunteers access. A signed-in non-admin in no group cannot save anything. See [Giving staff and volunteers access](/guides/roles/).
 
 ## Updating
 

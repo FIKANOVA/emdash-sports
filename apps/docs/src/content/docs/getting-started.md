@@ -64,9 +64,9 @@ The template uses rugby union (15s). To switch, open **Plugins → MatchSheet Sp
 2. After the match, set the status to `ft` and enter the final score, or add match events (tries, goals) and let the sport pack work the score out.
 3. Open your table page, or call the `standings` route, and the table is up to date.
 
-## 6. Give volunteers access
+## 6. Give staff and volunteers access
 
-Without MatchSheet Roles, what a volunteer can change depends only on their EmDash role. To let a fixtures secretary edit fixtures and nothing else, follow [Giving volunteers access](/guides/roles/). Read [what roles cannot do](/plugins/roles/#what-roles-cannot-do) first.
+Without MatchSheet Roles, what a staff member or volunteer can change depends only on their EmDash role. To let a fixtures secretary edit fixtures and nothing else, follow [Giving staff and volunteers access](/guides/roles/). Read [what roles cannot do](/plugins/roles/#what-roles-cannot-do) first.
 
 ## 7. Deploy
 

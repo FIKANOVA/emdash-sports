@@ -18,7 +18,7 @@ export const GET: APIRoute = async ({ site }) => {
 	const lines = [
 		"# MatchSheet",
 		"",
-		"> Open-source sports plugins for EmDash CMS: fixtures, results, league tables, calendar feeds, match reminders and volunteer roles, for any club in a supported sport.",
+		"> Open-source sports plugins for EmDash CMS: fixtures, results, league tables, calendar feeds, match reminders and access roles for staff and volunteers, for any club in a supported sport.",
 		"",
 		`Docs MCP server (read-only tools list_pages, get_page, search_docs): ${new URL("/mcp", base).toString()}`,
 		`Every page as JSON: ${new URL("/docs-index.json", base).toString()}`,

@@ -23,7 +23,7 @@ export const ROLE = {
 /** Longest reason EmDash accepts from a sandboxed plugin, in code points. */
 export const MAX_REASON_LENGTH = 500;
 
-/** A named group of volunteers and the collections they may touch. */
+/** A named group of people (staff or volunteers) and the collections they may touch. */
 export interface RoleGroup {
 	/** Stable slug, e.g. "academy". Used as the storage key. */
 	id: string;
