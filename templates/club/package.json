@@ -31,8 +31,12 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "wrangler": "^4.166.0",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "lighthouse": "13.8.0",
+    "linkedom": "0.18.15",
     "typescript": "~5.9.3",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.166.0"
   }
 }
