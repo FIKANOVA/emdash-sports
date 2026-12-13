@@ -226,10 +226,10 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 
 ### Implementation standards (M10)
 - [x] **MS-25** Every public content page passes EmDash cache hints, and every public route has a route rule.
-- [ ] **MS-26** No page loads a whole collection: fixture lists are filtered, ordered and limited in the database.
-- [ ] **MS-27** Component styles are scoped; global CSS is limited to tokens, base and theme; a rebrand needs only `theme.css` and the club's colour fields.
-- [ ] **MS-28** Helpers and view functions have unit tests; key components have render tests.
-- [ ] **MS-29** CI checks the deployed preview at 360 and 1440px: no sideways scroll, no console errors, and an accessibility scan.
+- [x] **MS-26** No page loads a whole collection: fixture lists are filtered, ordered and limited in the database.
+- [x] **MS-27** Component styles are scoped; global CSS is limited to tokens, base and theme; a rebrand needs only `theme.css` and the club's colour fields.
+- [x] **MS-28** Helpers and view functions have unit tests; key components have render tests.
+- [x] **MS-29** CI checks a production build of the starter at 360 and 1440px, in light and dark: no sideways scroll, no console errors, and an accessibility scan (plus the LCP budget). It runs the built Worker locally with `wrangler dev`; switching it to the deployed preview needs a Cloudflare token secret and a `BASE_URL` (revised 13 December 2026).
 
 ## Open questions
 

@@ -75,6 +75,8 @@ and rename the test constant to an obviously fake value. Merge pull request 1, s
 
 **5. Quality gates in CI.** Unit tests (lib and `view/`); component render tests with Astro's container API; after the preview deploy, a browser job (Cloudflare Browser Run) that loads the main pages at 360 and 1440px and fails on sideways scroll, missing tables or console errors, plus an accessibility scan; a Lighthouse budget for the spec's LCP under 2 seconds on a throttled connection.
 
+As built (13 December 2026): the repository has no Cloudflare token, so the browser job uses Playwright and Chromium on GitHub's runner against the starter's production Worker served locally by `wrangler dev`, instead of Browser Run after a preview deploy. Pointing it at a preview is a `BASE_URL` change (see `templates/club/README.md`, "Quality checks").
+
 **6. Theming and docs.** Document `theme.css` with every token; add two or three presets (for example the current dark scoreboard, an all-light one, and one where the club colour fills the header); a "Make it your club's" docs page (change four fields, upload a crest, done). Then the release work (publisher ID, registry).
 
 ## Spec changes this needs
