@@ -52,6 +52,8 @@ Open the address the command prints, then `/_emdash/admin` to reach the admin. T
 
 The names match the plugins' default settings, so Sports and Matchday find your data straight away. An existing site with other names can map its own in each plugin's settings; see [Sports settings](/sports/settings/).
 
+To swap the sample club for your own (name, colours, kit and crest), see [Make it your club's](/guides/make-it-your-clubs/).
+
 ## 4. Pick your sport
 
 The template uses rugby union (15s). To switch, open **Plugins → MatchSheet Sports → Settings** and change **Default sport**, or set a sport per competition. See [Sports settings](/sports/settings/).
