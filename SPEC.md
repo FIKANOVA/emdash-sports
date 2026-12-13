@@ -233,14 +233,15 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 
 ## Open questions
 
-Each question has the working assumption the build follows unless the founder says otherwise.
+All settled by the founder; each line records the decision and its date.
 
-1. **Demo sport.** Assumed rugby union, so the demo shows the most complete pack. Football could be the demo instead to show breadth.
-2. **Package names on the registry.** Assumed slugs `sports`, `matchday` and `roles` under the Fikanova handle, with listing titles "MatchSheet Sports", "MatchSheet Matchday" and "MatchSheet Roles".
-3. **Organisation.** Assumed the repository sits under FIKANOVA. A separate `matchsheet` GitHub organisation (the name was free on 21 November) would make the product feel independent of the agency.
+1. **Demo sport.** Settled 13 December 2026: rugby union.
+2. **Package names on the registry.** Settled 13 December 2026: slugs `sports`, `matchday` and `roles` under the Gridnara handle, with listing titles "MatchSheet Sports", "MatchSheet Matchday" and "MatchSheet Roles".
+3. **Organisation.** Settled 13 December 2026: the repository stays under FIKANOVA.
 4. **Domain.** Settled 13 December 2026: no separate domain. The docs use `matchsheet.fikanova.com` and the demo `matchsheet.templates.fikanova.com`.
-5. **Licence for sport packs contributed by others.** Assumed MIT for everything, with contributions under the same licence (no CLA).
-6. **Linear.** Assumed one Linear project "MatchSheet" in team FIK, with one issue per scope item.
+5. **Licence for sport packs contributed by others.** Settled 13 December 2026: MIT for everything open source, with contributions under the same licence (no CLA).
+6. **Linear.** Settled 13 December 2026: one Linear project "MatchSheet" in team FIK.
+7. **Lite and Pro.** Settled 13 December 2026: open core. Everything in this spec is MatchSheet Lite (free, MIT). A paid MatchSheet Pro comes after Lite 1.0, with its own spec; its licence, price and delivery are open. The demo is view-only at launch; its visitor sign-in (MS-18, MS-19) moves to v0.2.
 
 ## What the founder must do (not automatable)
 

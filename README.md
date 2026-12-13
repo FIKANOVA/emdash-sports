@@ -35,6 +35,7 @@ writing your own pack, roles and their limits, and upgrading.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to work on MatchSheet.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability.
 - [RELEASING.md](RELEASING.md): how the plugins, packages and template are published.
-- [ROADMAP.md](ROADMAP.md): what comes next, from first publish to 1.0.
+- [ROADMAP.md](ROADMAP.md): what comes next. MatchSheet Lite is free and open source; a paid Pro comes later.
+- [LAUNCH.md](LAUNCH.md): the checklist for the Lite v0.1 launch.
 
 Maintained by [Fikanova Limited](https://fikanova.com).
