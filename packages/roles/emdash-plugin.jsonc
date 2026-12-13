@@ -13,8 +13,8 @@
 	"security": { "email": "security@fikanova.com" },
 
 	"name": "MatchSheet Roles",
-	"description": "Limit which collections each group of volunteers can save and publish in. Does not hide content or scope deletes.",
-	"keywords": ["roles", "permissions", "club", "volunteers", "sports"],
+	"description": "Limit which collections each group of staff or volunteers can save and publish in. Does not hide content or scope deletes.",
+	"keywords": ["permissions", "club", "staff", "volunteers", "sports"],
 	"repo": "https://github.com/FIKANOVA/emdash-sports",
 
 	// SPEC MS-12 lists only content:read and users:read. EmDash silently

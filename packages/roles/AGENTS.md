@@ -7,7 +7,7 @@ Keep `emdash-plugin.jsonc` aligned with the runtime implementation, declare ever
 
 - This plugin **does not hide content**. EmDash 1.7 has no read hook.
 - This plugin **does not scope deletes**. `content:beforeDelete` carries no actor, so it cannot tell who is deleting. Do not add a `beforeDelete` hook that pretends otherwise.
-- Recommend that scoped volunteers hold the EmDash **Contributor** or **Author** role, which cannot delete other people's entries.
+- Recommend that scoped users hold the EmDash **Contributor** or **Author** role, which cannot delete other people's entries.
 - Keep these three points in the first section of `README.md` and in the admin page banner.
 
 ## Rules for changes

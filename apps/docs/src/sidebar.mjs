@@ -34,7 +34,7 @@ export const sidebar = [
 		items: [
 			{ label: "Make it your club's", slug: "guides/make-it-your-clubs" },
 			{ label: "Running matchday", slug: "guides/matchday" },
-			{ label: "Giving volunteers access", slug: "guides/roles" },
+			{ label: "Giving staff and volunteers access", slug: "guides/roles" },
 			{ label: "Live scores (planned)", slug: "guides/live-scores" },
 			{ label: "Upgrading", slug: "guides/upgrading" },
 		],

@@ -17,7 +17,7 @@ export default defineConfig({
 		starlight({
 			title: "MatchSheet",
 			description:
-				"Open-source sports plugins for EmDash: fixtures, results, league tables, match reminders and volunteer roles for any club.",
+				"Open-source sports plugins for EmDash: fixtures, results, league tables, match reminders and access roles for staff and volunteers, for any club.",
 			components: {
 				Head: "./src/components/Head.astro",
 				SkipLink: "./src/components/SkipLink.astro",
