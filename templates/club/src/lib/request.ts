@@ -3,9 +3,14 @@
 // Each loader is memoised on the request's Astro.locals object (a WeakMap
 // keyed by it, so nothing outlives the request). The layout never queries:
 // pages call loadSite() and pass the result to it.
+//
+// cachePage() is the last step of every public content page: it hands
+// Astro the cache hints of everything the page read.
 
+import type { CacheOptions } from "astro";
 import { getMenuWithCacheHint, getSiteSettingsWithCacheHint, type CacheHint } from "emdash";
 
+import { pageCacheOptions, type HintSource } from "./cache";
 import { clubMap, competitionMap, homeClub, type Club, type ClubMap, type Competition, type CompetitionMap, type Entry } from "./content";
 import { allClubs, allCompetitions, anyTeam, teamsOfClub } from "./queries";
 import { loadStandings, type StandingsResult } from "./standings";
@@ -125,4 +130,26 @@ export async function loadCompetitionTables(
 		})),
 	);
 	return { hasPools: pools.length > 1, tables };
+}
+
+/** The part of Astro.cache cachePage() uses. */
+interface PageCache {
+	readonly enabled: boolean;
+	set(options: CacheOptions): void;
+}
+
+/**
+ * Tell Astro how to cache this page: `site` (from loadSite, which every page
+ * reads for the layout) plus every other read the page made, and `live` when
+ * it shows a live match. Call it before returning a 404 rewrite too, so the
+ * miss is purged when the entry is published. Does nothing where caching is
+ * off (astro dev, or no cache provider).
+ */
+export function cachePage(
+	astro: { readonly cache?: PageCache },
+	site: SiteContext,
+	reads: readonly HintSource[] = [],
+	options: { live?: boolean } = {},
+): void {
+	if (astro.cache?.enabled) astro.cache.set(pageCacheOptions([site, ...reads], options));
 }

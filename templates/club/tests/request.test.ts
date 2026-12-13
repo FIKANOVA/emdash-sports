@@ -11,7 +11,7 @@ const emdash = vi.hoisted(() => ({
 }));
 vi.mock("emdash", () => emdash);
 
-import { loadCompetitions, loadMainCompetition, loadSite, loadTable, memo } from "../src/lib/request";
+import { cachePage, loadCompetitions, loadMainCompetition, loadSite, loadTable, memo } from "../src/lib/request";
 import { entry } from "./fakes";
 
 const CLUBS = [
@@ -127,5 +127,34 @@ describe("loadTable", () => {
 		await Promise.all([loadTable(locals, origin, query), loadTable(locals, origin, { ...query })]);
 		await loadTable(locals, origin, { ...query, group: "Pool B" });
 		expect(handler).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe("cachePage", () => {
+	function fakeCache(enabled: boolean) {
+		return { enabled, set: vi.fn() };
+	}
+
+	it("passes the site's hints, the page's reads and the page lifetime in one call", async () => {
+		const site = await loadSite({});
+		const cache = fakeCache(true);
+		cachePage({ cache }, site, [{ hints: [{ tags: ["news"] }] }, { tags: ["01STORY"] }]);
+		expect(cache.set).toHaveBeenCalledOnce();
+		expect(cache.set).toHaveBeenCalledWith({ maxAge: 300, swr: 86_400, tags: ["settings", "menu", "clubs", "news", "01STORY"] });
+	});
+
+	it("uses the short lifetime for a live match", async () => {
+		const site = await loadSite({});
+		const cache = fakeCache(true);
+		cachePage({ cache }, site, [], { live: true });
+		expect(cache.set).toHaveBeenCalledWith({ maxAge: 15, swr: 15, tags: ["settings", "menu", "clubs"] });
+	});
+
+	it("does nothing where caching is off or missing", async () => {
+		const site = await loadSite({});
+		const cache = fakeCache(false);
+		cachePage({ cache }, site);
+		expect(cache.set).not.toHaveBeenCalled();
+		expect(() => cachePage({}, site)).not.toThrow();
 	});
 });
