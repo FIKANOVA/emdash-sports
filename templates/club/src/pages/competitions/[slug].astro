@@ -3,48 +3,61 @@ import CompetitionTable from "../../components/table/CompetitionTable.astro";
 import JsonLd from "../../components/JsonLd.astro";
 import Base from "../../layouts/Base.astro";
 import CompetitionFixtures from "../../components/match/CompetitionFixtures.astro";
-import { COLLECTIONS, dbId, getEntry, isResult, isUpcoming, loadFixtures, slugOf, text } from "../../lib/content";
+import { COLLECTIONS, dbId, toCompetition } from "../../lib/content";
 import { plainText } from "../../lib/format";
 import { sportName } from "../../lib/jsonld";
-import { loadSiteContext } from "../../lib/site";
+import { competitionFixtures, entryBySlug, latestResults, LIMITS, upcomingFixtures } from "../../lib/queries";
+import { loadCompetitionTables, loadCompetitions, loadSite } from "../../lib/request";
+import { poolsOf } from "../../lib/view/fixtures";
 import { PortableText } from "emdash/ui";
 
 export const prerender = false;
 
+const RESULTS_SHOWN = 12;
 const slug = Astro.params.slug ?? "";
-const competition = await getEntry(COLLECTIONS.competitions, slug);
-if (!competition) return Astro.rewrite("/404");
-const ctx = await loadSiteContext();
-const fixtures = await loadFixtures();
-const own = fixtures.filter((f) => f.competition === slugOf(competition));
-const upcoming = own.filter((f) => isUpcoming(f));
-const results = own.filter(isResult).reverse();
-const name = text(competition.data.name) ?? slug;
-const description = plainText(competition.data.about) || `The ${name} table.`;
+const [{ entry }, ctx, { competitions }] = await Promise.all([
+	entryBySlug(COLLECTIONS.competitions, slug),
+	loadSite(Astro.locals),
+	loadCompetitions(Astro.locals),
+]);
+if (!entry) return Astro.rewrite("/404");
+const competition = toCompetition(entry);
+const [season, upcomingFound, resultsFound] = await Promise.all([
+	// This season's matches: the tables, form and top scorers come from them.
+	competitionFixtures(competition.slug, { season: competition.season }),
+	upcomingFixtures({ competition: competition.slug }, LIMITS.list),
+	latestResults({ competition: competition.slug }, RESULTS_SHOWN),
+]);
+const fixtures = season.entries;
+const tables = await loadCompetitionTables(Astro.locals, Astro.url, competition, poolsOf(fixtures));
+const upcoming = upcomingFound.entries;
+const results = resultsFound.entries;
+const name = competition.name;
+const description = plainText(entry.data.about) || `The ${name} table.`;
 const jsonld = {
 	"@context": "https://schema.org",
 	"@type": "SportsOrganization",
 	name,
-	url: new URL(`/competitions/${slugOf(competition)}`, Astro.url).href,
-	sport: sportName(text(competition.data.sport)),
+	url: new URL(`/competitions/${competition.slug}`, Astro.url).href,
+	sport: sportName(competition.sport),
 };
 ---
 
-<Base title={name} description={description} content={{ collection: COLLECTIONS.competitions, id: dbId(competition), slug }} home={ctx.home}>
+<Base title={name} description={description} content={{ collection: COLLECTIONS.competitions, id: dbId(entry), slug }} site={ctx}>
 	<JsonLd slot="head" data={jsonld} />
 	<div class="page-head">
 		<h1>{name}</h1>
-		{text(competition.data.season) && <p class="lede">Season {text(competition.data.season)}</p>}
+		{competition.season && <p class="lede">Season {competition.season}</p>}
 	</div>
 	<section class="section" aria-labelledby="table-heading">
 		<h2 id="table-heading" class="visually-hidden">Table</h2>
-		<CompetitionTable competition={competition} clubs={ctx.clubs} fixtures={fixtures} homeClub={ctx.home?.slug ?? null} />
+		<CompetitionTable competition={competition} clubs={ctx.clubs} fixtures={fixtures} homeClub={ctx.home?.slug ?? null} tables={tables} />
 	</section>
 	{
 		upcoming.length > 0 && (
 			<section class="section" aria-labelledby="comp-fixtures">
 				<h2 id="comp-fixtures">Coming up</h2>
-				<CompetitionFixtures fixtures={upcoming} ctx={ctx} empty="" />
+				<CompetitionFixtures fixtures={upcoming} clubs={ctx.clubs} competitions={competitions} timeZone={ctx.timeZone} homeClub={ctx.home?.slug ?? null} empty="" />
 			</section>
 		)
 	}
@@ -52,15 +65,15 @@ const jsonld = {
 		results.length > 0 && (
 			<section class="section" aria-labelledby="comp-results">
 				<h2 id="comp-results">Results</h2>
-				<CompetitionFixtures fixtures={results.slice(0, 12)} ctx={ctx} empty="" />
+				<CompetitionFixtures fixtures={results} clubs={ctx.clubs} competitions={competitions} timeZone={ctx.timeZone} homeClub={ctx.home?.slug ?? null} empty="" />
 			</section>
 		)
 	}
 	{
-		Array.isArray(competition.data.about) && (
+		Array.isArray(entry.data.about) && (
 			<section class="section prose">
 				<h2>About the competition</h2>
-				<PortableText value={competition.data.about as never} />
+				<PortableText value={entry.data.about as never} />
 			</section>
 		)
 	}

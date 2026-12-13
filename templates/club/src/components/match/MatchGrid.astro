@@ -2,7 +2,7 @@
 // Match cards in a responsive grid, optionally grouped under day headings.
 import MatchCard from "./MatchCard.astro";
 import type { ClubMap, Fixture } from "../../lib/content";
-import { formatLongDayHeading } from "../../lib/format";
+import { byDay } from "../../lib/view/fixtures";
 
 interface Props {
 	fixtures: Fixture[];
@@ -31,17 +31,7 @@ const {
 	headingLevel = "h3",
 	empty = "No matches yet.",
 } = Astro.props;
-const dayOf = (f: Fixture) => (f.date ? formatLongDayHeading(f.date, timeZone) : "Date to be confirmed");
-const perDay = new Map<string, number>();
-for (const f of fixtures) perDay.set(dayOf(f), (perDay.get(dayOf(f)) ?? 0) + 1);
-const grouped = groupByDay === "auto" ? [...perDay.values()].some((n) => n > 1) : groupByDay;
-const groups: Array<{ label: string | null; items: Fixture[] }> = [];
-for (const f of fixtures) {
-	const label = grouped ? dayOf(f) : null;
-	const last = groups[groups.length - 1];
-	if (last && last.label === label) last.items.push(f);
-	else groups.push({ label, items: [f] });
-}
+const { grouped, groups } = byDay(fixtures, timeZone, groupByDay);
 const Heading = headingLevel;
 ---
 
@@ -51,7 +41,7 @@ const Heading = headingLevel;
 		<section class="mg">
 			{g.label && <Heading class="mg-day">{g.label}</Heading>}
 			<ul class="mg-list">
-				{g.items.map((f) => (
+				{g.fixtures.map((f) => (
 					<li>
 						<MatchCard
 							fixture={f}

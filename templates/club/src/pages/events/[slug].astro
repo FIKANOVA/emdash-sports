@@ -2,19 +2,19 @@
 import JsonLd from "../../components/JsonLd.astro";
 import Button from "../../components/ui/Button.astro";
 import Base from "../../layouts/Base.astro";
-import { COLLECTIONS, dbId, getEntry, text } from "../../lib/content";
+import { COLLECTIONS, dbId, text } from "../../lib/content";
 import { formatLongDate, formatTime, plainText } from "../../lib/format";
-import { loadSiteContext } from "../../lib/site";
+import { entryBySlug } from "../../lib/queries";
+import { loadSite } from "../../lib/request";
 import { isSafeHref } from "emdash";
 import { PortableText } from "emdash/ui";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const event = await getEntry(COLLECTIONS.events, slug);
+const [{ entry: event }, ctx] = await Promise.all([entryBySlug(COLLECTIONS.events, slug), loadSite(Astro.locals)]);
 if (!event) return Astro.rewrite("/404");
 
-const ctx = await loadSiteContext();
 const title = text(event.data.title) ?? slug;
 const startText = text(event.data.event_date);
 const start = startText ? new Date(startText) : null;
@@ -34,7 +34,7 @@ const jsonld = {
 };
 ---
 
-<Base title={title} description={description} content={{ collection: COLLECTIONS.events, id: dbId(event), slug }} home={ctx.home}>
+<Base title={title} description={description} content={{ collection: COLLECTIONS.events, id: dbId(event), slug }} site={ctx}>
 	<JsonLd slot="head" data={jsonld} />
 	<article class="prose">
 		<header class="page-head">

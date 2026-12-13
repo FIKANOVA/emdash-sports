@@ -4,45 +4,51 @@ import MatchGrid from "../../components/match/MatchGrid.astro";
 import Card from "../../components/ui/Card.astro";
 import SectionHead from "../../components/ui/SectionHead.astro";
 import Base from "../../layouts/Base.astro";
-import { COLLECTIONS, dbId, getEntry, isResult, isUpcoming, listAll, loadFixtures, num, slugOf, text } from "../../lib/content";
+import { COLLECTIONS, dbId, text } from "../../lib/content";
 import { plainText } from "../../lib/format";
 import { sportName, sportsTeam } from "../../lib/jsonld";
-import { competitionName, competitionSport, loadSiteContext } from "../../lib/site";
+import { entryBySlug, latestResults, teamPlayers, upcomingFixtures } from "../../lib/queries";
+import { loadCompetitions, loadSite } from "../../lib/request";
+import { squadList } from "../../lib/view/squad";
+import { competitionName, competitionSport } from "../../lib/view/site";
 import { PortableText } from "emdash/ui";
 
 export const prerender = false;
 
+const SHOWN = 5;
 const slug = Astro.params.slug ?? "";
-const team = await getEntry(COLLECTIONS.teams, slug);
+const [{ entry: team }, ctx, { competitions }, players, upcomingFound, resultsFound] = await Promise.all([
+	entryBySlug(COLLECTIONS.teams, slug),
+	loadSite(Astro.locals),
+	loadCompetitions(Astro.locals),
+	teamPlayers(slug),
+	upcomingFixtures({ team: slug }, SHOWN),
+	latestResults({ team: slug }, SHOWN),
+]);
 if (!team) return Astro.rewrite("/404");
 
-const ctx = await loadSiteContext();
-const [players, fixtures] = await Promise.all([listAll(COLLECTIONS.players), loadFixtures()]);
 const name = text(team.data.name) ?? slug;
-const squad = players
-	.filter((p) => text(p.data.team) === slug)
-	.sort((a, b) => (num(a.data.squad_number) ?? 999) - (num(b.data.squad_number) ?? 999));
-const teamFixtures = fixtures.filter((f) => f.team === slug);
-const upcoming = teamFixtures.filter((f) => isUpcoming(f)).slice(0, 5);
-const results = teamFixtures.filter(isResult).reverse().slice(0, 5);
+const squad = squadList(players.entries);
+const upcoming = upcomingFound.entries;
+const results = resultsFound.entries;
 const competitionSlug = text(team.data.competition);
-const league = competitionName(ctx, competitionSlug);
+const league = competitionName(competitions, competitionSlug);
 const clubSlug = text(team.data.club);
 const club = clubSlug ? (ctx.clubs.get(clubSlug) ?? null) : ctx.home;
 const description = text(team.data.summary) ?? (plainText(team.data.about) || `${name}: squad, fixtures and results.`);
 const jsonld = sportsTeam({
 	name: club ? `${club.name} ${name}` : name,
 	url: new URL(`/teams/${slug}`, Astro.url),
-	sport: sportName(competitionSport(ctx, competitionSlug)),
+	sport: sportName(competitionSport(competitions, competitionSlug)),
 	club,
 	origin: Astro.url,
 	coach: text(team.data.coach),
 	league,
-	athletes: squad.map((p) => ({ name: text(p.data.name) ?? slugOf(p), position: text(p.data.position) })),
+	athletes: squad.map((p) => ({ name: p.name ?? p.slug, position: p.position })),
 });
 ---
 
-<Base title={name} description={description} content={{ collection: COLLECTIONS.teams, id: dbId(team), slug }} home={ctx.home}>
+<Base title={name} description={description} content={{ collection: COLLECTIONS.teams, id: dbId(team), slug }} site={ctx}>
 	<JsonLd slot="head" data={jsonld} />
 	<div class="page-head">
 		<h1>{name}</h1>
@@ -66,10 +72,10 @@ const jsonld = sportsTeam({
 					{
 						squad.map((p) => (
 							<li>
-								<span class="number">{num(p.data.squad_number) ?? ""}</span>
+								<span class="number">{p.number ?? ""}</span>
 								<span>
-									<a href={`/players/${slugOf(p)}`}>{text(p.data.name)}</a>
-									{text(p.data.position) && <span class="meta"> · {text(p.data.position)}</span>}
+									<a href={`/players/${p.slug}`}>{p.name}</a>
+									{p.position && <span class="meta"> · {p.position}</span>}
 								</span>
 							</li>
 						))

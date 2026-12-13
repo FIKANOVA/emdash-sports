@@ -1,39 +1,31 @@
 ---
 // Full table for one competition, shared by /table and /competitions/[slug].
-// Competitions whose fixtures have pools get one table per pool.
+// Competitions whose fixtures have pools get one table per pool. The page
+// loads the tables (request.ts loadCompetitionTables) and the season's
+// fixtures; this component only renders them.
 import StandingsTable from "./StandingsTable.astro";
 import TopScorers from "./TopScorers.astro";
 import ZoneKey from "./ZoneKey.astro";
-import { slugOf, text, type ClubMap, type Entry, type Fixture } from "../../lib/content";
-import { loadStandings } from "../../lib/standings";
+import type { ClubMap, Competition, Fixture } from "../../lib/content";
+import type { CompetitionTables } from "../../lib/request";
 import { packFor } from "../../lib/sport";
+import { tableNote } from "../../lib/view/table";
 import { parseZones } from "../../lib/zones";
 
 interface Props {
-	competition: Entry;
+	competition: Competition;
 	clubs: ClubMap;
+	/** The competition's fixtures for its season, earliest first. */
 	fixtures: Fixture[];
 	homeClub: string | null;
+	tables: CompetitionTables;
 }
 
-const { competition, clubs, fixtures, homeClub } = Astro.props;
-const slug = slugOf(competition);
-const season = text(competition.data.season);
-const name = text(competition.data.name) ?? slug;
-const zones = parseZones(competition.data.zones);
-const own = fixtures.filter((f) => f.competition === slug && (!season || !f.season || f.season === season));
-const pools = [...new Set(own.map((f) => f.pool).filter((p): p is string => p !== null))].sort();
-const hasPools = pools.length > 1;
-const tables = await Promise.all(
-	(pools.length > 0 ? pools : [null]).map(async (pool) => ({
-		pool,
-		result: await loadStandings(Astro.locals, Astro.url, { competition: slug, season, group: pool }),
-	})),
-);
-const first = tables.find((t) => t.result.ok)?.result;
-const firstTable = first?.ok ? first.table : null;
-const pack = packFor(text(competition.data.sport));
-const key = firstTable?.columns.map((c) => `${c.abbr} ${c.label.toLowerCase()}`).join(", ");
+const { competition, clubs, fixtures, homeClub, tables: loaded } = Astro.props;
+const { hasPools, tables } = loaded;
+const zones = parseZones(competition.zones);
+const pack = packFor(competition.sport);
+const note = tableNote(tables.map((t) => t.result));
 ---
 
 <div class:list={["comp-body", { "has-pools": hasPools }]}>
@@ -44,26 +36,26 @@ const key = firstTable?.columns.map((c) => `${c.abbr} ${c.label.toLowerCase()}`)
 					result={t.result}
 					clubs={clubs}
 					homeClub={homeClub}
-					caption={name}
+					caption={competition.name}
 					zones={zones}
-					fixtures={hasPools ? undefined : own}
+					fixtures={hasPools ? undefined : fixtures}
 					pool={hasPools ? t.pool : null}
 					showKey={!hasPools}
 				/>
 			))
 		}
 	</div>
-	<TopScorers pack={pack} fixtures={own} clubs={clubs} homeClub={homeClub} />
+	<TopScorers pack={pack} fixtures={fixtures} clubs={clubs} homeClub={homeClub} />
 </div>
 {hasPools && <ZoneKey zones={zones} />}
 {
-	firstTable && (
+	note && (
 		<p class="table-note">
-			{key && <>{key}. </>}
-			{tables.some((t) => t.result.ok && t.result.table.rows.some((r) => r.isOverride)) && "Some rows were corrected by the club. "}
+			{note.key && <>{note.key}. </>}
+			{note.corrected && "Some rows were corrected by the club. "}
 			Updated{" "}
-			<time datetime={firstTable.computedAt}>
-				{new Date(firstTable.computedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC
+			<time datetime={note.computedAt}>
+				{note.updated} UTC
 			</time>
 			.
 		</p>

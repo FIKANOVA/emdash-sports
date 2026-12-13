@@ -7,42 +7,47 @@ import Card from "../components/ui/Card.astro";
 import Icon from "../components/ui/Icon.astro";
 import SectionHead from "../components/ui/SectionHead.astro";
 import Base from "../layouts/Base.astro";
-import { COLLECTIONS, involvesClub, isResult, isUpcoming, listAll, loadFixtures, slugOf, text } from "../lib/content";
 import { formatLongDate } from "../lib/format";
 import { sportName, sportsOrganization } from "../lib/jsonld";
-import { competitionName, competitionSport, loadSiteContext } from "../lib/site";
-import { loadStandings, sportsRouteUrl } from "../lib/standings";
+import { clubFixtures, latestNews, latestResults, upcomingFixtures } from "../lib/queries";
+import { loadCompetitions, loadMainCompetition, loadSite, loadTable } from "../lib/request";
+import { sportsRouteUrl } from "../lib/standings";
+import { homeMatches } from "../lib/view/fixtures";
+import { storySummary } from "../lib/view/posts";
+import { competitionName, competitionNames, competitionSport } from "../lib/view/site";
 import { parseZones } from "../lib/zones";
 
 export const prerender = false;
 
-const ctx = await loadSiteContext();
-const [fixtures, news] = await Promise.all([loadFixtures(), listAll(COLLECTIONS.news, { published_at: "desc" })]);
-const homeSlug = ctx.home?.slug ?? null;
-const ours = fixtures.filter((f) => involvesClub(f, homeSlug));
 const now = new Date();
-const live = ours.find((f) => f.status === "live");
-const upcoming = ours.filter((f) => f.status !== "live" && isUpcoming(f, now));
-const results = ours.filter(isResult).reverse();
+const [ctx, { competitions }, { competition: main }] = await Promise.all([
+	loadSite(Astro.locals),
+	loadCompetitions(Astro.locals),
+	loadMainCompetition(Astro.locals),
+]);
+const homeSlug = ctx.home?.slug ?? null;
+// One more of each than the lists show: the featured match may be one of them.
+const SHOWN = 3;
+const [upcoming, results, news] = await Promise.all([
+	homeSlug ? clubFixtures(homeSlug, "upcoming", SHOWN + 1, now) : upcomingFixtures({}, SHOWN + 1, now),
+	homeSlug ? clubFixtures(homeSlug, "results", SHOWN + 1, now) : latestResults({}, SHOWN + 1),
+	latestNews(SHOWN),
+]);
 // The scoreboard: live match, else next match, else latest result.
-const featured = live ?? upcoming[0] ?? results[0] ?? null;
+const { featured, comingUp, recent } = homeMatches(upcoming.entries, results.entries, now, SHOWN);
 const featuredIcs = featured ? sportsRouteUrl(Astro.url, "calendar", { id: featured.id }).href : null;
-const comingUp = upcoming.filter((f) => f !== featured).slice(0, 3);
-const recent = results.filter((f) => f !== featured).slice(0, 3);
 
-const main = ctx.mainCompetition;
-const competitionSlug = main ? slugOf(main) : null;
-const season = main ? text(main.data.season) : null;
-const table = competitionSlug
-	? await loadStandings(Astro.locals, Astro.url, { competition: competitionSlug, season })
+const competitionSlug = main?.slug ?? null;
+const table = main
+	? await loadTable(Astro.locals, Astro.url, { competition: main.slug, season: main.season })
 	: ({ ok: false, message: "Add a competition to show a table." } as const);
-const sport = sportName(competitionSport(ctx, competitionSlug));
-const stories = news.slice(0, 3);
+const sport = sportName(competitionSport(competitions, competitionSlug));
+const stories = news.entries.map(storySummary);
 // Rows on the home page mix competitions, so each names its own.
-const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.data.name) ?? slugOf(c)]));
+const names = competitionNames(competitions);
 ---
 
-<Base title={ctx.title} description={ctx.tagline} home={ctx.home}>
+<Base title={ctx.title} description={ctx.tagline} site={ctx}>
 	{ctx.home && <JsonLd slot="head" data={sportsOrganization(ctx.home, Astro.url, sport)} />}
 	<h1 class="visually-hidden">{ctx.title}</h1>
 
@@ -53,7 +58,7 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 				fixture={featured}
 				clubs={ctx.clubs}
 				timeZone={ctx.timeZone}
-				competition={competitionName(ctx, featured.competition)}
+				competition={competitionName(competitions, featured.competition)}
 				calendarUrl={featuredIcs}
 			/>
 		) : (
@@ -70,7 +75,7 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 				recent.length > 0 && (
 					<section class="section" aria-labelledby="results-heading">
 						<SectionHead id="results-heading" title="Latest results" href="/results" linkLabel="All results" />
-						<MatchGrid fixtures={recent} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={competitionNames} groupByDay={false} />
+						<MatchGrid fixtures={recent} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={names} groupByDay={false} />
 					</section>
 				)
 			}
@@ -78,7 +83,7 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 				comingUp.length > 0 && (
 					<section class="section" aria-labelledby="next-heading">
 						<SectionHead id="next-heading" title="Coming up" href="/fixtures" linkLabel="All fixtures" />
-						<MatchGrid fixtures={comingUp} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={competitionNames} groupByDay={false} />
+						<MatchGrid fixtures={comingUp} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={homeSlug} competitions={names} groupByDay={false} />
 					</section>
 				)
 			}
@@ -88,16 +93,15 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 				<ul class="news-list">
 					{
 						stories.map((story, i) => {
-							const published = text(story.data.published_at) ?? text(story.data.publishedAt);
 							return (
 								<li class:list={{ lead: i === 0 }}>
 									<h3>
-										<a href={`/news/${slugOf(story)}`}>{text(story.data.title)}</a>
+										<a href={`/news/${story.slug}`}>{story.title}</a>
 									</h3>
-									{text(story.data.excerpt) && <p>{text(story.data.excerpt)}</p>}
-									{published && (
+									{story.excerpt && <p>{story.excerpt}</p>}
+									{story.published && (
 										<p class="meta">
-											<time datetime={published}>{formatLongDate(new Date(published), ctx.timeZone)}</time>
+											<time datetime={story.published}>{formatLongDate(new Date(story.published), ctx.timeZone)}</time>
 										</p>
 									)}
 								</li>
@@ -109,8 +113,8 @@ const competitionNames = new Map(ctx.competitions.map((c) => [slugOf(c), text(c.
 		</div>
 
 		<aside class="home-side" aria-labelledby="table-heading">
-			<SectionHead id="table-heading" title={main ? (text(main.data.name) ?? "Table") : "Table"} href="/table" linkLabel="Full table" />
-			<StandingsTable result={table} clubs={ctx.clubs} homeClub={homeSlug} compact zones={main ? parseZones(main.data.zones) : []} />
+			<SectionHead id="table-heading" title={main ? main.name : "Table"} href="/table" linkLabel="Full table" />
+			<StandingsTable result={table} clubs={ctx.clubs} homeClub={homeSlug} compact zones={main ? parseZones(main.zones) : []} />
 			<a class="side-link" href="/calendar">
 				<Icon name="calendar" size={16} />
 				Add our fixtures to your phone's calendar

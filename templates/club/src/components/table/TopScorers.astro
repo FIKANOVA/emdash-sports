@@ -4,7 +4,7 @@
 import Card from "../ui/Card.astro";
 import Crest from "../ui/Crest.astro";
 import type { ClubMap, Fixture } from "../../lib/content";
-import { mainScoringEvent, topScorers } from "../../lib/sport";
+import { topScorersPanel } from "../../lib/view/table";
 import type { SportPack } from "@matchsheet/core";
 
 interface Props {
@@ -15,12 +15,7 @@ interface Props {
 }
 
 const { pack, fixtures, clubs, homeClub } = Astro.props;
-const main = mainScoringEvent(pack);
-const rows = topScorers(pack, fixtures);
-// Sites often record names only for their own players; say so in the heading.
-const onlyOurs = rows.length > 0 && rows.every((r) => r.club === homeClub);
-const what = main ? main.label.toLowerCase() : "score";
-const heading = onlyOurs ? `Our top ${what} scorers` : `Top ${what} scorers`;
+const { heading, rows } = topScorersPanel(pack, fixtures, homeClub);
 ---
 
 {

@@ -1,26 +1,19 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { COLLECTIONS, slugOf, text, type Entry } from "../../lib/content";
 import { formatLongDate } from "../../lib/format";
-import { loadSiteContext } from "../../lib/site";
-import { getEmDashCollection } from "emdash";
+import { latestNews, LIMITS } from "../../lib/queries";
+import { loadSite } from "../../lib/request";
+import { storySummary } from "../../lib/view/posts";
 
 export const prerender = false;
 
-const PER_PAGE = 10;
-const ctx = await loadSiteContext();
 const cursor = Astro.url.searchParams.get("after") ?? undefined;
-const result = await getEmDashCollection(COLLECTIONS.news, {
-	limit: PER_PAGE,
-	orderBy: { published_at: "desc" },
-	...(cursor ? { cursor } : {}),
-});
-// Typed collections (emdash-env.d.ts) vary by site; pages read fields defensively.
-const stories = result.entries as unknown as Entry[];
+const [ctx, result] = await Promise.all([loadSite(Astro.locals), latestNews(LIMITS.news, cursor)]);
+const stories = result.entries.map(storySummary);
 const nextUrl = result.hasMore && result.nextCursor ? `/news?after=${encodeURIComponent(result.nextCursor)}` : null;
 ---
 
-<Base title="News" description={`News from ${ctx.title}.`} home={ctx.home}>
+<Base title="News" description={`News from ${ctx.title}.`} site={ctx}>
 	<div class="page-head">
 		<h1>News</h1>
 	</div>
@@ -28,19 +21,19 @@ const nextUrl = result.hasMore && result.nextCursor ? `/news?after=${encodeURICo
 	<ul class="card-list">
 		{
 			stories.map((story) => {
-				const published = text(story.data.published_at) ?? text(story.data.publishedAt);
+				const published = story.published;
 				return (
 					<li>
 						<article>
 							<h2>
-								<a href={`/news/${slugOf(story)}`}>{text(story.data.title)}</a>
+								<a href={`/news/${story.slug}`}>{story.title}</a>
 							</h2>
 							{published && (
 								<p class="meta">
 									<time datetime={published}>{formatLongDate(new Date(published), ctx.timeZone)}</time>
 								</p>
 							)}
-							{text(story.data.excerpt) && <p>{text(story.data.excerpt)}</p>}
+							{story.excerpt && <p>{story.excerpt}</p>}
 						</article>
 					</li>
 				);

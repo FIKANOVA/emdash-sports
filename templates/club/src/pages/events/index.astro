@@ -1,19 +1,18 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { COLLECTIONS, listAll, slugOf, text } from "../../lib/content";
 import { formatLongDate, formatTime } from "../../lib/format";
-import { loadSiteContext } from "../../lib/site";
+import { upcomingEvents } from "../../lib/queries";
+import { loadSite } from "../../lib/request";
+import { eventSummary } from "../../lib/view/posts";
 
 export const prerender = false;
 
-const ctx = await loadSiteContext();
-const now = Date.now();
-const events = (await listAll(COLLECTIONS.events, { event_date: "asc" }))
-	.map((e) => ({ entry: e, start: text(e.data.event_date) ? new Date(text(e.data.event_date) as string) : null }))
-	.filter((e) => !e.start || e.start.getTime() >= now - 86400000);
+// Events from yesterday on, soonest first.
+const [ctx, found] = await Promise.all([loadSite(Astro.locals), upcomingEvents()]);
+const events = found.entries.map(eventSummary);
 ---
 
-<Base title="Events" description={`Club events at ${ctx.title}.`} home={ctx.home}>
+<Base title="Events" description={`Club events at ${ctx.title}.`} site={ctx}>
 	<div class="page-head">
 		<h1>Events</h1>
 		<p class="lede">Socials, open days and meetings. Matches are on the <a href="/fixtures">fixtures</a> page.</p>
@@ -21,10 +20,10 @@ const events = (await listAll(COLLECTIONS.events, { event_date: "asc" }))
 	{events.length === 0 && <p class="empty">No upcoming events.</p>}
 	<ul class="card-list">
 		{
-			events.map(({ entry, start }) => (
+			events.map(({ slug, title, start, venue, summary }) => (
 				<li>
 					<h2>
-						<a href={`/events/${slugOf(entry)}`}>{text(entry.data.title)}</a>
+						<a href={`/events/${slug}`}>{title}</a>
 					</h2>
 					<p class="meta">
 						{start && (
@@ -32,9 +31,9 @@ const events = (await listAll(COLLECTIONS.events, { event_date: "asc" }))
 								{formatLongDate(start, ctx.timeZone)}, {formatTime(start, ctx.timeZone)}
 							</time>
 						)}
-						{text(entry.data.venue) && ` · ${text(entry.data.venue)}`}
+						{venue && ` · ${venue}`}
 					</p>
-					{text(entry.data.summary) && <p>{text(entry.data.summary)}</p>}
+					{summary && <p>{summary}</p>}
 				</li>
 			))
 		}

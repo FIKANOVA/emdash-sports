@@ -1,20 +1,20 @@
 ---
 import JsonLd from "../../components/JsonLd.astro";
 import Base from "../../layouts/Base.astro";
-import { COLLECTIONS, dbId, getEntry, num, text } from "../../lib/content";
+import { COLLECTIONS, dbId, num, text } from "../../lib/content";
 import { plainText } from "../../lib/format";
-import { loadSiteContext } from "../../lib/site";
+import { entryBySlug } from "../../lib/queries";
+import { loadSite } from "../../lib/request";
 import { PortableText } from "emdash/ui";
 
 export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
-const player = await getEntry(COLLECTIONS.players, slug);
+const [{ entry: player }, ctx] = await Promise.all([entryBySlug(COLLECTIONS.players, slug), loadSite(Astro.locals)]);
 if (!player) return Astro.rewrite("/404");
-const ctx = await loadSiteContext();
 const name = text(player.data.name) ?? slug;
 const teamSlug = text(player.data.team);
-const team = teamSlug ? ctx.teams.find((t) => (text(t.data.slug) ?? t.id) === teamSlug) : undefined;
+const team = teamSlug ? ((await entryBySlug(COLLECTIONS.teams, teamSlug)).entry ?? undefined) : undefined;
 const position = text(player.data.position);
 const number = num(player.data.squad_number);
 const jsonld = {
@@ -30,6 +30,7 @@ const jsonld = {
 	title={name}
 	description={plainText(player.data.bio) || `${name}${position ? `, ${position}` : ""}.`}
 	content={{ collection: COLLECTIONS.players, id: dbId(player), slug }}
+	site={ctx}
 >
 	<JsonLd slot="head" data={jsonld} />
 	<article class="prose">

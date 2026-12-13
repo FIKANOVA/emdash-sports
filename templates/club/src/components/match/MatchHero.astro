@@ -13,9 +13,9 @@ import Crest from "../ui/Crest.astro";
 import Icon from "../ui/Icon.astro";
 import MetaList from "../ui/MetaList.astro";
 import Tabs from "../ui/Tabs.astro";
-import { clubName, type ClubMap, type Fixture } from "../../lib/content";
-import { formatLongDate, formatTime, STATUS_LABELS } from "../../lib/format";
-import { kitOf } from "../../lib/kit";
+import type { ClubMap, Fixture } from "../../lib/content";
+import { formatLongDate, formatTime } from "../../lib/format";
+import { matchHero } from "../../lib/view/match";
 
 interface Props {
 	fixture: Fixture;
@@ -30,19 +30,7 @@ interface Props {
 }
 
 const { fixture: f, clubs, timeZone, competition = null, variant = "page", sections = [], calendarUrl = null } = Astro.props;
-const scored = f.homeScore !== null && f.awayScore !== null && f.status !== "upcoming";
-const sides = (["home", "away"] as const).map((side) => {
-	const slug = side === "home" ? f.home : f.away;
-	const club = clubs.get(slug);
-	const kit = kitOf(club);
-	return { side, slug, club, full: clubName(clubs, slug), short: clubName(clubs, slug, true), kit };
-});
-const [home, away] = sides as [(typeof sides)[number], (typeof sides)[number]];
-const title = `${home.full} v ${away.full}`;
-const status = f.status === "ft" ? "Full time" : f.status === "upcoming" ? "Kick-off" : STATUS_LABELS[f.status];
-const countdown = f.status === "upcoming" && f.date !== null && f.date.getTime() > Date.now();
-const heading = f.status === "live" ? "Live now" : f.status === "ft" ? "Latest result" : "Next match";
-const detailsLabel = f.status === "ft" ? "Read the match report" : f.status === "live" ? "Follow the match" : "Match details";
+const { title, scored, home, away, status, countdown, heading, detailsLabel } = matchHero(f, clubs, new Date());
 const headingId = variant === "page" ? "match-title" : "hero-heading";
 ---
 
@@ -84,7 +72,7 @@ const headingId = variant === "page" ? "match-title" : "hero-heading";
 	</ul>
 
 	<div class="mh-board">
-		<div class="mh-side mh-home" style={`--team:${home.kit.primary};--team-ink:${home.kit.ink}`}>
+		<div class="mh-side mh-home" style={home.style}>
 			<a class="mh-name" href={`/clubs/${home.slug}`}><span class="name-full">{home.full}</span><span class="name-short">{home.short}</span></a>
 			<Crest club={home.club} name={home.full} size="lg" />
 		</div>
@@ -105,7 +93,7 @@ const headingId = variant === "page" ? "match-title" : "hero-heading";
 				{status}
 			</p>
 		</div>
-		<div class="mh-side mh-away" style={`--team:${away.kit.primary};--team-ink:${away.kit.ink}`}>
+		<div class="mh-side mh-away" style={away.style}>
 			<Crest club={away.club} name={away.full} size="lg" />
 			<a class="mh-name" href={`/clubs/${away.slug}`}><span class="name-full">{away.full}</span><span class="name-short">{away.short}</span></a>
 		</div>

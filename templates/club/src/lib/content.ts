@@ -1,9 +1,10 @@
-// content.ts: typed, read-only access to the club collections for pages.
+// content.ts: the club collections' names, and typed views of their entries.
+// No database reads here: they all live in queries.ts.
 //
 // Collection names match the MatchSheet plugins' settings defaults. If you
 // rename a collection, change it here and in the plugins' settings.
 
-import { getEmDashCollection, getEmDashEntry, type ContentEntry } from "emdash";
+import type { ContentEntry } from "emdash";
 
 export const COLLECTIONS = {
 	clubs: "clubs",
@@ -40,38 +41,6 @@ export function dbId(entry: Entry): string {
 
 export function slugOf(entry: Entry): string {
 	return text(entry.data.slug) ?? entry.id;
-}
-
-// -- Listing -----------------------------------------------------------------
-
-const PAGE = 100;
-const MAX_PAGES = 20;
-
-/** Every published entry of a collection, following cursors (bounded). */
-export async function listAll(collection: string, orderBy?: Record<string, "asc" | "desc">): Promise<Entry[]> {
-	const entries: Entry[] = [];
-	let cursor: string | undefined;
-	for (let page = 0; page < MAX_PAGES; page++) {
-		const result = await getEmDashCollection(collection, {
-			limit: PAGE,
-			...(cursor ? { cursor } : {}),
-			...(orderBy ? { orderBy } : {}),
-		});
-		if (result.error) {
-			console.error(`[matchsheet] reading ${collection} failed:`, result.error);
-			break;
-		}
-		entries.push(...(result.entries as Entry[]));
-		if (!result.hasMore || !result.nextCursor) break;
-		cursor = result.nextCursor;
-	}
-	return entries;
-}
-
-export async function getEntry(collection: string, slug: string): Promise<Entry | null> {
-	const { entry, error } = await getEmDashEntry(collection, slug);
-	if (error) console.error(`[matchsheet] reading ${collection}/${slug} failed:`, error);
-	return (entry as Entry | null) ?? null;
 }
 
 // -- Clubs -------------------------------------------------------------------
@@ -116,9 +85,10 @@ export function toClub(entry: Entry): Club {
 
 export type ClubMap = Map<string, Club>;
 
-export async function loadClubs(): Promise<ClubMap> {
+/** Clubs by slug. */
+export function clubMap(entries: readonly Entry[]): ClubMap {
 	const map: ClubMap = new Map();
-	for (const entry of await listAll(COLLECTIONS.clubs)) {
+	for (const entry of entries) {
 		const club = toClub(entry);
 		map.set(club.slug, club);
 	}
@@ -129,6 +99,43 @@ export async function loadClubs(): Promise<ClubMap> {
 export function homeClub(clubs: ClubMap): Club | null {
 	for (const club of clubs.values()) if (club.isHome) return club;
 	return clubs.values().next().value ?? null;
+}
+
+// -- Competitions ------------------------------------------------------------
+
+export interface Competition {
+	slug: string;
+	name: string;
+	season: string | null;
+	/** Sport-pack id, for display and as a fallback for the plugin settings. */
+	sport: string | null;
+	/** The raw "zones" field; see zones.ts. */
+	zones: string | null;
+	entry: Entry;
+}
+
+export type CompetitionMap = Map<string, Competition>;
+
+export function toCompetition(entry: Entry): Competition {
+	const d = entry.data;
+	return {
+		slug: slugOf(entry),
+		name: text(d.name) ?? slugOf(entry),
+		season: text(d.season),
+		sport: text(d.sport),
+		zones: text(d.zones),
+		entry,
+	};
+}
+
+/** Competitions by slug, in the order given. */
+export function competitionMap(entries: readonly Entry[]): CompetitionMap {
+	const map: CompetitionMap = new Map();
+	for (const entry of entries) {
+		const competition = toCompetition(entry);
+		map.set(competition.slug, competition);
+	}
+	return map;
 }
 
 // -- Fixtures ----------------------------------------------------------------
@@ -217,9 +224,9 @@ export function toFixture(entry: Entry): Fixture {
 	};
 }
 
-export async function loadFixtures(): Promise<Fixture[]> {
-	const fixtures = (await listAll(COLLECTIONS.fixtures)).map(toFixture);
-	return fixtures.sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0));
+/** Earliest first; undated matches count as the earliest, as before. */
+export function byDate(a: Fixture, b: Fixture): number {
+	return (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0);
 }
 
 export function isResult(f: Fixture): boolean {

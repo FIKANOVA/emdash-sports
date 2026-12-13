@@ -20,7 +20,7 @@ reasonable time to fix it before disclosing it.
 If EmDash's consent dialog for a MatchSheet plugin lists anything beyond this
 table, do not install it, and report it to the address above.
 
-Roles does not hide content and does not scope deletes: EmDash 1.5 has no read
+Roles does not hide content and does not scope deletes: EmDash 1.7 has no read
 hook, and its delete hook does not say who is deleting.
 
 ## Supply chain

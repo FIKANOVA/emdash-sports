@@ -4,21 +4,20 @@
 import Base from "../layouts/Base.astro";
 import Button from "../components/ui/Button.astro";
 import Card from "../components/ui/Card.astro";
-import { slugOf, text } from "../lib/content";
-import { loadSiteContext } from "../lib/site";
+import { loadCompetitions, loadSite } from "../lib/request";
 import { sportsRouteUrl } from "../lib/standings";
 
 export const prerender = false;
 
-const ctx = await loadSiteContext();
-const feeds = ctx.competitions.map((c) => {
-	const url = sportsRouteUrl(Astro.url, "calendar", { competition: slugOf(c), season: text(c.data.season) });
+const [ctx, { competitions }] = await Promise.all([loadSite(Astro.locals), loadCompetitions(Astro.locals)]);
+const feeds = [...competitions.values()].map((c) => {
+	const url = sportsRouteUrl(Astro.url, "calendar", { competition: c.slug, season: c.season });
 	const webcal = url.href.replace(/^https?:/, "webcal:");
-	return { name: text(c.data.name) ?? slugOf(c), season: text(c.data.season), url: url.href, webcal };
+	return { name: c.name, season: c.season, url: url.href, webcal };
 });
 ---
 
-<Base title="Calendar feeds" description={`Add ${ctx.title} fixtures to your phone or computer calendar.`} home={ctx.home}>
+<Base title="Calendar feeds" description={`Add ${ctx.title} fixtures to your phone or computer calendar.`} site={ctx}>
 	<div class="page-head">
 		<h1>Calendar feeds</h1>
 		<p class="lede">Subscribe once and new fixtures, kick-off changes and postponements appear in your calendar by themselves.</p>

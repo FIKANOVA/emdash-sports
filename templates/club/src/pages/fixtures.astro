@@ -4,24 +4,27 @@ import CompetitionFixtures from "../components/match/CompetitionFixtures.astro";
 import Button from "../components/ui/Button.astro";
 import Tabs from "../components/ui/Tabs.astro";
 import Base from "../layouts/Base.astro";
-import { involvesClub, isUpcoming, loadFixtures } from "../lib/content";
 import { sportName, sportsEvent } from "../lib/jsonld";
-import { competitionName, competitionSport, loadSiteContext } from "../lib/site";
+import { clubFixtures, upcomingFixtures, LIMITS } from "../lib/queries";
+import { loadCompetitions, loadSite } from "../lib/request";
+import { competitionName, competitionSport } from "../lib/view/site";
 
 export const prerender = false;
 
-const ctx = await loadSiteContext();
+const [ctx, { competitions }] = await Promise.all([loadSite(Astro.locals), loadCompetitions(Astro.locals)]);
 const showAll = Astro.url.searchParams.get("all") === "1";
 const homeSlug = ctx.home?.slug ?? null;
-const fixtures = (await loadFixtures()).filter((f) => isUpcoming(f) && (showAll || involvesClub(f, homeSlug)));
+// Soonest first, at most LIMITS.list matches.
+const { entries: fixtures } =
+	showAll || !homeSlug ? await upcomingFixtures({}, LIMITS.list) : await clubFixtures(homeSlug, "upcoming", LIMITS.list);
 const events = fixtures
 	.slice(0, 20)
 	.map((f) =>
-		sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(ctx, f.competition)), competitionName(ctx, f.competition)),
+		sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(competitions, f.competition)), competitionName(competitions, f.competition)),
 	);
 ---
 
-<Base title="Fixtures" description={`Upcoming matches for ${ctx.title}.`} home={ctx.home}>
+<Base title="Fixtures" description={`Upcoming matches for ${ctx.title}.`} site={ctx}>
 	{events.length > 0 && <JsonLd slot="head" data={events} />}
 	<div class="page-head">
 		<h1>Fixtures</h1>
@@ -37,5 +40,5 @@ const events = fixtures
 			<Button href="/calendar" variant="outline" icon="calendar">Add to your calendar</Button>
 		</div>
 	</div>
-	<CompetitionFixtures fixtures={fixtures} ctx={ctx} empty="No fixtures are scheduled yet. Check back once the season's draw is out." />
+	<CompetitionFixtures fixtures={fixtures} clubs={ctx.clubs} competitions={competitions} timeZone={ctx.timeZone} homeClub={homeSlug} empty="No fixtures are scheduled yet. Check back once the season's draw is out." />
 </Base>

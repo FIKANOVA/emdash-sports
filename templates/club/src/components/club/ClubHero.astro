@@ -3,7 +3,7 @@
 // kit along the top edge, and a few facts underneath the name.
 import Crest from "../ui/Crest.astro";
 import type { Club } from "../../lib/content";
-import { kitBackground, kitOf } from "../../lib/kit";
+import { clubHeroStyle } from "../../lib/view/club";
 
 interface Props {
 	club: Club;
@@ -11,10 +11,9 @@ interface Props {
 }
 
 const { club, facts } = Astro.props;
-const kit = kitOf(club);
 ---
 
-<section class="club-hero" style={`--team:${kit.primary};--team-ink:${kit.ink};--team-kit:${kitBackground(kit, "0.375rem")}`}>
+<section class="club-hero" style={clubHeroStyle(club)}>
 	<Crest club={club} size="lg" />
 	<div>
 		<h1>{club.name}</h1>

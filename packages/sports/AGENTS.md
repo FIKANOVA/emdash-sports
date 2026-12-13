@@ -1,6 +1,6 @@
 # AGENTS.md: packages/sports (MatchSheet Sports)
 
-Sandboxed EmDash 1.5 plugin: fixtures, results, league tables and calendar
+Sandboxed EmDash 1.7 plugin: fixtures, results, league tables and calendar
 feeds for any club and sport. Read the repository `SPEC.md` (decisions M1 to
 M8) before changing behaviour.
 

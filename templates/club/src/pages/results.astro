@@ -3,24 +3,27 @@ import JsonLd from "../components/JsonLd.astro";
 import CompetitionFixtures from "../components/match/CompetitionFixtures.astro";
 import Tabs from "../components/ui/Tabs.astro";
 import Base from "../layouts/Base.astro";
-import { involvesClub, isResult, loadFixtures } from "../lib/content";
 import { sportName, sportsEvent } from "../lib/jsonld";
-import { competitionName, competitionSport, loadSiteContext } from "../lib/site";
+import { clubFixtures, latestResults, LIMITS } from "../lib/queries";
+import { loadCompetitions, loadSite } from "../lib/request";
+import { competitionName, competitionSport } from "../lib/view/site";
 
 export const prerender = false;
 
-const ctx = await loadSiteContext();
+const [ctx, { competitions }] = await Promise.all([loadSite(Astro.locals), loadCompetitions(Astro.locals)]);
 const showAll = Astro.url.searchParams.get("all") === "1";
 const homeSlug = ctx.home?.slug ?? null;
-const results = (await loadFixtures()).filter((f) => isResult(f) && (showAll || involvesClub(f, homeSlug))).reverse();
+// Newest first, at most LIMITS.list matches.
+const { entries: results } =
+	showAll || !homeSlug ? await latestResults({}, LIMITS.list) : await clubFixtures(homeSlug, "results", LIMITS.list);
 const events = results
 	.slice(0, 20)
 	.map((f) =>
-		sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(ctx, f.competition)), competitionName(ctx, f.competition)),
+		sportsEvent(f, ctx.clubs, Astro.url, sportName(competitionSport(competitions, f.competition)), competitionName(competitions, f.competition)),
 	);
 ---
 
-<Base title="Results" description={`Match results for ${ctx.title}.`} home={ctx.home}>
+<Base title="Results" description={`Match results for ${ctx.title}.`} site={ctx}>
 	{events.length > 0 && <JsonLd slot="head" data={events} />}
 	<div class="page-head">
 		<h1>Results</h1>
@@ -35,5 +38,5 @@ const events = results
 			/>
 		</div>
 	</div>
-	<CompetitionFixtures fixtures={results} ctx={ctx} empty="No results yet. They appear here as soon as a score is entered." />
+	<CompetitionFixtures fixtures={results} clubs={ctx.clubs} competitions={competitions} timeZone={ctx.timeZone} homeClub={homeSlug} empty="No results yet. They appear here as soon as a score is entered." />
 </Base>

@@ -3,34 +3,28 @@
 // competitions first appear), each a grid of match cards grouped by day.
 import MatchGrid from "./MatchGrid.astro";
 import CompetitionHead from "../ui/CompetitionHead.astro";
-import type { Fixture } from "../../lib/content";
-import { competitionName, type SiteContext } from "../../lib/site";
+import type { ClubMap, CompetitionMap, Fixture } from "../../lib/content";
+import { byCompetition } from "../../lib/view/fixtures";
 
 interface Props {
 	fixtures: Fixture[];
-	ctx: SiteContext;
+	clubs: ClubMap;
+	competitions: CompetitionMap;
+	timeZone: string;
+	homeClub: string | null;
 	empty: string;
 }
 
-const { fixtures, ctx, empty } = Astro.props;
-const groups = new Map<string, Fixture[]>();
-for (const f of fixtures) {
-	const key = f.competition ?? "";
-	groups.set(key, [...(groups.get(key) ?? []), f]);
-}
+const { fixtures, clubs, competitions, timeZone, homeClub, empty } = Astro.props;
+const groups = byCompetition(fixtures, competitions);
 ---
 
 {fixtures.length === 0 && empty && <p class="empty">{empty}</p>}
 {
-	[...groups].map(([slug, items]) => (
-		<section class="comp" aria-labelledby={`comp-${slug || "other"}`}>
-			<CompetitionHead
-				id={`comp-${slug || "other"}`}
-				name={slug ? (competitionName(ctx, slug) ?? slug) : "Other matches"}
-				href={slug ? `/competitions/${slug}` : null}
-				season={items[0]?.season ?? null}
-			/>
-			<MatchGrid fixtures={items} clubs={ctx.clubs} timeZone={ctx.timeZone} homeClub={ctx.home?.slug ?? null} />
+	groups.map((g) => (
+		<section class="comp" aria-labelledby={g.id}>
+			<CompetitionHead id={g.id} name={g.name} href={g.href} season={g.season} />
+			<MatchGrid fixtures={g.fixtures} clubs={clubs} timeZone={timeZone} homeClub={homeClub} />
 		</section>
 	))
 }
