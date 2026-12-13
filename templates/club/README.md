@@ -27,7 +27,8 @@ Everything in the sample content is invented. Replace it with your own club.
 
 EmDash adds `/sitemap.xml`, `/robots.txt` and the admin at `/_emdash/admin`.
 
-All pages are rendered on the server with no client JavaScript. They are
+All pages are rendered on the server. The only client JavaScript is
+EmDash's small editing-toolbar script (see [Caching](#caching)). They are
 built for a 360px phone first, use the system font, and include meta, Open
 Graph and JSON-LD (`SportsOrganization` on the home page, `SportsTeam` on team
 pages, `SportsEvent` on fixtures, results and match pages).
@@ -157,6 +158,44 @@ sandboxed plugins.
 The Cron Trigger (`* * * * *`) runs scheduled publishing and plugin tasks.
 For email (Matchday reminders, magic links) add an email provider; see
 EmDash's email guide.
+
+## Caching
+
+Public pages are cached in Cloudflare's Workers cache, so most visits never
+run the Worker or touch the database.
+
+- **What and for how long.** Every public page (home, fixtures, results,
+  table, calendar, matches, clubs, competitions, teams, players, news,
+  events and `/<slug>` pages) is fresh for 5 minutes, then served stale for
+  up to a day while one request renders it again in the background. A page
+  showing a live match (the match page, and any list or home scoreboard with
+  a live match in it) is fresh for 15 seconds instead. The settings are in
+  `src/lib/cache.ts`: `PAGE_LIFETIME`, `LIVE_LIFETIME` and one route rule per
+  public page.
+- **Never cached:** the admin and everything under `/_emdash` (including the
+  calendar feeds and the API), `?_edit` and preview links, and anything
+  rendered for a signed-in user.
+- **Publishing purges.** Each page is tagged with what it read: the
+  collections it listed and the entries it showed. When you publish,
+  unpublish, schedule or delete an entry, EmDash purges that entry's id and
+  its collection, so the pages showing it are rendered fresh on the next
+  visit. Scheduled entries purge when the Cron Trigger publishes them, which
+  is why `src/worker.ts` exports `EmDashWorker` as the default. Settings and
+  menu changes purge every page. Tables come from the Sports plugin, which
+  works them out from fixtures, so publishing a result purges the table
+  pages too. A table override in the plugin's settings shows within 5
+  minutes.
+- **Editing.** The editing toolbar is delivered on the client
+  (`toolbar: "client"`), so every visitor gets the same cached page. If your
+  browser is signed in to the admin, an "Edit" button appears; it reloads
+  the page with `?_edit`, which is never cached and shows the full toolbar.
+  Signed-out visitors opening an `?_edit` address are sent to the normal
+  page.
+- **Turning it off.** In `astro.config.mjs`, call
+  `clubSiteConfig({ cache: false })`. Pages are then rendered on every
+  visit.
+
+Caching only happens in the built Worker: `astro dev` never caches.
 
 ## Change the look
 
