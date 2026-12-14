@@ -1,5 +1,7 @@
 {
-	// MatchSheet demo (matchsheet.templates.fikanova.com once its custom domain is added).
+	// MatchSheet demo, served only at https://matchsheet.templates.fikanova.com
+	// (Workers custom domain, attached 14 December 2026). The workers.dev and
+	// preview URLs are off, so the demo has one address.
 	// Preview resources in the Fikanova account, created 23 November 2026:
 	//   D1 matchsheet-demo-preview, R2 matchsheet-demo-preview-media.
 	// Never point this at another site's database.
@@ -8,6 +10,8 @@
 	// FIKANOVA LIMITED (Workers Paid, needed for the plugin sandbox). Pinned so a
 	// deploy never lands in another account the login can see.
 	"account_id": "2e98a4f98d5c9c9c2013953df149748b",
+	"workers_dev": false,
+	"preview_urls": false,
 	"main": "./worker/index.ts",
 	"compatibility_date": "2026-02-24",
 	"compatibility_flags": ["nodejs_compat"],
@@ -49,7 +53,7 @@
 	"vars": {
 		"DEMO_SIGN_IN": "off",
 		"TURNSTILE_SITE_KEY": "0x4AAAAAAGvOcBx7lhuWWt2w",
-		"TURNSTILE_HOSTNAMES": "matchsheet-demo-preview.nya-onmoseti.workers.dev,matchsheet.templates.fikanova.com",
+		"TURNSTILE_HOSTNAMES": "matchsheet.templates.fikanova.com",
 	},
 	// Per-IP limit on demo sign-ins: 5 a minute (Workers rate limiting).
 	// namespace_id is any number unique within the account.

@@ -196,9 +196,7 @@ or deleting the account (D1) takes effect at once.
 **Setting it up** (founder; no secrets in the repository):
 
 1. In the FIKANOVA LIMITED Cloudflare account, Turnstile, add a widget
-   (Managed mode) with the hostnames
-   `matchsheet-demo-preview.nya-onmoseti.workers.dev` and
-   `matchsheet.templates.fikanova.com`.
+   (Managed mode) with the hostname `matchsheet.templates.fikanova.com`.
 2. From `apps/demo`, run `pnpm wrangler secret put TURNSTILE_SECRET_KEY` and
    paste the widget's secret key.
 3. The widget's site key (public) is in `TURNSTILE_SITE_KEY` in
@@ -318,18 +316,21 @@ is limited by Turnstile and the rate limit.
 
 ## Deploy (preview)
 
-The preview runs at https://matchsheet-demo-preview.nya-onmoseti.workers.dev
-in the Fikanova account (deployed 23 November 2026). Resources: D1
+The demo runs at https://matchsheet.templates.fikanova.com (a Workers custom
+domain; the workers.dev address is turned off) in the Fikanova account
+(first deployed 23 November 2026). Resources: D1
 `matchsheet-demo-preview`, R2 `matchsheet-demo-preview-media`, and a session
 KV namespace that Wrangler created on the first deploy. Secrets:
-`EMDASH_SITE_URL` and `EMDASH_ENCRYPTION_KEY` (made with
+`EMDASH_SITE_URL` (`https://matchsheet.templates.fikanova.com` since 14 December
+2026) and `EMDASH_ENCRYPTION_KEY` (made with
 `npx emdash secrets generate`, which gives the `emdash_enc_v1_` format EmDash
 requires; a plain random string is rejected).
 
 To redeploy the preview:
 
 ```sh
-pnpm build && pnpm wrangler deploy   # account pinned in wrangler.jsonc
+pnpm build && pnpm wrangler deploy --var DEMO_SIGN_IN:on   # account pinned in wrangler.jsonc
+# Leave out --var DEMO_SIGN_IN:on only to switch "Try the demo" off.
 ```
 
 A new deployment starts empty until someone finishes the setup wizard at

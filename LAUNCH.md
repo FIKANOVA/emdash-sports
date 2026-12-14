@@ -36,11 +36,10 @@ Last updated: 13 December 2026.
 
 ## 1. Make the demo launch-ready
 
-- [ ] **Founder:** finish the setup wizard at
-  `https://matchsheet-demo-preview.nya-onmoseti.workers.dev/_emdash/admin/setup`.
-  Until then anyone can claim the admin account.
-- [ ] **Agent:** attach `matchsheet.templates.fikanova.com` to the demo
-  Worker (approved 13 December 2026, held until the wizard is done).
+- [x] **Founder:** finish the demo's setup wizard (claimed 14 December 2026).
+- [x] **Agent:** attach `matchsheet.templates.fikanova.com` to the demo
+  Worker (14 December 2026). The workers.dev address is turned off, so the
+  demo has one address.
 - [ ] **Agent:** check publishing clears cached pages: edit a result in the
   admin, reload the table, see the change straight away (MS-25 on the
   network).
@@ -51,15 +50,16 @@ Last updated: 13 December 2026.
   replacing "view-only at launch"). "Try the demo" is built
   (`apps/demo/README.md`, "Signing in"); before launch:
   - [x] **Founder:** in the FIKANOVA LIMITED Cloudflare account, create a
-    Turnstile widget (Managed mode) for the hostnames
-    `matchsheet-demo-preview.nya-onmoseti.workers.dev` and
-    `matchsheet.templates.fikanova.com`.
-  - [ ] **Founder:** from `apps/demo`, run
+    Turnstile widget (Managed mode) for `matchsheet.templates.fikanova.com`.
+    It was created with the old workers.dev hostname too: remove that
+    hostname from the widget.
+  - [x] **Founder:** from `apps/demo`, run
     `pnpm wrangler secret put TURNSTILE_SECRET_KEY` and paste the widget's
     secret key. It never goes in the repository or a chat.
   - [x] **Agent:** put the widget's site key (public) in `TURNSTILE_SITE_KEY`
     in `apps/demo/wrangler.jsonc` (branch `feat/FIK-69-demo-sign-in`).
-  - [ ] **Founder:** switch sign-in on deliberately, only after the secret
+  - [x] **Founder:** switch sign-in on deliberately (done 14 December 2026,
+    founder confirmed sign-in works), only after the secret
     is set: `pnpm build && pnpm wrangler deploy --var DEMO_SIGN_IN:on` from
     `apps/demo`. `wrangler.jsonc` commits it `off`, so any deploy without
     the flag turns sign-in off again.
