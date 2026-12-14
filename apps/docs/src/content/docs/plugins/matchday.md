@@ -21,6 +21,7 @@ Every setting is in the plugin's settings form and is writable through the admin
 | `eventsCollection` | `events` | Club events. Each gets a reminder before it starts. Optional. |
 | `newsCollection` | `news` | Newly published entries are emailed to news subscribers. |
 | `teamsCollection` | `clubs` | Turns team ids and slugs into names in emails. Optional. |
+| `competitionsCollection` | `competitions` | Turns competition ids and slugs into names in emails. Optional. |
 | `topics` | `squads, competitions, news, events, store_drops, membership_ticket_reminders` | Topic ids fans may subscribe to, separated by commas or new lines. |
 | `fixtureTopic` | `competitions` | Topic whose subscribers get match reminders and results. |
 | `eventTopic` | `events` | Topic whose subscribers get event reminders. |
@@ -28,6 +29,7 @@ Every setting is in the plugin's settings form and is writable through the admin
 | `preMatchHours` | `24` | A reminder goes out once kick-off is this many hours away or less (1 to 168). |
 | `resultWindowHours` | `48` | Results are only sent for matches that kicked off this recently (1 to 336), so new subscribers are not sent old results. |
 | `publishedOnly` | on | Drafts never trigger an email. |
+| `timeZone` | `UTC` | Time zone for kick-off and event times in emails, as an IANA name such as `Africa/Nairobi` or `Europe/London`. EmDash does not share the site's own time zone with plugins, so set it here. |
 | `cronSecret` | none | Secret for the `cron-trigger` route, stored encrypted. Only needed if the site calls that route. At least 16 characters. |
 
 Invalid values fall back to the default and are logged as warnings.

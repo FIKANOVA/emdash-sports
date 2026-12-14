@@ -5,6 +5,8 @@
 // `readSettings()`. MS-10 is checked by tests/unit/build.test.ts, which
 // greps both the sources and the built bundle for these default names.
 
+import { isTimeZone } from "./format";
+
 /** Defaults used when a setting has never been saved. A site created from
  * templates/club uses these names, so it needs no mapping. Keep in step
  * with `admin.settingsSchema` in emdash-plugin.jsonc. */
@@ -13,6 +15,7 @@ export const DEFAULT_SETTINGS = {
 	eventsCollection: "events",
 	newsCollection: "news",
 	teamsCollection: "clubs",
+	competitionsCollection: "competitions",
 	topics: "squads, competitions, news, events, store_drops, membership_ticket_reminders",
 	fixtureTopic: "competitions",
 	eventTopic: "events",
@@ -23,6 +26,7 @@ export const DEFAULT_SETTINGS = {
 	confirmUrl: "",
 	unsubscribeUrl: "",
 	preferencesUrl: "",
+	timeZone: "UTC",
 } as const;
 
 export type SettingKey = keyof typeof DEFAULT_SETTINGS;
@@ -42,6 +46,8 @@ export interface MatchdayConfig {
 	newsCollection: string;
 	/** Collection used to turn team references into names; `null` when switched off. */
 	teamsCollection: string | null;
+	/** Collection used to turn competition references into names; `null` when switched off. */
+	competitionsCollection: string | null;
 	/** Topic ids fans may subscribe to, in display order. */
 	topics: string[];
 	fixtureTopic: string;
@@ -57,6 +63,8 @@ export interface MatchdayConfig {
 	confirmUrl: string | null;
 	unsubscribeUrl: string | null;
 	preferencesUrl: string | null;
+	/** IANA time zone for dates and times in emails, such as "Europe/London". */
+	timeZone: string;
 	/** Problems found while reading settings; the config still works with fallbacks. */
 	warnings: string[];
 }
@@ -85,6 +93,15 @@ function readOptionalCollection(raw: unknown, fallback: string, label: string, w
 	if (raw === null || raw === undefined) return fallback;
 	if (typeof raw === "string" && raw.trim() === "") return null;
 	return readCollection(raw, fallback, label, warnings);
+}
+
+function readTimeZone(raw: unknown, fallback: string, warnings: string[]): string {
+	if (raw === null || raw === undefined) return fallback;
+	if (typeof raw !== "string" || raw.trim() === "") return fallback;
+	const value = raw.trim();
+	if (isTimeZone(value)) return value;
+	warnings.push(`timeZone: "${value}" is not a time zone name such as Europe/London; using ${fallback}.`);
+	return fallback;
 }
 
 const LOCAL_HTTP = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//;
@@ -161,6 +178,12 @@ export async function readSettings(settings: SettingsReader): Promise<MatchdayCo
 		eventsCollection: readOptionalCollection(raw.eventsCollection, d.eventsCollection, "eventsCollection", warnings),
 		newsCollection: readCollection(raw.newsCollection, d.newsCollection, "newsCollection", warnings),
 		teamsCollection: readOptionalCollection(raw.teamsCollection, d.teamsCollection, "teamsCollection", warnings),
+		competitionsCollection: readOptionalCollection(
+			raw.competitionsCollection,
+			d.competitionsCollection,
+			"competitionsCollection",
+			warnings,
+		),
 		topics,
 		fixtureTopic: readTopic(raw.fixtureTopic, d.fixtureTopic, topics, "fixtureTopic", warnings),
 		eventTopic: readTopic(raw.eventTopic, d.eventTopic, topics, "eventTopic", warnings),
@@ -171,6 +194,7 @@ export async function readSettings(settings: SettingsReader): Promise<MatchdayCo
 		confirmUrl: readLinkTemplate(raw.confirmUrl, "confirmUrl", warnings),
 		unsubscribeUrl: readLinkTemplate(raw.unsubscribeUrl, "unsubscribeUrl", warnings),
 		preferencesUrl: readLinkTemplate(raw.preferencesUrl, "preferencesUrl", warnings),
+		timeZone: readTimeZone(raw.timeZone, d.timeZone, warnings),
 		warnings,
 	};
 }

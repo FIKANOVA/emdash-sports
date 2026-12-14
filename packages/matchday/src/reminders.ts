@@ -21,6 +21,7 @@
 
 import type { PluginContext } from "emdash/plugin";
 import {
+	entryNames,
 	listAll,
 	teamNames,
 	toEventNotice,
@@ -31,6 +32,7 @@ import {
 	type TeamNames,
 } from "./content";
 import { emailSubscribersForTopic } from "./fans";
+import { formatWhen } from "./format";
 import { linkFor, readSettings, type MatchdayConfig } from "./settings";
 import { isUniqueViolation, type StorageCollection } from "./storage";
 import type { ReminderKind, ReminderSend, Topic } from "./topics";
@@ -62,23 +64,24 @@ export function dueFixtureReminders(fixtures: readonly FixtureNotice[], config: 
 	for (const f of fixtures) {
 		const label = matchLabel(f);
 		const isUpcoming = f.status === "upcoming" || f.status === "live";
+		const venue = f.venue ? ` at ${f.venue}` : "";
 		if (isUpcoming && f.kickoff !== null && f.kickoff >= now && f.kickoff <= preMatchEnd) {
-			const venue = f.venue ? ` at ${f.venue}` : "";
 			due.push({
 				refId: f.id,
 				kind: "pre-kickoff",
 				topic: config.fixtureTopic,
 				subject: `Coming up: ${label}`,
-				text: `${label} kicks off${venue} at ${f.kickoffText ?? "a time to be confirmed"}.`,
+				text: `${label} kicks off${venue} ${formatWhen(f.kickoffText, f.kickoff, config.timeZone)}.`,
 			});
 		}
 		const resultTime = f.kickoff ?? f.updated;
 		if (f.status === "ft" && resultTime !== null && resultTime >= resultStart && resultTime <= now) {
 			const home = f.home?.name ?? "TBC";
 			const away = f.away?.name ?? "TBC";
+			const competition = f.competition ? ` (${f.competition})` : "";
 			const text = f.score
-				? `Full time: ${home} ${f.score.home}, ${away} ${f.score.away}.`
-				: `Full time: ${home} v ${away}. The score will be on the website shortly.`;
+				? `Full time${venue}: ${home} ${f.score.home}, ${away} ${f.score.away}${competition}.`
+				: `Full time${venue}: ${home} v ${away}${competition}. The score will be on the website shortly.`;
 			due.push({ refId: f.id, kind: "full-time-result", topic: config.fixtureTopic, subject: `Full time: ${label}`, text });
 		}
 	}
@@ -95,7 +98,7 @@ export function dueEventReminders(events: readonly EventNotice[], config: Matchd
 			kind: "pre-kickoff" as const,
 			topic: config.eventTopic,
 			subject: `Coming up: ${e.title}`,
-			text: `${e.title} starts${e.venue ? ` at ${e.venue}` : ""} at ${e.startText ?? "a time to be confirmed"}.`,
+			text: `${e.title} starts${e.venue ? ` at ${e.venue}` : ""} ${formatWhen(e.startText, e.start, config.timeZone)}.`,
 		}));
 }
 
@@ -163,16 +166,18 @@ export async function runReminderSweep(ctx: PluginContext, now: number = Date.no
 	for (const warning of config.warnings) ctx.log.warn(`matchday settings: ${warning}`);
 	const content = ctx.content as unknown as ContentReader;
 
-	const [fixtureRows, eventRows, teamRows] = await Promise.all([
+	const [fixtureRows, eventRows, teamRows, competitionRows] = await Promise.all([
 		readCollection(ctx, content, config.fixturesCollection, config.publishedOnly),
 		readCollection(ctx, content, config.eventsCollection, config.publishedOnly),
 		readCollection(ctx, content, config.teamsCollection, false),
+		readCollection(ctx, content, config.competitionsCollection, false),
 	]);
 	const names: TeamNames = teamNames(teamRows);
+	const competitions = entryNames(competitionRows);
 	const due = [
 		...dueEventReminders(eventRows.map(toEventNotice), config, now),
 		...dueFixtureReminders(
-			fixtureRows.map((row) => toFixtureNotice(row, names)),
+			fixtureRows.map((row) => toFixtureNotice(row, names, competitions)),
 			config,
 			now,
 		),
