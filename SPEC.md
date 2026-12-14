@@ -105,7 +105,7 @@ Matchday needs `email:send`; sports needs only `content:read`. Keeping them apar
   - "Edit page" links to GitHub.
 
   It has MatchSheet's own logo and colours, never EmDash's branding.
-- **`apps/demo`** is a fictional rugby union club with one senior team, a league of six fictional clubs, a season of fixtures and results, and a table. It is reset from its seed nightly by cron. Visitors browse it read-only. A shared demo login with the Contributor role, scoped by the roles plugin, lets visitors try editing; it is reset nightly too.
+- **`apps/demo`** is a fictional rugby union club with one senior team, a league of six fictional clubs, a season of fixtures and results, and a table. It is reset from its seed nightly by cron. Visitors browse it, and a "Try the demo" button signs them in to one shared account with the Contributor role, scoped by the roles plugin, after a Cloudflare Turnstile challenge. The sign-in exists only in the demo (never in the club starter), sessions last four hours, and the nightly reset removes the account and what it made, signing everyone out.
 - **Domains:** the demo is `matchsheet.templates.fikanova.com` (founder, 12 December 2026), following the Gridnara catalogue's `<slug>.templates.fikanova.com` scheme, with the starter listed on templates.fikanova.com. It is a Workers custom domain on the fikanova.com zone, so adding it needs founder approval. The docs go on `matchsheet.fikanova.com`, also a free Workers custom domain on the fikanova.com zone (founder, 13 December 2026: no budget for a separate domain, so `matchsheet.dev` is not bought).
 
 ### M8. Publishing and supply-chain safety
@@ -241,7 +241,7 @@ All settled by the founder; each line records the decision and its date.
 4. **Domain.** Settled 13 December 2026: no separate domain. The docs use `matchsheet.fikanova.com` and the demo `matchsheet.templates.fikanova.com`.
 5. **Licence for sport packs contributed by others.** Settled 13 December 2026: MIT for everything open source, with contributions under the same licence (no CLA).
 6. **Linear.** Settled 13 December 2026: one Linear project "MatchSheet" in team FIK.
-7. **Lite and Pro.** Settled 13 December 2026: open core. Everything in this spec is MatchSheet Lite (free, MIT). A paid MatchSheet Pro comes after Lite 1.0, with its own spec; its licence, price and delivery are open. The demo is view-only at launch; its visitor sign-in (MS-18, MS-19) moves to v0.2.
+7. **Lite and Pro.** Settled 13 December 2026: open core. Everything in this spec is MatchSheet Lite (free, MIT). A paid MatchSheet Pro comes after Lite 1.0, with its own spec; its licence, price and delivery are open. Demo sign-in at launch: decided 13 December 2026, superseding "view-only at launch". Visitors sign in at launch with "Try the demo" (a Cloudflare Turnstile challenge, then the shared Contributor account; `apps/demo/README.md`, "Signing in"), so MS-18 and MS-19 are part of v0.1.
 
 ## What the founder must do (not automatable)
 

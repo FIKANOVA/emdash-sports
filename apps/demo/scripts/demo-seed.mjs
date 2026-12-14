@@ -34,9 +34,9 @@ export function demoSeed() {
 				"## What it shows",
 				"Fixtures and results come from one collection. The table is worked out by the MatchSheet Sports plugin from the results, using the rugby union sport pack: four points for a win, two for a draw, and bonus points for four or more tries or a narrow defeat. Calendar feeds come from the same plugin.",
 				"## Trying the editor",
-				"A shared demo account with the Contributor role lets you write draft news, events and match reports. MatchSheet Roles limits it to those collections, and the Contributor role cannot publish or delete. Anything you change is visible to other visitors until the nightly reset.",
+				"Choose Try the editor in the banner, or go to /try-the-demo, pass the quick security check and select Try the demo. You are signed in to a shared demo account with the Contributor role: you can write and save drafts of news stories, events and match reports. MatchSheet Roles limits the account to those collections, and the Contributor role cannot publish or delete other people's entries. Anything you change is visible to other visitors until the nightly reset, and your session ends after four hours.",
 				`## Nightly reset`,
-				`Every night at ${DEMO_RESET_TIME_UTC} UTC the site is put back to its original content. Please do not enter real personal details.`,
+				`Every night at ${DEMO_RESET_TIME_UTC} UTC the site is put back to its original content: drafts and uploads made with the demo account are removed, the account is deleted and everyone is signed out. Please do not enter real personal details.`,
 			]),
 		},
 	});

@@ -37,4 +37,23 @@
 	// Keep in step with worker/schedule.ts.
 	"triggers": { "crons": ["* * * * *", "0 3 * * *"] },
 	"observability": { "enabled": true },
+	// "Try the demo" sign-in (demo-sign-in/, README "Signing in"). Committed
+	// off. It is switched on deliberately once the Turnstile secret is set:
+	// `pnpm wrangler deploy --var DEMO_SIGN_IN:on`. A deploy without the flag
+	// switches it off again. TURNSTILE_SITE_KEY is public: the real widget's
+	// site key (Managed, for the two hostnames below, FIKANOVA LIMITED
+	// account). Cloudflare's always-pass test keys go only in a local,
+	// git-ignored .dev.vars, which overrides these values for local runs
+	// (README "Try it locally"). The secret is never here:
+	// `pnpm wrangler secret put TURNSTILE_SECRET_KEY` (founder).
+	"vars": {
+		"DEMO_SIGN_IN": "off",
+		"TURNSTILE_SITE_KEY": "0x4AAAAAAGvOcBx7lhuWWt2w",
+		"TURNSTILE_HOSTNAMES": "matchsheet-demo-preview.nya-onmoseti.workers.dev,matchsheet.templates.fikanova.com",
+	},
+	// Per-IP limit on demo sign-ins: 5 a minute (Workers rate limiting).
+	// namespace_id is any number unique within the account.
+	"ratelimits": [
+		{ "name": "DEMO_SIGN_IN_LIMITER", "namespace_id": "4501", "simple": { "limit": 5, "period": 60 } },
+	],
 }

@@ -69,11 +69,13 @@ function emdashPeers() {
  *   srcDir?: string,
  *   demoNotice?: string,
  *   integrations?: import("astro").AstroIntegration[],
+ *   authProviders?: import("emdash").AuthProviderDescriptor[],
  *   cache?: boolean,
  * }} [options]
  *   srcDir: where pages, layouts and styles live (absolute path or URL).
  *   demoNotice: text for a banner on every page; empty for a real club site.
  *   integrations: extra Astro integrations, such as the demo's reset tools.
+ *   authProviders: extra EmDash sign-in methods (none for a club site).
  *   cache: false turns off caching public pages in Cloudflare (default on).
  */
 export function clubSiteConfig(options = {}) {
@@ -127,6 +129,7 @@ export function clubSiteConfig(options = {}) {
 				// signed-in editors get an "Edit" button that reloads the page
 				// with ?_edit, which is never cached and shows the full toolbar.
 				toolbar: "client",
+				...(options.authProviders?.length ? { authProviders: options.authProviders } : {}),
 			}),
 			// `astro dev` only: seed an empty local database on first start.
 			devSeed(),

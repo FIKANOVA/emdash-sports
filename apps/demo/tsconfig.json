@@ -5,6 +5,7 @@
 	},
 	"include": [
 		"worker",
+		"demo-sign-in",
 		"../../templates/club/src",
 		".astro/types.d.ts",
 		"emdash-env.d.ts",
