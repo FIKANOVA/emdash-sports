@@ -49,15 +49,25 @@ and a test keeps them in step with `wrangler.jsonc`.
    and the primary menu are reset.
 4. Clears MatchSheet Sports' cached tables by calling its `migrate` route with
    no body, since seed writes do not run plugin hooks.
-5. Removes the shared demo account (`demo-sign-in/cleanup.ts`): every media
-   item it uploaded (R2 file and library row, through EmDash's media
-   handler), its MatchSheet Roles assignments, then the user row. Deleting
-   the row signs every visitor out, because EmDash treats a session whose
-   user no longer exists as signed out, and removes any passkey or token on
-   the account (`ON DELETE CASCADE`). An account at that address with a role
-   above Contributor is reported and left alone. If an upload cannot be
-   removed, the account is kept so the next reset can try again.
-6. Logs one line: `[demo-reset] {"removed":{…},"restored":{…},"seed":{…},"sportsCacheCleared":true,"visitors":{"users":1,"media":0,"errors":[]},"errors":[]}`.
+Before those steps, and in its own `try` so a failure in one cannot stop
+the other, it removes the shared demo account (`demo-sign-in/cleanup.ts`).
+The account goes first, so nothing a visitor left behind can keep it alive:
+
+- its id is recorded (EmDash's auth provider storage, `auth:demo`), then the
+  account is disabled, which ends every demo session at once;
+- by that id, it deletes the account's editorial threads and comments (and
+  any public comments), the entries it added in news, events and match
+  reports (trashed, then permanently deleted through EmDash's content
+  handlers), every media item it uploaded (R2 file and library row, through
+  EmDash's media handler) and its MatchSheet Roles assignments;
+- then it deletes the user row, which also removes any passkey or token
+  (`ON DELETE CASCADE`). The row is deleted even if an upload or entry could
+  not be removed; the recorded id stays, and the next reset finishes the
+  job by that id.
+
+An account at that address with a role above Contributor is reported and
+left alone. The reset logs one line:
+`[demo-reset] {"removed":{…},"restored":{…},"seed":{…},"sportsCacheCleared":true,"visitors":{"users":1,"content":0,"media":0,"discussions":0,"errors":[]},"errors":[]}`.
 
 **What it does not reset:** other user accounts, plugin settings, the roles
 plugin's groups (wanted: they define the demo login), and Matchday
@@ -148,12 +158,40 @@ shared, so the demo has its own small auth provider in `demo-sign-in/`:
    `config/roles.json` if a fresh deploy lacks it. If that fails, no session.
 6. It starts the session the way EmDash's `startUserSession` does
    (`session.regenerate()`, then the `user` session key EmDash reads), with
-   a four-hour lifetime on that key, and answers with the fixed path
+   a four-hour lifetime on that key and on a second key, `demoSignInAt`,
+   that only this route sets. It answers with the fixed path
    `/_emdash/admin`. It accepts no return URL, so there is no open redirect.
 
-While signed in as the demo account, `guard.ts` refuses passkey
-registration, API tokens and OAuth or device authorisation, so nobody can
-stay signed in past the four hours or the nightly reset.
+**The guard.** For every request signed in as the demo account,
+`guard.ts` (rules in `limits.ts`) runs after EmDash's own middleware:
+
+- No `demoSignInAt`, or older than four hours: the session is destroyed
+  and the request gets `401` (admin pages go back to `/try-the-demo`). A
+  session made any other way, such as a handover or magic link, is useless.
+- Refused with `403`: every other way to get a session or sign-in link
+  (handover, magic links, invites, sign-up, OAuth sign-in and
+  authorisation, device flow, passkey registration, API tokens, MCP);
+  editorial threads and comments (they can mention staff and volunteers)
+  and public comments; replacing a media file; media providers.
+- Uploads: JPEG, PNG, WebP, GIF or AVIF only (no SVG, PDF, audio or video),
+  at most 2 MB, on all three upload paths: the multipart upload (the file
+  is checked), the presigned `upload-url` request (its declared
+  `contentType` and `size`) and the `PUT` of the bytes (its `Content-Type`
+  and `Content-Length`; EmDash also checks they match what was declared).
+  An upload without a `Content-Length` is refused. Otherwise `422`.
+- Caps: 20 new entries and 10 uploads per visit (counted in the session),
+  and 200 entries and 50 uploads for the shared account per day (counted
+  in D1 by the account's author id; the reset removes the account and
+  everything it made, so the count starts again each night). Beyond
+  either, `429` with a plain message. If D1 cannot be read, `503`.
+
+**Sessions** are Astro sessions in Workers KV. The Cloudflare adapter adds
+a `SESSION` KV binding without an id, so `wrangler.jsonc` declares none;
+Wrangler created the namespace on the first deploy and later deploys reuse
+it (the deploy log shows `env.SESSION (inherited)`). Locally it lives in
+`.wrangler/state`. KV is eventually consistent, so a destroyed session can
+still be read in another Cloudflare location for up to a minute; disabling
+or deleting the account (D1) takes effect at once.
 
 **Setting it up** (founder; no secrets in the repository):
 
@@ -163,13 +201,16 @@ stay signed in past the four hours or the nightly reset.
    `matchsheet.templates.fikanova.com`.
 2. From `apps/demo`, run `pnpm wrangler secret put TURNSTILE_SECRET_KEY` and
    paste the widget's secret key.
-3. Put the widget's site key (public) in `TURNSTILE_SITE_KEY` in
-   `wrangler.jsonc`. The value there now is Cloudflare's always-pass test
-   key: with it, a deployed demo refuses every sign-in, because a real
-   secret rejects test tokens and the code refuses test secrets on any host
-   but localhost.
-4. Redeploy. `DEMO_SIGN_IN` is already `on` and the rate limiter
-   (`DEMO_SIGN_IN_LIMITER`, 5 a minute per IP) is in `wrangler.jsonc`.
+3. The widget's site key (public) is in `TURNSTILE_SITE_KEY` in
+   `wrangler.jsonc` (done 14 December 2026: the founder created the
+   widget). Test keys go only in a local `.dev.vars`; the code refuses a
+   test secret on any host but localhost.
+4. Switch it on deliberately when deploying:
+   `pnpm build && pnpm wrangler deploy --var DEMO_SIGN_IN:on`.
+   `wrangler.jsonc` commits `DEMO_SIGN_IN` as `off`, so a deploy without the
+   flag switches sign-in off again; that is the way to turn it off quickly.
+   The rate limiter (`DEMO_SIGN_IN_LIMITER`, 5 a minute per IP, IPv6 per
+   /64) is already in `wrangler.jsonc`.
 5. Test MS-19 as a visitor: save a draft news story (allowed), publish it
    (refused), save a page (refused by MatchSheet Roles with its reason), try
    to delete a seed entry (not offered to a Contributor).
@@ -182,14 +223,21 @@ load or check the group by hand: `pnpm roles:plan`, then
 **Try it locally** with Cloudflare's test keys:
 
 ```sh
-echo 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA' >> .dev.vars   # git-ignored
+# .dev.vars is git-ignored and overrides wrangler.jsonc's vars locally.
+# Cloudflare's always-pass test keys belong here only, never in wrangler.jsonc.
+echo 'TURNSTILE_SITE_KEY=1x00000000000000000000AA' >> .dev.vars
+echo 'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA' >> .dev.vars
+echo 'DEMO_SIGN_IN=on' >> .dev.vars
 pnpm dev            # seeds the local database on first start
 open http://localhost:4321/_emdash/admin/login   # Try the demo
 ```
 
 or against the built Worker: `pnpm build`, then
-`pnpm wrangler dev --env-file .dev.vars --persist-to .wrangler/state` (the
-same local database `pnpm dev` seeded).
+`pnpm wrangler dev -c dist/server/wrangler.json --persist-to .wrangler/state`
+(the same local database `pnpm dev` seeded). The build copies `.dev.vars`
+next to `dist/server/wrangler.json`, where Wrangler reads it; with
+`--env-file` instead, the committed vars win and sign-in stays off. Delete
+`.dev.vars` (and `dist/server/.dev.vars`) when done.
 
 **Tested.** `tests/sign-in.test.ts`: the switch, the CSRF header, the rate
 limit (and that it fails closed), Turnstile verification against a mocked
@@ -197,8 +245,14 @@ siteverify (missing, oversized, invalid and replayed tokens, wrong
 hostname or action, old tokens, siteverify down, test secret refused on a
 public host), the account safeguards (created as Contributor, any other
 role or a disabled account refused), the Roles group, the session lifetime,
-the fixed redirect, the blocked paths, the nightly clean-up, and that the
-club starter contains none of it. `tests/roles.test.ts` replays the Roles
+the fixed redirect, the blocked paths, that `wrangler.jsonc` commits the
+switch off, and that the club starter contains none of it.
+`tests/demo-guard.test.ts`: the session marker (missing, expired), blocked
+routes (handover, threads, comments, mentions), the caps, the upload type
+and size checks on all three paths, the size-limited body reader with a
+chunked body, the IPv6 /64 rate-limit key, and the clean-up order (account
+first; a failed media delete still removes the account and leaves its id
+for the next reset). `tests/roles.test.ts` replays the Roles
 requests against the built plugin.
 
 Checked by hand on 13 December 2026 with `wrangler dev` and the test keys:
@@ -210,6 +264,15 @@ limit; creating a page was refused by MatchSheet Roles (`SAVE_REJECTED`
 with its reason); registering a passkey was refused by the guard. Under `pnpm dev`, the
 sixth sign-in in a minute got `429`. Firing the 03:00 cron removed the draft, the
 uploaded image and the account, and both open sessions then got `401`.
+
+Checked again on 14 December 2026 after the security review, same setup:
+a handover link request, a new comment thread and the mentionable list got
+`403` from the guard (a magic-link request got EmDash's own `503`, no email
+provider); a 1-pixel PNG uploaded, a PDF and a 3 MB PNG got `422` on the
+multipart upload and on `upload-url`; the news editor still opens with
+threads blocked; the 21st new entry in one visit got `429`. The 03:00 cron
+removed the account, 21 entries and the upload before restoring the seed,
+cleared the leftover record, and the session then got `401`.
 
 ### Threat model
 
@@ -224,7 +287,9 @@ What a visitor **cannot** do: publish, unpublish or schedule (EmDash's
 Contributor role, then MatchSheet Roles); edit or delete entries they did
 not create; save in pages, clubs, teams, competitions or players
 (MatchSheet Roles); change settings, users, plugins or menus; create API
-tokens, register passkeys or authorise OAuth clients (the guard); sign in
+tokens, register passkeys, get handover or magic links, authorise OAuth
+clients, or start or reply to comment threads (the guard); upload anything
+but small images; sign in
 as anyone but the demo account; or stay signed in past four hours or
 03:00 UTC.
 
@@ -232,14 +297,16 @@ Abuse cases and mitigations:
 
 | Abuse | Mitigation |
 |---|---|
-| Bots signing in | Turnstile verified server-side every time, with hostname, action and age checks; 5 sign-ins a minute per IP |
-| Spam or offensive drafts | Drafts are never public (nothing can be published); removed nightly. Other visitors can see them in the admin until then |
-| Large or offensive uploads | EmDash's upload size limit; uploads stay in the admin unless published, which the account cannot do; removed nightly with their R2 files |
+| Bots signing in | Turnstile verified server-side every time, with hostname, action and age checks; 5 sign-ins a minute per IP (per /64 for IPv6); request body read through a 4 KB limit |
+| Spam or offensive drafts | Drafts are never public (nothing can be published); 20 per visit, 200 a day; removed nightly. Other visitors can see them in the admin until then |
+| Large or offensive uploads | Images only, 2 MB each, 10 per visit, 50 a day; uploads stay in the admin unless published, which the account cannot do; removed nightly with their R2 files |
+| Comments that mention staff and volunteers | Editorial threads, comments and mentions refused by the guard; any left are removed nightly |
 | Scraping | Nothing private is in the demo (fictional data only); drafts other visitors wrote are visible to the next visitor, which the page says |
-| Keeping access | Four-hour session key, account deleted nightly, passkeys, tokens and OAuth blocked |
+| Keeping access | Four-hour session marker only the sign-in route sets; handover, magic links, invites, passkeys, tokens and OAuth blocked; account disabled, then deleted, nightly |
+| Making the reset fail | Account clean-up runs first and on its own; the account is disabled and deleted whatever else fails, and its id is kept until everything it made is gone |
 | Privilege escalation | The route refuses any account at the demo address that is not an enabled Contributor, never changes a role, and looks up no other user |
 | Login CSRF, open redirects | `X-EmDash-Request` header plus EmDash's Origin check; fixed redirect, no return URL |
-| Copying the code to a club site | Lives only in `apps/demo`, off unless `DEMO_SIGN_IN=on`, and a test checks the starter has none of it |
+| Copying the code to a club site | Lives only in `apps/demo`, off unless `DEMO_SIGN_IN=on` (committed `off`), and a test checks the starter has none of it |
 | Leaked or test keys | Secret only via `wrangler secret`; test secrets refused on any non-local host |
 
 Checked against the OWASP authentication issues that apply: no passwords
@@ -274,17 +341,22 @@ fikanova.com zone, so the founder approves it first).
 
 ## Gaps
 
-- "Try the demo" needs the founder's Turnstile widget and secret, and the
-  real site key in `wrangler.jsonc`, before it works on the deployed demo.
-  Until then every sign-in there is refused. Only the test keys have been
+- "Try the demo" needs the Turnstile secret (`wrangler secret put`) and a
+  deploy with `--var DEMO_SIGN_IN:on` before it works on the deployed demo.
+  The widget exists and its site key is in `wrangler.jsonc`. Only the test keys have been
   exercised; the hostname and action checks against a real widget run for
   the first time on the deployed demo.
 - The Workers rate limit is counted per Cloudflare location and is
   approximate; Turnstile is the main gate.
 - Visitors share one account, so they can see and edit each other's drafts
   until the nightly reset.
-- Taxonomy terms or comments a visitor creates, if the Contributor role
-  allows them, are not removed by the reset. Not checked.
+- Taxonomy terms a visitor creates, if the Contributor role allows them,
+  are not removed by the reset. Not checked.
+- The per-visit caps are counted in the session, so a visitor who signs in
+  again gets a fresh allowance; the daily account caps (200 entries, 50
+  uploads) are the real ceiling, and once reached they stop every visitor
+  until 03:00 UTC.
+- Edits to existing drafts are not capped, only new entries.
 - Locally, the reset's final cache purge logs `cache.purge is not a
   function` under `wrangler dev` (no edge cache there); the reset itself
   completes first.
