@@ -65,7 +65,7 @@ function fullTime(hoursAgo: number, extra: Record<string, unknown> = {}) {
 }
 
 function site(options: FakeOptions = {}) {
-	return fakeCtx({ content: { fixtures_results: [], events: [], clubs: [], ...options.content }, ...options });
+	return fakeCtx({ content: { fixtures_results: [], events: [], clubs: [], competitions: [], ...options.content }, ...options });
 }
 
 describe("MS-15: who receives reminders", () => {
@@ -264,6 +264,7 @@ describe("settings drive collections, topics and windows (M3, M6)", () => {
 				fixturesCollection: "matches",
 				eventsCollection: "diary",
 				teamsCollection: "sides",
+				competitionsCollection: "leagues",
 				topics: "first_team, socials",
 				fixtureTopic: "first_team",
 				eventTopic: "socials",
@@ -272,13 +273,14 @@ describe("settings drive collections, topics and windows (M3, M6)", () => {
 				matches: [upcoming(2)],
 				diary: [row({ title: "Quiz night", event_date: hoursFromNow(3) })],
 				sides: [],
+				leagues: [],
 			},
 		});
 		const { ctx, sent, contentCalls } = fake;
 		await confirmedFan(fake, "first@example.test", "first_team");
 		await confirmedFan(fake, "social@example.test", "socials");
 		expect(await runReminderSweep(ctx)).toBe(2);
-		expect(new Set(contentCalls)).toEqual(new Set(["matches", "diary", "sides"]));
+		expect(new Set(contentCalls)).toEqual(new Set(["matches", "diary", "sides", "leagues"]));
 		const byAddress = Object.fromEntries(reminders(sent).map((m) => [m.to, m.subject]));
 		expect(byAddress["first@example.test"]).toMatch(/v Hillcrest Hawks/);
 		expect(byAddress["social@example.test"]).toBe("Coming up: Quiz night");
@@ -307,7 +309,10 @@ describe("settings drive collections, topics and windows (M3, M6)", () => {
 	});
 
 	it("an empty eventsCollection switches events off, so nothing is read or warned", async () => {
-		const fake = fakeCtx({ content: { fixtures_results: [upcoming(2)], clubs: [] }, settings: { eventsCollection: "" } });
+		const fake = fakeCtx({
+			content: { fixtures_results: [upcoming(2)], clubs: [], competitions: [] },
+			settings: { eventsCollection: "" },
+		});
 		await confirmedFan(fake, "fan@example.test", "competitions");
 		expect(await runReminderSweep(fake.ctx)).toBe(1);
 		expect(fake.contentCalls).not.toContain("events");

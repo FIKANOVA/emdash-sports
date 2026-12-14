@@ -129,6 +129,7 @@ try {
 			confirmUrl: `${SITE}/confirm?token={token}`,
 			unsubscribeUrl: `${SITE}/unsubscribe?token={token}`,
 			preferencesUrl: `${SITE}/preferences?token={token}`,
+			timeZone: "Europe/London",
 		},
 	});
 	await page.goto(`${BASE}/_emdash/admin/plugins-manager/matchday/settings`);

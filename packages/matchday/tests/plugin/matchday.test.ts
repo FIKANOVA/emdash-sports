@@ -54,13 +54,20 @@ async function setUpSite(): Promise<PluginRuntimeTestHost> {
 		label: "Clubs",
 		fields: [{ slug: "name", label: "Name", type: "string" }],
 	});
+	// Fixtures name the competition by slug; the email uses its name.
+	await h.fixtures.collection({
+		slug: "competitions",
+		label: "Competitions",
+		fields: [{ slug: "name", label: "Name", type: "string" }],
+	});
+	await h.fixtures.content("competitions", { slug: "fictional-league", status: "published", data: { name: "Fictional League" } });
 	await h.fixtures.content("clubs", { slug: "riverside", status: "published", data: { name: "Riverside RFC" } });
 	await h.fixtures.content("clubs", { slug: "hillcrest", status: "published", data: { name: "Hillcrest Hawks" } });
 	await h.fixtures.content("fixtures_results", {
 		status: "published",
 		data: {
 			date: hours(3),
-			competition: "Fictional League",
+			competition: "fictional-league",
 			venue: "Riverside Park",
 			home_team: "riverside",
 			away_team: "hillcrest",
@@ -71,7 +78,7 @@ async function setUpSite(): Promise<PluginRuntimeTestHost> {
 		status: "published",
 		data: {
 			date: hours(-2),
-			competition: "Fictional League",
+			competition: "fictional-league",
 			home_team: "hillcrest",
 			away_team: "riverside",
 			home_score: 10,
@@ -80,6 +87,7 @@ async function setUpSite(): Promise<PluginRuntimeTestHost> {
 		},
 	});
 	await h.fixtures.plugin.setting("cronSecret", SECRET);
+	await h.fixtures.plugin.setting("timeZone", "Europe/London");
 	return h;
 }
 
@@ -132,6 +140,16 @@ describe("MS-15: reminders through the sandbox", () => {
 			]),
 		);
 		expect(toConfirmed).toHaveLength(3);
+		// Readable text: the competition's name, not its slug, and a local date and time.
+		const toFan = mail.filter((m) => recipient(m) === "confirmed@example.test");
+		const reminderBody = body(toFan.find((m) => subject(m).startsWith("Coming up:"))!);
+		expect(reminderBody).toMatch(
+			/^Riverside RFC v Hillcrest Hawks \(Fictional League\) kicks off at Riverside Park on [A-Z][a-z]+day \d{1,2} [A-Z][a-z]+ \d{4} at \d{2}:\d{2}\./,
+		);
+		expect(body(toFan.find((m) => subject(m).startsWith("Full time:"))!)).toMatch(
+			/^Full time: Hillcrest Hawks 10, Riverside RFC 27 \(Fictional League\)\./,
+		);
+		expect(mail.map(body).join("\n")).not.toContain("fictional-league");
 		expect(toPending).toEqual(["Confirm your subscription"]);
 
 		// A second sweep sends nothing new.

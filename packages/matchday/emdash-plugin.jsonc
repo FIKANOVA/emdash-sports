@@ -96,6 +96,12 @@
 				"description": "Collection slug holding clubs or teams, used for team names in emails. Clear it if the site has none.",
 				"default": "clubs"
 			},
+			"competitionsCollection": {
+				"type": "string",
+				"label": "Competitions collection",
+				"description": "Collection slug holding competitions, used for competition names in emails. Clear it if fixtures name their competition directly.",
+				"default": "competitions"
+			},
 			"topics": {
 				"type": "string",
 				"multiline": true,
@@ -157,6 +163,12 @@
 				"label": "Preferences link",
 				"description": "Preference-centre page on your site, with {token} where the code goes. Leave empty to email the code on its own.",
 				"default": ""
+			},
+			"timeZone": {
+				"type": "string",
+				"label": "Time zone",
+				"description": "Time zone for kick-off and event times in emails, as an IANA name such as Africa/Nairobi or Europe/London. EmDash does not share the site's own time zone with plugins, so set it here. Default: UTC.",
+				"default": "UTC"
 			},
 			"cronSecret": {
 				"type": "secret",

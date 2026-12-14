@@ -38,6 +38,7 @@ created from the MatchSheet club template needs no changes.
 | `eventsCollection` | `events` | Club events. Each gets a reminder before it starts. Save it empty if the site has no events, and the sweep will not read it. |
 | `newsCollection` | `news` | Newly published entries are emailed to news subscribers. |
 | `teamsCollection` | `clubs` | Turns team ids and slugs into names in emails. Save it empty if the site has none. |
+| `competitionsCollection` | `competitions` | Turns competition ids and slugs into names in emails. Save it empty if fixtures name their competition directly. |
 | `topics` | `squads, competitions, news, events, store_drops, membership_ticket_reminders` | Topic ids fans may subscribe to. Commas or new lines. |
 | `fixtureTopic` | `competitions` | Topic whose subscribers get match reminders and results. |
 | `eventTopic` | `events` | Topic whose subscribers get event reminders. |
@@ -48,6 +49,7 @@ created from the MatchSheet club template needs no changes.
 | `confirmUrl` | (empty) | Your confirmation page, with `{token}` where the code goes, e.g. `https://club.example.test/confirm?token={token}`. Empty: the email carries the code and the fan enters it on your site. |
 | `unsubscribeUrl` | (empty) | Your one-click unsubscribe page, with `{token}`. Every reminder, result and news email links to it. Empty: the email carries the code. |
 | `preferencesUrl` | (empty) | Your preference-centre page, with `{token}`. Empty: the email carries the code. |
+| `timeZone` | `UTC` | Time zone for kick-off and event times in emails, as an IANA name such as `Africa/Nairobi` or `Europe/London`. EmDash 1.7 does not share the site's own time zone with plugins, so set it here. An unknown name falls back to UTC with a warning. |
 | `cronSecret` | (none) | Secret for the `cron-trigger` route. Stored encrypted. Only needed if the site calls that route. |
 
 An existing site maps its own names. For example, a site whose news lives in
@@ -69,9 +71,17 @@ Fixtures, the same contract as MatchSheet Sports:
 - `home_team`, `away_team`: a team entry id or slug, a name, or an object
   with `id`, `slug` or `name`.
 - `home_score`, `away_score`: the final score.
-- `competition`, `venue`: optional text for the email.
+- `competition`: optional; a competition entry id or slug (shown by its name
+  from `competitionsCollection`), a name, or an object with `id`, `slug` or
+  `name`.
+- `venue`: optional text for the email.
 
+Competitions: `name` (or `title`).
 Events: `title`, `event_date` (or `date`), `venue`.
+
+Kick-off and event times appear in emails as, for example, "on Tuesday 15
+December 2026 at 14:00" in the `timeZone` setting. A date with no time
+("2026-12-15") is shown as the date alone.
 News: `title` and `excerpt`.
 
 ## How fans subscribe

@@ -76,11 +76,12 @@ export function toStatus(raw: unknown): MatchStatus {
 
 // -- Teams -------------------------------------------------------------------
 
-/** Team names keyed by lower-cased entry id and slug. */
+/** Entry names (teams, competitions) keyed by lower-cased entry id and slug. */
 export type TeamNames = Map<string, string>;
+export type EntryNames = TeamNames;
 
-export function teamNames(rows: readonly ContentRow[]): TeamNames {
-	const names: TeamNames = new Map();
+export function entryNames(rows: readonly ContentRow[]): EntryNames {
+	const names: EntryNames = new Map();
 	for (const row of rows) {
 		const name = toText(row.data.name) ?? toText(row.data.title) ?? toText(row.data.short_name);
 		if (!name) continue;
@@ -89,6 +90,9 @@ export function teamNames(rows: readonly ContentRow[]): TeamNames {
 	}
 	return names;
 }
+
+/** Team names from the teams collection. */
+export const teamNames = entryNames;
 
 /** A stored team reference (string id, slug or name, or an object) as a core TeamRef. */
 export function teamRef(ref: unknown, names: TeamNames): TeamRef | null {
@@ -115,18 +119,29 @@ export interface FixtureNotice {
 	away: TeamRef | null;
 	/** Final score, when entered directly. */
 	score: Scoreline | null;
+	/** Competition display name, or the stored reference when no entry names it. */
 	competition: string | null;
 	venue: string | null;
 }
 
-export function toFixtureNotice(row: ContentRow, names: TeamNames): FixtureNotice {
+/** A stored competition reference (id, slug, name or object) as a display name. */
+export function competitionName(ref: unknown, competitions: EntryNames): string | null {
+	if (isRecord(ref)) {
+		const named = toText(ref.name) ?? toText(ref.title);
+		if (named) return named;
+		const key = toText(ref.id) ?? toText(ref.slug);
+		return key ? (competitions.get(key.toLowerCase()) ?? key) : null;
+	}
+	const key = toText(ref);
+	return key ? (competitions.get(key.toLowerCase()) ?? key) : null;
+}
+
+export function toFixtureNotice(row: ContentRow, names: TeamNames, competitions: EntryNames = new Map()): FixtureNotice {
 	const d = row.data;
 	const kickoffText = toText(d.date) ?? toText(d.kickoff);
 	const home = toNum(d.home_score);
 	const away = toNum(d.away_score);
-	const competition = isRecord(d.competition)
-		? (toText(d.competition.name) ?? toText(d.competition.title) ?? toText(d.competition.slug))
-		: toText(d.competition);
+	const competition = competitionName(d.competition, competitions);
 	return {
 		id: row.id,
 		kickoffText,
