@@ -18,7 +18,8 @@
     "LICENSE",
     "README.md",
     "CHANGELOG.md",
-    "icon.png"
+    "icon.png",
+    "!dist/*.tar.gz"
   ],
   "scripts": {
     "build": "emdash-plugin build",
