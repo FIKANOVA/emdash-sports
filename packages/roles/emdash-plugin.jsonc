@@ -22,9 +22,20 @@
 	// publication hooks without hooks.content-policy:register (HookPipeline
 	// HOOK_REQUIRED_CAPABILITY, unchanged from 1.5.0 to 1.7.1), so enforcement needs both.
 	// The plugin never writes content itself. Founder decision pending.
-	// Listing images for the registry (256×256 icon). Screenshots go in
-	// images/ and are declared here before the first release.
-	"release": { "artifacts": { "icon": { "file": "./icon.png" } } },
+	// Listing images for the registry: a 256×256 icon and screenshots of the
+	// club starter's fictional sample club, kept in images/ (not screenshots/,
+	// which would be packed into the bundle). Retake them with
+	// templates/club/scripts/capture-listing.mjs (RELEASING.md).
+	"release": {
+		"artifacts": {
+			"icon": { "file": "./icon.png" },
+			"screenshots": [
+				{ "file": "./images/groups-and-collections.png" },
+				{ "file": "./images/members-and-audit-log-with-refused-save.png" },
+				{ "file": "./images/save-refused-outside-group.png" },
+			],
+		},
+	},
 
 	"capabilities": ["content:read", "content:write", "hooks.content-policy:register", "users:read"],
 	"allowedHosts": [],

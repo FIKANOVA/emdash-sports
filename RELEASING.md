@@ -57,22 +57,34 @@ None of them has `allowedHosts`.
    publisher pinned in all three manifests. If it shows another account, run
    `pnpm exec emdash-plugin switch did:plc:ekkmne66msf7uy7pwxu2i5e3`.
 
-3. Add screenshots to each listing (optional for the first release, wanted by
-   SPEC scope 11). Put PNG or JPEG files of 1920×1080 or smaller in
-   `packages/<plugin>/images/` (not `screenshots/`, which would be packed into
-   the bundle and count towards its 256 KB limit), then declare them next to
-   the icon:
+3. Screenshots are in place (SPEC scope 11). Each plugin's listing images
+   live in `packages/<plugin>/images/` and are declared next to the icon in
+   its `emdash-plugin.jsonc` under `release.artifacts.screenshots`: five for
+   Sports, four for Matchday, three for Roles, all 1600×1000 PNGs of the club
+   starter's fictional sample club. They sit in `images/`, not
+   `screenshots/`, because a `screenshots/` folder would be packed into the
+   bundle and count towards its 256 KB limit, and package.json `files` does
+   not list `images/`, so npm does not ship them either. The registry takes
+   PNG, JPEG or WebP, each up to 1 MiB and 8192 px a side, up to eight per
+   release.
 
-   ```jsonc
-   "release": {
-     "artifacts": {
-       "icon": { "file": "./icon.png" },
-       "screenshots": [{ "file": "./images/table.png" }, { "file": "./images/match.png" }]
-     }
-   },
+   To retake them after a UI change, from a fresh local database:
+
+   ```sh
+   pnpm --filter './packages/*' -r build
+   cd templates/club
+   rm -rf .wrangler/state
+   pnpm exec astro dev --port 4455 --host 127.0.0.1 --ignore-lock   # leave running
+   node scripts/capture-listing.mjs                                  # second terminal
    ```
 
-   Each image may be up to 1 MiB; up to eight screenshots per release.
+   The script works only against the local dev server and local D1: it adds
+   three `example.com` staff accounts, Roles groups, a confirmed
+   `fan@example.com`, and moves two fixtures so a Matchday reminder and
+   result are due. Stop the server and delete `.wrangler/state` afterwards.
+   Check each file stays under 1 MiB, then look at every image before
+   committing. Keep the file names when replacing images, or update the
+   manifests to match.
 
 ### Publish each plugin
 

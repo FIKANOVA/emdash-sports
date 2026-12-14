@@ -19,9 +19,22 @@
 	"keywords": ["sports", "rugby", "football", "fixtures", "league table"],
 	"repo": "https://github.com/FIKANOVA/emdash-sports",
 
-	// Listing images for the registry (256×256 icon). Screenshots go in
-	// images/ and are declared here before the first release.
-	"release": { "artifacts": { "icon": { "file": "./icon.png" } } },
+	// Listing images for the registry: a 256×256 icon and screenshots of the
+	// club starter's fictional sample club, kept in images/ (not screenshots/,
+	// which would be packed into the bundle). Retake them with
+	// templates/club/scripts/capture-listing.mjs (RELEASING.md).
+	"release": {
+		"artifacts": {
+			"icon": { "file": "./icon.png" },
+			"screenshots": [
+				{ "file": "./images/league-table-with-zones-and-form.png" },
+				{ "file": "./images/match-centre-timeline-and-statistics.png" },
+				{ "file": "./images/results-list.png" },
+				{ "file": "./images/calendar-feeds.png" },
+				{ "file": "./images/admin-settings-collections-and-sport.png" },
+			],
+		},
+	},
 
 	"capabilities": ["content:read"],
 	"allowedHosts": [],

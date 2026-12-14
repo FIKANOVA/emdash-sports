@@ -20,9 +20,21 @@
 	// SPEC MS-12: exactly content:read and email:send. No ctx.http calls, so
 	// no network:request and no allowed hosts. Web push sending is not built
 	// yet (src/push.ts); adding it needs a new major version (SPEC M8).
-	// Listing images for the registry (256×256 icon). Screenshots go in
-	// images/ and are declared here before the first release.
-	"release": { "artifacts": { "icon": { "file": "./icon.png" } } },
+	// Listing images for the registry: a 256×256 icon and screenshots of the
+	// club starter's fictional sample club, kept in images/ (not screenshots/,
+	// which would be packed into the bundle). Retake them with
+	// templates/club/scripts/capture-listing.mjs (RELEASING.md).
+	"release": {
+		"artifacts": {
+			"icon": { "file": "./icon.png" },
+			"screenshots": [
+				{ "file": "./images/admin-settings-collections-and-topics.png" },
+				{ "file": "./images/admin-settings-reminder-timing-and-links.png" },
+				{ "file": "./images/reminder-and-result-emails.png" },
+				{ "file": "./images/double-opt-in-confirmation-email.png" },
+			],
+		},
+	},
 
 	"capabilities": ["content:read", "email:send"],
 	"allowedHosts": [],
