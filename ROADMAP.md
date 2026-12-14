@@ -41,7 +41,14 @@ posts. The step-by-step checklist is [`LAUNCH.md`](LAUNCH.md).
   `@matchsheet/*` on npm, published by hand by the founder.
 - The club starter as Gridnara's second template: its own public repository
   with a Deploy to Cloudflare button, a page on templates.fikanova.com and a
-  demo at `matchsheet.templates.fikanova.com` (view-only at launch).
+  demo at `matchsheet.templates.fikanova.com`. The catalogue entry is live
+  at launch, not "Coming soon", so the plugins are published first.
+- "Try the demo": visitors sign in to the demo at launch (founder decision
+  13 December 2026, brought forward from v0.2). One shared Contributor
+  account scoped by MatchSheet Roles, behind a Cloudflare Turnstile
+  challenge, with four-hour sessions and a nightly reset that removes the
+  account and what it made. Built; needs the founder's Turnstile widget and
+  secret before launch.
 - Theme presets (`scoreboard`, `light`, `club`) and a "Make it your club's"
   guide. Done.
 - A clean starter: a shadcn-style design system in plain CSS, scoped
@@ -51,20 +58,18 @@ posts. The step-by-step checklist is [`LAUNCH.md`](LAUNCH.md).
 - `main` protected, the security address tested, two-factor sign-in on for
   the GitHub organisation.
 
-Closes: MS-1, MS-2, MS-4, MS-11, MS-12, MS-16, MS-17, MS-20, MS-22, MS-24 to
-MS-29.
+Closes: MS-1, MS-2, MS-4, MS-11, MS-12, MS-16, MS-17, MS-18, MS-19, MS-20,
+MS-22, MS-24 to MS-29.
 
-## v0.2: a demo visitors can use (January 2027)
+## v0.2: more for demo visitors (January 2027)
 
-- A demo sign-in (Contributor role, scoped by Roles) so visitors can edit a
-  fixture and see the table change, with a nightly reset from the seed.
 - An email provider for Matchday on the demo, so a reminder and a full-time
   result reach an opted-in test address.
 - Screenshots on each registry listing, and the Gridnara plugins page
   (plugins.fikanova.com).
 - "Ask the docs" through Cloudflare AI Search.
 
-Closes: MS-13 and MS-19 on a live site, MS-15, MS-18.
+Closes: MS-13 on a live site, MS-15.
 
 ## v1.0: stable Lite (March 2027)
 

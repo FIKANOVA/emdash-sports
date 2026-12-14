@@ -45,9 +45,27 @@ Last updated: 13 December 2026.
   admin, reload the table, see the change straight away (MS-25 on the
   network).
 - [ ] **Agent:** check the nightly reset restores the seed after an edit
-  (MS-18, minus the visitor login).
-- [ ] At launch the demo is view-only. A visitor sign-in comes later (see
-  ROADMAP); the demo's "About this demo" page says so.
+  made through "Try the demo", removes the demo account and signs the
+  visitor out (MS-18).
+- [ ] Visitors can sign in at launch (founder decision 13 December 2026,
+  replacing "view-only at launch"). "Try the demo" is built
+  (`apps/demo/README.md`, "Signing in"); before launch:
+  - [ ] **Founder:** in the FIKANOVA LIMITED Cloudflare account, create a
+    Turnstile widget (Managed mode) for the hostnames
+    `matchsheet-demo-preview.nya-onmoseti.workers.dev` and
+    `matchsheet.templates.fikanova.com`.
+  - [ ] **Founder:** from `apps/demo`, run
+    `pnpm wrangler secret put TURNSTILE_SECRET_KEY` and paste the widget's
+    secret key. It never goes in the repository or a chat.
+  - [ ] **Agent:** put the widget's site key (public) in `TURNSTILE_SITE_KEY`
+    in `apps/demo/wrangler.jsonc` by pull request, then redeploy the preview.
+  - [ ] **Agent:** check MS-19 on the deployed demo as a visitor: save a news
+    draft (allowed), publish it (refused), save a page (refused by
+    MatchSheet Roles), register a passkey (refused).
+- [ ] At launch the catalogue entry on templates.fikanova.com is live, not
+  "Coming soon", and links to the demo. A live entry points people at the
+  plugins, so the plugins must be published and approved first (section 2,
+  steps 1 and 2, before step 5).
 
 ## 2. Publish to the stores (founder)
 
@@ -121,4 +139,5 @@ the template repository exist. When section 2 is done:
 - One Linear project, MatchSheet, in team FIK.
 - Open core: the free, MIT-licensed **Lite** launches now; a paid **Pro**
   with extra features comes later (ROADMAP.md, "Lite and Pro").
-- The demo is view-only at launch; its visitor sign-in comes later.
+- Visitors can sign in to the demo at launch with "Try the demo" (13 December
+  2026, replacing "view-only at launch").
