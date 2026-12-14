@@ -65,8 +65,8 @@ MS-22, MS-24 to MS-29.
 
 - An email provider for Matchday on the demo, so a reminder and a full-time
   result reach an opted-in test address.
-- Screenshots on each registry listing, and the Gridnara plugins page
-  (plugins.fikanova.com).
+- The Gridnara plugins page (plugins.fikanova.com). Screenshots on the
+  registry listings moved into v0.1 (merged 14 December 2026).
 - "Ask the docs" through Cloudflare AI Search.
 
 Closes: MS-13 on a live site, MS-15.

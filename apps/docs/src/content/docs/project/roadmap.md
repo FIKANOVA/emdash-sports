@@ -12,8 +12,8 @@ MatchSheet is **open core**.
 
 | Version | Target | What it brings |
 |---|---|---|
-| v0.1 | December 2026 | **Lite launch.** The plugins on the EmDash registry, the club starter on [Gridnara templates](https://templates.fikanova.com) with a Deploy to Cloudflare button, and a demo club. |
-| v0.2 | January 2027 | A demo you can sign in to and edit, Matchday emails on the demo, screenshots on the registry listings, "Ask the docs". |
+| v0.1 | December 2026 | **Lite launch.** The plugins on the EmDash registry, the club starter on [Gridnara templates](https://templates.fikanova.com) with a Deploy to Cloudflare button, a [live demo club](https://matchsheet.templates.fikanova.com) you can sign in to and try the editor, and screenshots on the registry listings. |
+| v0.2 | January 2027 | Matchday emails on the demo, "Ask the docs". |
 | v1.0 | March 2027 | **Stable Lite.** Plugins at 1.0 with an upgrade guide, releases built with provenance. |
 
 After 1.0, Lite may get more sport packs (rugby league, hockey, netball) and season tools (importing fixtures from a spreadsheet, moving to the next season).

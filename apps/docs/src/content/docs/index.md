@@ -9,13 +9,17 @@ hero:
     - text: Get started
       link: /getting-started/
       icon: right-arrow
+    - text: Try the live demo
+      link: https://matchsheet.templates.fikanova.com
+      icon: external
+      variant: secondary
     - text: View on GitHub
       link: https://github.com/FIKANOVA/emdash-sports
       icon: external
       variant: minimal
 ---
 
-MatchSheet is a set of three sandboxed plugins and a starter site for [EmDash CMS](https://emdashcms.com). A club secretary can start a site, pick a sport, add teams and fixtures, enter results and give other volunteers limited access, without writing code.
+MatchSheet is a set of three sandboxed plugins and a starter site for [EmDash CMS](https://emdashcms.com). A club secretary can start a site, pick a sport, add teams and fixtures, enter results and give staff and volunteers limited access, without writing code.
 
 ## What is in the suite
 
