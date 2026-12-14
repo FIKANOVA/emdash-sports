@@ -17,9 +17,11 @@
 //    for the layout, and lists carry their collection's tag, so purging
 //    every seed collection empties the page cache.
 //
-// Not reset: users, sessions, plugin settings and plugin storage other than
-// the sports cache (the roles plugin's groups live there, which is wanted),
-// and media files visitors uploaded. See README.md.
+// Afterwards worker/index.ts runs demo-sign-in/cleanup.ts, which removes the
+// shared demo account, its uploads and its Roles assignments (ending every
+// demo session). Not reset: other users, plugin settings and plugin storage
+// other than the sports cache (the roles plugin's groups live there, which
+// is wanted). See README.md.
 
 import type { EmDashRuntime } from "emdash/middleware";
 import { applySeed, loadSeed, type SeedApplyResult } from "emdash/seed";

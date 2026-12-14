@@ -1,6 +1,7 @@
 // Demo Worker entry point (wrangler.jsonc `main`). The same as the club
 // starter's, plus a nightly reset: the RESET_CRON trigger restores the
-// demo content from seed/seed.json; every other trigger is EmDash's general
+// demo content from seed/seed.json and removes the shared demo account (and
+// with it every demo session); every other trigger is EmDash's general
 // maintenance. Extending EmDashWorker keeps it the default entrypoint, so
 // scheduled publishing can purge cached pages (EmDash 1.7), and so can the
 // reset.
@@ -29,11 +30,19 @@ const maintenance = createScheduledHandler({
  */
 async function nightlyReset(purge: (tags: string[]) => Promise<void>): Promise<void> {
 	try {
-		const [{ withEmDashRuntime }, { resetDemo }] = await Promise.all([
+		const [{ withEmDashRuntime }, { resetDemo }, { removeDemoVisitors }, { kyselyVisitorStore }] = await Promise.all([
 			import("emdash/middleware"),
 			import("./reset"),
+			import("../demo-sign-in/cleanup"),
+			import("../demo-sign-in/store"),
 		]);
-		const report = await withEmDashRuntime((runtime) => resetDemo(runtime));
+		// Content first (reset.ts), then the demo account's uploads, Roles
+		// assignments and the account itself, which signs every visitor out.
+		const report = await withEmDashRuntime(async (runtime) => {
+			const content = await resetDemo(runtime);
+			const visitors = await removeDemoVisitors(kyselyVisitorStore(runtime.db), runtime);
+			return { ...content, visitors, errors: [...content.errors, ...visitors.errors] };
+		});
 		const level = report.errors.length > 0 ? "error" : "log";
 		console[level](`[demo-reset] ${JSON.stringify(report)}`);
 		if (report.purgeTags.length > 0) {
