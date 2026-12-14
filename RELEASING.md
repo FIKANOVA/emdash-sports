@@ -212,18 +212,16 @@ that depends on the published npm versions instead, so publish to npm first
    include. Test the button once on a fresh Cloudflare account, as was done
    for Tavren Fold.
 
-3. Deploy a demo from the template to `matchsheet.templates.fikanova.com`
-   (the catalogue's `<slug>.templates.fikanova.com` scheme). A custom domain
-   adds a DNS record, so it needs your approval at the time.
+3. The demo is already live at https://matchsheet.templates.fikanova.com
+   (custom domain attached 14 December 2026, `apps/demo`). Nothing to do.
 
-4. Add one content file, `src/content/templates/matchsheet-club.md`, to
-   `fikanova-templates`, with the fields its schema asks for: name, summary
-   (140 characters at most), description (160 at most), category
-   ("Sports club"), status, release date, demo, repository and deploy URLs,
-   EmDash version, licence (MIT), price `free`, requirements (a Cloudflare
-   account on Workers Paid, a GitHub account), at least three features, a
-   cover image, desktop and mobile screenshots, and an OG image. Merge it
-   through that repository's pull request and CI.
+4. The catalogue entry `src/content/templates/matchsheet-club.md` already
+   exists in `fikanova-templates` with status `coming-soon` and no deploy
+   button. Once the plugins are approved on the registry, the npm packages
+   are published and the template repository exists, the agent switches it
+   to live through a pull request in that repository: status, release date,
+   the Deploy to Cloudflare URL and fresh screenshots. Merging that pull
+   request deploys templates.fikanova.com, so it needs your go-ahead.
 
 ## 4. Gridnara plugins page
 
