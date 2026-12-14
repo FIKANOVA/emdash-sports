@@ -23,6 +23,10 @@ export const DEMO_NAME = "Demo visitor";
 export const CONTRIBUTOR = 20;
 /** MatchSheet Roles groups the account must be in. */
 export const DEMO_GROUPS: readonly string[] = roles.demoAccount.groups;
+/** Collections those groups may save in: the only ones the account can add entries to. */
+export const DEMO_COLLECTIONS: readonly string[] = [
+	...new Set(roles.groups.filter((g) => DEMO_GROUPS.includes(g.id)).flatMap((g) => g.write)),
+];
 
 /** Turnstile action the widget on /try-the-demo sends; siteverify must echo it. */
 export const TURNSTILE_ACTION = "demo-sign-in";
@@ -172,11 +176,30 @@ export interface RateLimiter {
 	limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
+/**
+ * The rate-limit bucket for a client address. IPv4 addresses count one by
+ * one; IPv6 addresses count by their /64 network, because one connection
+ * usually holds a whole /64 and could otherwise rotate addresses freely.
+ */
+export function rateLimitKey(ip: string | null): string {
+	const address = (ip ?? "").trim().toLowerCase();
+	if (!address.includes(":")) return `demo-sign-in:${address || "unknown"}`;
+	const [head = "", tail] = address.split("::", 2);
+	const front = head ? head.split(":") : [];
+	const back = tail === undefined ? [] : tail.split(":").filter(Boolean);
+	const groups = tail === undefined ? front : [...front, ...Array(Math.max(0, 8 - front.length - back.length)).fill("0"), ...back];
+	const prefix = groups
+		.slice(0, 4)
+		.map((g) => (/^[0-9a-f]{1,4}$/.test(g) ? g.replace(/^0+(?=.)/, "") : "x"))
+		.join(":");
+	return `demo-sign-in:${prefix}::/64`;
+}
+
 /** True when this IP may try again. No binding means no sign-ins (fail closed). */
 export async function withinRateLimit(limiter: RateLimiter | undefined, ip: string | null): Promise<boolean> {
 	if (!limiter) return false;
 	try {
-		const { success } = await limiter.limit({ key: `demo-sign-in:${ip ?? "unknown"}` });
+		const { success } = await limiter.limit({ key: rateLimitKey(ip) });
 		return success;
 	} catch {
 		return false;
@@ -290,20 +313,53 @@ export async function removeDemoAssignments(plugins: PluginRoutes, userId: strin
 // -- Paths the demo account may not use ----------------------------------------
 
 /**
- * Ways to stay signed in past the short session or the nightly reset:
- * registering a passkey, creating API tokens, or authorising an OAuth or
- * device client (MCP, CLI). guard.ts refuses them for the demo account.
+ * What guard.ts refuses for the demo account, whatever the method:
+ * - every other way to get a session or sign-in link (handover, magic
+ *   links, invites, sign-up, passkeys, API tokens, OAuth and device
+ *   authorisation, MCP), so the four-hour sign-in route is the only one;
+ * - editorial threads and comments, which can mention staff and volunteers,
+ *   and public comments;
+ * - replacing a media file and importing from media providers, which
+ *   would get round the upload checks.
  */
 const BLOCKED_PREFIXES = [
+	"/_emdash/api/auth/handover",
+	"/_emdash/api/auth/magic-link",
+	"/_emdash/api/auth/invite",
+	"/_emdash/api/auth/signup",
+	"/_emdash/api/auth/oauth",
 	"/_emdash/api/auth/passkey/register",
 	"/_emdash/api/admin/api-tokens",
-	"/_emdash/api/oauth/device/authorize",
-	"/_emdash/oauth/authorize",
+	"/_emdash/api/oauth",
+	"/_emdash/oauth",
+	"/_emdash/api/mcp",
+	"/_emdash/api/comments",
+	"/_emdash/visual-editing/comments",
+	"/_emdash/api/media/providers",
+];
+const BLOCKED_PATTERNS = [
+	/^\/_emdash\/api\/content\/[^/]+\/[^/]+\/threads(?:[/-]|$)/,
+	/^\/_emdash\/api\/media\/[^/]+\/replace\/?$/,
 ];
 
 export function isBlockedForDemo(pathname: string): boolean {
 	const path = pathname.toLowerCase();
-	return BLOCKED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}-`));
+	return (
+		BLOCKED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}-`)) ||
+		BLOCKED_PATTERNS.some((re) => re.test(path))
+	);
+}
+
+/**
+ * Session key the sign-in route sets next to EmDash's `user`, with the same
+ * lifetime. guard.ts signs the demo account out of any session without it,
+ * so a session made any other way (a handover or magic link, say) is
+ * useless.
+ */
+export const DEMO_MARKER_KEY = "demoSignInAt";
+
+export function hasValidMarker(value: unknown, now: number): boolean {
+	return typeof value === "number" && Number.isFinite(value) && value <= now && now - value < SESSION_TTL_SECONDS * 1000;
 }
 
 // -- The sign-in route -----------------------------------------------------------
@@ -311,6 +367,7 @@ export function isBlockedForDemo(pathname: string): boolean {
 export interface DemoSession {
 	regenerate(): Promise<void>;
 	set(key: "user", value: { id: string }, options: { ttl: number }): void;
+	set(key: typeof DEMO_MARKER_KEY, value: number, options: { ttl: number }): void;
 }
 
 export interface SignInDeps {
@@ -336,11 +393,39 @@ function jsonError(status: number, code: string, message: string): Response {
 	);
 }
 
+/**
+ * Read a request body, giving up past `max` bytes however it is sent
+ * (Content-Length or chunked). Returns null when it is too long.
+ */
+export async function readLimited(request: Request, max: number): Promise<string | null> {
+	const declared = Number(request.headers.get("Content-Length") ?? "0");
+	if (Number.isFinite(declared) && declared > max) return null;
+	if (!request.body) return "";
+	const reader = request.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		size += value.byteLength;
+		if (size > max) {
+			await reader.cancel().catch(() => {});
+			return null;
+		}
+		chunks.push(value);
+	}
+	const bytes = new Uint8Array(size);
+	let offset = 0;
+	for (const chunk of chunks) {
+		bytes.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return new TextDecoder().decode(bytes);
+}
+
 async function readToken(request: Request): Promise<unknown> {
-	const length = Number(request.headers.get("Content-Length") ?? "0");
-	if (length > MAX_BODY_BYTES) return undefined;
-	const text = await request.text();
-	if (text.length > MAX_BODY_BYTES) return undefined;
+	const text = await readLimited(request, MAX_BODY_BYTES);
+	if (text === null) return undefined;
 	try {
 		const body: unknown = JSON.parse(text);
 		return typeof body === "object" && body !== null ? (body as { token?: unknown }).token : undefined;
@@ -404,6 +489,7 @@ export async function handleDemoSignIn(deps: SignInDeps): Promise<Response> {
 	await deps.users.touchLogin(account.user.id);
 	await deps.session.regenerate();
 	deps.session.set("user", { id: account.user.id }, { ttl: SESSION_TTL_SECONDS });
+	deps.session.set(DEMO_MARKER_KEY, deps.now(), { ttl: SESSION_TTL_SECONDS });
 	deps.log("signed in a visitor as the demo account");
 	return Response.json(
 		{ success: true, data: { redirect: ADMIN_PATH } },

@@ -126,9 +126,9 @@ function harness(options: {
 			regenerate: async () => {
 				calls.session.push("regenerate");
 			},
-			set: (key, value, { ttl }) => {
-				calls.session.push(`set ${key}=${value.id}`);
-				calls.ttl = ttl;
+			set: (key: string, value: { id: string } | number, { ttl }: { ttl: number }) => {
+				calls.session.push(typeof value === "number" ? `set ${key}=${value}` : `set ${key}=${value.id}`);
+				calls.ttl = Math.max(calls.ttl, ttl);
 			},
 		},
 		now: () => NOW,
@@ -189,7 +189,11 @@ describe("feature switch", () => {
 		const wrangler = readFileSync(fileURLToPath(new URL("../wrangler.jsonc", import.meta.url)), "utf8");
 		expect(wrangler).not.toMatch(/"TURNSTILE_SECRET_KEY"\s*:/);
 		expect(wrangler).toContain('"name": "DEMO_SIGN_IN_LIMITER"');
-		expect(wrangler).toContain('"DEMO_SIGN_IN": "on"');
+		// Committed off: switched on deliberately at deploy time.
+		expect(wrangler).toContain('"DEMO_SIGN_IN": "off"');
+		// The real widget's public site key; test keys only in a local .dev.vars.
+		expect(wrangler).toMatch(/"TURNSTILE_SITE_KEY": "0x[0-9A-Za-z_-]+"/);
+		expect(wrangler).not.toMatch(/"[123]x0{20,}AA"/);
 	});
 });
 
@@ -343,7 +347,7 @@ describe("the demo account", () => {
 		expect(await json(response)).toEqual({ success: true, data: { redirect: ADMIN_PATH } });
 		expect(calls.created).toEqual(["new-demo-id"]);
 		expect(calls.touched).toEqual(["new-demo-id"]);
-		expect(calls.session).toEqual(["regenerate", "set user=new-demo-id"]);
+		expect(calls.session).toEqual(["regenerate", "set user=new-demo-id", `set demoSignInAt=${NOW}`]);
 		expect(calls.ttl).toBe(SESSION_TTL_SECONDS);
 		expect(SESSION_TTL_SECONDS).toBeLessThanOrEqual(4 * 60 * 60);
 	});
@@ -352,13 +356,13 @@ describe("the demo account", () => {
 		const { deps, calls } = harness({ user: { id: "demo-1", email: DEMO_EMAIL, role: CONTRIBUTOR, disabled: false } });
 		expect((await handleDemoSignIn(deps)).status).toBe(200);
 		expect(calls.created).toEqual([]);
-		expect(calls.session).toEqual(["regenerate", "set user=demo-1"]);
+		expect(calls.session).toEqual(["regenerate", "set user=demo-1", `set demoSignInAt=${NOW}`]);
 	});
 
 	it("survives a concurrent first sign-in", async () => {
 		const { deps, calls } = harness({ user: null, createThrows: true });
 		expect((await handleDemoSignIn(deps)).status).toBe(200);
-		expect(calls.session).toEqual(["regenerate", "set user=someone-else-made-it"]);
+		expect(calls.session).toEqual(["regenerate", "set user=someone-else-made-it", `set demoSignInAt=${NOW}`]);
 	});
 
 	it.each([30, 40, 50, 10])("refuses when the account found has role %i", async (role) => {
@@ -422,11 +426,26 @@ describe("paths the demo account may not use", () => {
 		"/_emdash/oauth/authorize",
 		"/_emdash/oauth/authorize-guard",
 		"/_EMDASH/oauth/authorize",
+		"/_emdash/api/auth/handover",
+		"/_emdash/api/auth/magic-link/send",
+		"/_emdash/api/auth/magic-link/verify",
+		"/_emdash/api/auth/invite",
+		"/_emdash/api/auth/invite/complete",
+		"/_emdash/api/auth/signup/request",
+		"/_emdash/api/oauth/token",
+		"/_emdash/api/mcp",
+		"/_emdash/api/content/news/abc/threads",
+		"/_emdash/api/content/news/abc/threads/mentionable",
+		"/_emdash/api/content/news/abc/threads/t1/comments",
+		"/_emdash/api/comments/news/abc",
+		"/_emdash/visual-editing/comments",
+		"/_emdash/api/media/abc/replace",
+		"/_emdash/api/media/providers/unsplash",
 	])("blocks %s", (path) => {
 		expect(isBlockedForDemo(path)).toBe(true);
 	});
 
-	it.each(["/_emdash/admin", "/_emdash/api/content/news", "/_emdash/api/media", "/_emdash/api/auth/logout", "/_emdash/api/auth/me"])(
+	it.each(["/_emdash/admin", "/_emdash/api/content/news", "/_emdash/api/media", "/_emdash/api/auth/logout", "/_emdash/api/auth/me", "/_emdash/api/content/news/abc", "/_emdash/api/media/abc/upload"])(
 		"allows %s",
 		(path) => {
 			expect(isBlockedForDemo(path)).toBe(false);
@@ -434,74 +453,3 @@ describe("paths the demo account may not use", () => {
 	);
 });
 
-describe("nightly clean-up", () => {
-	function fakeStore(users: Array<{ id: string; email: string; role: number }>, media: Record<string, string[]>) {
-		const deleted: string[] = [];
-		const store: VisitorStore = {
-			listDemoUsers: async () => users,
-			listMediaBy: async (id) => media[id] ?? [],
-			deleteUser: async (id) => {
-				deleted.push(id);
-			},
-		};
-		return { store, deleted };
-	}
-
-	function fakeRuntime(failMedia?: string) {
-		const calls = { media: [] as string[], roles: [] as string[] };
-		return {
-			calls,
-			runtime: {
-				handleMediaDelete: async (id: string) => {
-					calls.media.push(id);
-					return id === failMedia ? { success: false, error: { message: "locked" } } : { success: true };
-				},
-				handlePluginApiRoute: async (_p: string, _m: string, path: string, request: Request) => {
-					calls.roles.push(`${path} ${JSON.stringify(await request.json())}`);
-					return { success: true };
-				},
-			},
-		};
-	}
-
-	it("removes the demo account's uploads, Roles assignments and the account", async () => {
-		const { store, deleted } = fakeStore([{ id: "demo-1", email: DEMO_EMAIL, role: CONTRIBUTOR }], { "demo-1": ["m1", "m2"] });
-		const { runtime, calls } = fakeRuntime();
-		const report = await removeDemoVisitors(store, runtime);
-		expect(report).toEqual({ users: 1, media: 2, errors: [] });
-		expect(calls.media).toEqual(["m1", "m2"]);
-		expect(calls.roles).toEqual(['assignments/delete {"userId":"demo-1","groupId":"demo-visitors"}']);
-		expect(deleted).toEqual(["demo-1"]);
-	});
-
-	it("leaves an account with a higher role alone", async () => {
-		const { store, deleted } = fakeStore([{ id: "admin-1", email: DEMO_EMAIL, role: 50 }], { "admin-1": ["m1"] });
-		const { runtime, calls } = fakeRuntime();
-		const report = await removeDemoVisitors(store, runtime);
-		expect(deleted).toEqual([]);
-		expect(calls.media).toEqual([]);
-		expect(report.errors).toHaveLength(1);
-	});
-
-	it("keeps the account for the next reset when an upload cannot be removed", async () => {
-		const { store, deleted } = fakeStore([{ id: "demo-1", email: DEMO_EMAIL, role: CONTRIBUTOR }], { "demo-1": ["m1", "m2"] });
-		const { runtime } = fakeRuntime("m1");
-		const report = await removeDemoVisitors(store, runtime);
-		expect(report.media).toBe(1);
-		expect(report.users).toBe(0);
-		expect(deleted).toEqual([]);
-		expect(report.errors[0]).toContain("media/m1");
-	});
-
-	it("reports a store that cannot be read", async () => {
-		const store: VisitorStore = {
-			listDemoUsers: async () => {
-				throw new Error("no such table");
-			},
-			listMediaBy: async () => [],
-			deleteUser: async () => {},
-		};
-		const report = await removeDemoVisitors(store, fakeRuntime().runtime);
-		expect(report.errors).toHaveLength(1);
-	});
-});

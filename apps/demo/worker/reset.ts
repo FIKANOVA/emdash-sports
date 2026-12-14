@@ -17,7 +17,7 @@
 //    for the layout, and lists carry their collection's tag, so purging
 //    every seed collection empties the page cache.
 //
-// Afterwards worker/index.ts runs demo-sign-in/cleanup.ts, which removes the
+// Before this, worker/index.ts runs demo-sign-in/cleanup.ts, which removes the
 // shared demo account, its uploads and its Roles assignments (ending every
 // demo session). Not reset: other users, plugin settings and plugin storage
 // other than the sports cache (the roles plugin's groups live there, which

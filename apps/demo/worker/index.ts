@@ -1,7 +1,7 @@
 // Demo Worker entry point (wrangler.jsonc `main`). The same as the club
 // starter's, plus a nightly reset: the RESET_CRON trigger restores the
-// demo content from seed/seed.json and removes the shared demo account (and
-// with it every demo session); every other trigger is EmDash's general
+// shared demo account (and with it every demo session) and restores the
+// demo content from seed/seed.json; every other trigger is EmDash's general
 // maintenance. Extending EmDashWorker keeps it the default entrypoint, so
 // scheduled publishing can purge cached pages (EmDash 1.7), and so can the
 // reset.
@@ -36,12 +36,33 @@ async function nightlyReset(purge: (tags: string[]) => Promise<void>): Promise<v
 			import("../demo-sign-in/cleanup"),
 			import("../demo-sign-in/store"),
 		]);
-		// Content first (reset.ts), then the demo account's uploads, Roles
-		// assignments and the account itself, which signs every visitor out.
+		// The demo account first, in its own try, so nothing a visitor left
+		// can stop it being disabled and removed (signing everyone out); then
+		// the content, in its own try.
 		const report = await withEmDashRuntime(async (runtime) => {
-			const content = await resetDemo(runtime);
-			const visitors = await removeDemoVisitors(kyselyVisitorStore(runtime.db), runtime);
-			return { ...content, visitors, errors: [...content.errors, ...visitors.errors] };
+			let visitors: Awaited<ReturnType<typeof removeDemoVisitors>>;
+			try {
+				visitors = await removeDemoVisitors(kyselyVisitorStore(runtime.db), runtime);
+			} catch (error) {
+				visitors = { users: 0, content: 0, media: 0, discussions: 0, errors: [`visitors: ${String(error)}`] };
+			}
+			let content: Awaited<ReturnType<typeof resetDemo>>;
+			try {
+				content = await resetDemo(runtime);
+			} catch (error) {
+				const now = new Date().toISOString();
+				content = {
+					startedAt: now,
+					finishedAt: now,
+					removed: {},
+					restored: {},
+					seed: null,
+					sportsCacheCleared: false,
+					purgeTags: [],
+					errors: [`content: ${String(error)}`],
+				};
+			}
+			return { ...content, visitors, errors: [...visitors.errors, ...content.errors] };
 		});
 		const level = report.errors.length > 0 ? "error" : "log";
 		console[level](`[demo-reset] ${JSON.stringify(report)}`);

@@ -19,6 +19,8 @@ export function demoSignIn() {
 		// The sign-in route must work for signed-out visitors. EmDash still
 		// applies its Origin check to POSTs on public routes.
 		publicRoutes: ["/_emdash/api/auth/demo/sign-in"],
+		// Ids of demo accounts whose nightly clean-up did not finish (cleanup.ts).
+		storage: { leftovers: { indexes: [] } },
 	};
 }
 
