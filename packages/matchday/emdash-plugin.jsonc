@@ -20,9 +20,21 @@
 	// SPEC MS-12: exactly content:read and email:send. No ctx.http calls, so
 	// no network:request and no allowed hosts. Web push sending is not built
 	// yet (src/push.ts); adding it needs a new major version (SPEC M8).
-	// Listing images for the registry (256×256 icon). Screenshots go in
-	// images/ and are declared here before the first release.
-	"release": { "artifacts": { "icon": { "file": "./icon.png" } } },
+	// Listing images for the registry: a 256×256 icon and screenshots of the
+	// club starter's fictional sample club, kept in images/ (not screenshots/,
+	// which would be packed into the bundle). Retake them with
+	// templates/club/scripts/capture-listing.mjs (RELEASING.md).
+	"release": {
+		"artifacts": {
+			"icon": { "file": "./icon.png" },
+			"screenshots": [
+				{ "file": "./images/admin-settings-collections-and-topics.png" },
+				{ "file": "./images/admin-settings-reminder-timing-and-links.png" },
+				{ "file": "./images/reminder-and-result-emails.png" },
+				{ "file": "./images/double-opt-in-confirmation-email.png" },
+			],
+		},
+	},
 
 	"capabilities": ["content:read", "email:send"],
 	"allowedHosts": [],
@@ -83,6 +95,12 @@
 				"label": "Teams collection",
 				"description": "Collection slug holding clubs or teams, used for team names in emails. Clear it if the site has none.",
 				"default": "clubs"
+			},
+			"competitionsCollection": {
+				"type": "string",
+				"label": "Competitions collection",
+				"description": "Collection slug holding competitions, used for competition names in emails. Clear it if fixtures name their competition directly.",
+				"default": "competitions"
 			},
 			"topics": {
 				"type": "string",
@@ -145,6 +163,12 @@
 				"label": "Preferences link",
 				"description": "Preference-centre page on your site, with {token} where the code goes. Leave empty to email the code on its own.",
 				"default": ""
+			},
+			"timeZone": {
+				"type": "string",
+				"label": "Time zone",
+				"description": "Time zone for kick-off and event times in emails, as an IANA name such as Africa/Nairobi or Europe/London. EmDash does not share the site's own time zone with plugins, so set it here. Default: UTC.",
+				"default": "UTC"
 			},
 			"cronSecret": {
 				"type": "secret",

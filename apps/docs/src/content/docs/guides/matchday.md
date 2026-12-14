@@ -18,6 +18,7 @@ This guide walks a club through a match day with [MatchSheet Matchday](/plugins/
    If your host cannot run cron, call the `cron-trigger` route on a schedule instead, with the secret saved in `cronSecret`.
 3. **Add a sign-up form** to your site that posts to the `subscribe` route, and a confirmation page that posts the code to `verify`.
 4. **Check the topics.** By default match emails go to subscribers of `competitions`. Change `fixtureTopic` if you use a different topic.
+5. **Set the time zone.** Emails give kick-off times such as "Tuesday 15 December 2026 at 14:00" in the `timeZone` setting, which is UTC until you change it. Set it to your club's IANA time zone, for example `Africa/Nairobi` or `Europe/London`.
 
 ## The week of the match
 

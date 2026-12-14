@@ -15,6 +15,7 @@ const DEFAULT_NAMES = [
 		DEFAULT_SETTINGS.eventsCollection,
 		DEFAULT_SETTINGS.newsCollection,
 		DEFAULT_SETTINGS.teamsCollection,
+		DEFAULT_SETTINGS.competitionsCollection,
 		DEFAULT_SETTINGS.fixtureTopic,
 		DEFAULT_SETTINGS.eventTopic,
 		DEFAULT_SETTINGS.newsTopic,

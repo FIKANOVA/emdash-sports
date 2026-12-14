@@ -18,6 +18,7 @@ Moved into the MatchSheet suite (SPEC M1, M3, M6).
 - Draft fixtures and events no longer trigger emails (`publishedOnly`, on by default).
 - Large collections and subscriber lists are read page by page instead of stopping at the first page.
 - Team ids and slugs in fixtures are shown as team names, looked up in the teams collection.
+- Emails name the competition, looked up in the competitions collection (`competitionsCollection`), instead of its slug, and give kick-off and event times as a readable local date and time ("Tuesday 15 December 2026 at 14:00") in the `timeZone` setting (default UTC), instead of the stored ISO timestamp. The full-time result reads as a sentence with the venue and competition.
 
 ### Changed
 
