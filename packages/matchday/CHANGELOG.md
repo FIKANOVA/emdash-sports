@@ -2,7 +2,13 @@
 
 All notable changes to MatchSheet Matchday (`@matchsheet/matchday`, registry slug `matchday`) are documented here.
 
-## 0.2.1 (unreleased)
+## 0.2.2 (unreleased)
+
+### Changed
+
+- Registry listing only: removed the email screenshots and the link settings, which showed links with codes. The registry's image check had held 0.2.1 for review. No change to code, permissions or settings.
+
+## 0.2.1 (21 December 2026)
 
 ### Changed
 

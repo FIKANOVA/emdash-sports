@@ -9,8 +9,12 @@
 //   node scripts/capture-listing.mjs           # in a second terminal
 //
 // Site pages are captured first, because later steps change local content:
-// they add three example.com users, move two fixtures so a reminder and a
-// result are due, and save settings. Delete .wrangler/state afterwards.
+// they add three example.com users and save settings. Delete .wrangler/state
+// afterwards.
+//
+// No screenshot may show raw links, codes or tokens. The registry checks
+// listing images with an AI model, and an emailed "open this link to confirm"
+// held Matchday 0.2.1 as possible phishing (21 December 2026).
 //
 // Output: packages/<plugin>/images/*.png at 1600×1000 (device scale 1).
 // Optimise with `oxipng` or similar if a file nears the registry's 1 MiB cap.
@@ -24,8 +28,7 @@ import { chromium } from "@playwright/test";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PACKAGES = join(ROOT, "..", "..", "packages");
 const BASE = process.env.CAPTURE_BASE || "http://127.0.0.1:4455";
-// Site pages through a *.localhost name (Chromium sends it to 127.0.0.1), so
-// the calendar feed addresses read as a site address rather than an IP.
+// Site pages through a *.localhost name (Chromium sends it to 127.0.0.1).
 const SITE_BASE = process.env.CAPTURE_SITE_BASE || BASE.replace("127.0.0.1", "kestrelmoor.localhost");
 const VIEWPORT = { width: 1600, height: 1000 };
 const SITE = "https://kestrelmoor.example.com";
@@ -93,7 +96,6 @@ try {
 			["sports", "league-table-with-zones-and-form", "/table"],
 			["sports", "match-centre-timeline-and-statistics", "/matches/2026-27-r5-kestrelmoor-v-millhaven"],
 			["sports", "results-list", "/results"],
-			["sports", "calendar-feeds", "/calendar"],
 		];
 		for (const [plugin, name, path] of shots) {
 			await page.goto(SITE_BASE + path, { waitUntil: "networkidle" });
@@ -123,7 +125,7 @@ try {
 	await page.screenshot({ path: out("sports", "admin-settings-collections-and-sport") });
 	log("sports/admin-settings-collections-and-sport");
 
-	// 3. Matchday: link templates, then a confirmed fan and a sweep.
+	// 3. Matchday settings.
 	await api("PUT", "/_emdash/api/admin/plugins/matchday/settings", {
 		values: {
 			confirmUrl: `${SITE}/confirm?token={token}`,
@@ -136,64 +138,9 @@ try {
 	await adminReady(page);
 	await page.screenshot({ path: out("matchday", "admin-settings-collections-and-topics") });
 	await scrollTo(page, "Topic for match reminders and results");
-	await page.screenshot({ path: out("matchday", "admin-settings-reminder-timing-and-links") });
+	// Stop above the link templates: see the note at the top of this file.
+	await page.screenshot({ path: out("matchday", "admin-settings-reminder-timing"), clip: { x: 0, y: 0, width: 1600, height: 556 } });
 	log("matchday/admin-settings-*");
-
-	await api("DELETE", "/_emdash/api/dev/emails");
-	await api("POST", "/_emdash/api/plugins/matchday/subscribe", { email: "fan@example.com", topics: ["competitions", "news"], channels: ["email"] });
-	const emails = async () => /** @type {{ message: { to: string; subject: string; text: string }; source: string }[]} */ ((await api("GET", "/_emdash/api/dev/emails")).data.items);
-	const confirmation = (await emails()).find((e) => e.message.subject.startsWith("Confirm"));
-	if (!confirmation) throw new Error("no confirmation email captured");
-	const token = /token=([A-Za-z0-9_-]+)/.exec(confirmation.message.text)?.[1];
-	if (!token) throw new Error("no token in the confirmation email");
-	await api("POST", "/_emdash/api/plugins/matchday/verify", { token });
-
-	// Make one match due for a reminder and another for a full-time result.
-	// Whole hours, so the emails show a tidy kick-off time.
-	const hours = (/** @type {number} */ h) => new Date(Math.ceil(Date.now() / 3_600_000 + h) * 3_600_000).toISOString();
-	localSql(
-		`UPDATE ec_fixtures_results SET date='${hours(20)}' WHERE slug='2026-27-r8-larkspur-vale-v-kestrelmoor';` +
-			`UPDATE ec_fixtures_results SET date='${hours(-3)}', match_status='ft', home_score=31, away_score=17 WHERE slug='2026-27-r7-kestrelmoor-v-copperfold';`,
-	);
-	// Make the plugin's reminder sweep due now and let EmDash's dev bridge
-	// run it, as its cron would every 15 minutes.
-	// Forgetting earlier sends lets a second run capture the emails again.
-	localSql(
-		`DELETE FROM _plugin_storage WHERE plugin_id='matchday' AND collection='reminder_sends';` +
-			`UPDATE _emdash_cron_tasks SET next_run_at='${hours(-1)}' WHERE plugin_id='matchday';`,
-	);
-	await admin.request.post(`${BASE}/_emdash/api/dev/scheduled-tasks`);
-	let sent = [];
-	for (let i = 0; i < 30 && sent.length < 3; i++) {
-		await page.waitForTimeout(1000);
-		sent = (await emails()).filter((e) => e.message.to === "fan@example.com");
-	}
-	const pick = (/** @type {string} */ prefix) => sent.find((e) => e.message.subject.startsWith(prefix));
-	const reminder = pick("Coming up:");
-	const result = pick("Full time:");
-	if (!reminder || !result) throw new Error(`sweep sent: ${sent.map((e) => e.message.subject).join(" | ")}`);
-
-	// Show the plain-text emails exactly as Matchday sent them.
-	const escape = (/** @type {string} */ s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
-	const card = (/** @type {{ message: { to: string; subject: string; text: string } }} */ e) => `
-		<article><dl><dt>From</dt><dd>Kestrelmoor RFC (MatchSheet Matchday)</dd><dt>To</dt><dd>${escape(e.message.to)}</dd>
-		<dt>Subject</dt><dd><strong>${escape(e.message.subject)}</strong></dd></dl><pre>${escape(e.message.text)}</pre></article>`;
-	const emailPage = (/** @type {string} */ title, /** @type {string} */ cards) => `<!doctype html><html><head><style>
-		body{margin:0;min-height:100vh;box-sizing:border-box;padding:56px 64px;background:#eef1ef;font:16px/1.5 system-ui,sans-serif;color:#1d2420}
-		h1{font-size:28px;font-weight:600;margin:0 0 6px} p.lede{margin:0 0 32px;color:#4b5650}
-		.row{display:flex;gap:32px;align-items:flex-start}
-		article{flex:1;background:#fff;border:1px solid #d6ddd9;border-radius:12px;overflow:hidden}
-		dl{display:grid;grid-template-columns:90px 1fr;margin:0;padding:18px 24px;border-bottom:1px solid #e3e8e5;row-gap:4px}
-		dt{color:#6a756f} dd{margin:0}
-		pre{margin:0;padding:24px;white-space:pre-wrap;word-break:break-word;font:15px/1.6 ui-monospace,monospace}
-	</style></head><body><h1>${title}</h1><p class="lede">Plain text exactly as MatchSheet Matchday sent it, captured from EmDash's local email console.</p><div class="row">${cards}</div></body></html>`;
-	const preview = await admin.newPage();
-	await preview.setContent(emailPage("Pre-match reminder and full-time result", card(reminder) + card(result)));
-	await preview.screenshot({ path: out("matchday", "reminder-and-result-emails") });
-	await preview.setContent(emailPage("Double opt-in confirmation", card(confirmation)));
-	await preview.screenshot({ path: out("matchday", "double-opt-in-confirmation-email") });
-	await preview.close();
-	log("matchday/emails");
 
 	// 4. Roles: example.com staff, groups and members.
 	localSql(

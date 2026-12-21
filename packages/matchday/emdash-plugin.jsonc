@@ -30,9 +30,7 @@
 			"icon": { "file": "./icon.png" },
 			"screenshots": [
 				{ "file": "./images/admin-settings-collections-and-topics.png" },
-				{ "file": "./images/admin-settings-reminder-timing-and-links.png" },
-				{ "file": "./images/reminder-and-result-emails.png" },
-				{ "file": "./images/double-opt-in-confirmation-email.png" },
+				{ "file": "./images/admin-settings-reminder-timing.png" },
 			],
 		},
 	},
