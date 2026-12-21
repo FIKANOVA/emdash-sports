@@ -4,11 +4,21 @@ All notable changes to MatchSheet Sports (`@matchsheet/sports`, registry
 slug `sports`) are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/).
 
-## 0.2.2 (unreleased)
+## 0.2.3 (unreleased)
+
+### Security
+
+- The public table and calendar routes no longer show the name, logo or sport of a **draft** team or competition. With `publishedOnly` on (the default), 0.2.0 to 0.2.2 left out draft fixtures but still read names from draft teams and competitions. Tables cached by those versions are recomputed.
+
+### Upgrading
+
+- Publish your teams and competitions. One that is still a draft now appears as the reference stored in the fixture, not its name.
+
+## 0.2.2 (22 December 2026)
 
 ### Changed
 
-- Registry listing only: removed the calendar feed screenshot, which showed raw feed addresses. The registry's image check had held 0.2.1 for review. No change to code, permissions or settings.
+- Registry listing only: removed the calendar feed screenshot, which showed raw feed addresses. No change to code, permissions or settings.
 
 ## 0.2.1 (21 December 2026)
 

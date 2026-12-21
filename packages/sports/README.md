@@ -56,7 +56,7 @@ starter needs no changes.
 | `competitionsCollection` | `competitions` | Collection holding competitions, when fixtures reference one. Optional. |
 | `defaultPack` | `rugby-union-15s` | Sport for competitions not listed in `competitionPacks`: `rugby-union-15s`, `rugby-sevens` or `football`. |
 | `competitionPacks` | empty | One line per competition, see below. |
-| `publishedOnly` | on | Leave draft fixtures out of tables and calendars, including single-fixture calendar links. The table and calendar routes are public, so turn this off only if drafts may be seen by anyone. |
+| `publishedOnly` | on | Leave draft fixtures out of tables and calendars, including single-fixture calendar links, and never show the names of draft teams or competitions. The table and calendar routes are public, so turn this off only if drafts may be seen by anyone. |
 
 `competitionPacks` takes one competition per line. The left side is the
 competition's id, slug or name (case does not matter); the right side is a

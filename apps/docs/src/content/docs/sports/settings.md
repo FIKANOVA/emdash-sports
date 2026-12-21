@@ -12,7 +12,7 @@ Open **Plugins → MatchSheet Sports → Settings**, or write the settings throu
 | `competitionsCollection` | `competitions` | Collection holding competitions, when fixtures reference one. Optional. |
 | `defaultPack` | `rugby-union-15s` | Sport for competitions not listed in `competitionPacks`: `rugby-union-15s`, `rugby-sevens` or `football`. |
 | `competitionPacks` | empty | One line per competition; see below. |
-| `publishedOnly` | off | Leave draft fixtures out of tables and calendars. |
+| `publishedOnly` | on | Leave draft fixtures out of tables and calendars, and never show the names of draft teams or competitions. Those addresses are public, so turn this off only if anyone may see drafts. |
 
 ## Collection names come from settings
 

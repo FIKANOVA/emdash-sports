@@ -56,8 +56,9 @@ export async function loadSiteData(content: ContentReader, config: SportsConfig)
 	const publishedOnly = config.publishedOnly;
 	const [fixtureRows, teamRows, competitionRows] = await Promise.all([
 		listAll(content, config.fixturesCollection, { publishedOnly }),
-		listAllOptional(content, config.teamsCollection),
-		listAllOptional(content, config.competitionsCollection),
+		// Names come from these entries, so drafts are left out here as well.
+		listAllOptional(content, config.teamsCollection, { publishedOnly }),
+		listAllOptional(content, config.competitionsCollection, { publishedOnly }),
 	]);
 	const teams = buildLookup(teamRows.items);
 	const competitions = buildLookup(competitionRows.items);
@@ -125,7 +126,7 @@ export function computeStandings(site: SiteData, query: SliceQuery, storedOverri
  * Bump when a release changes what a computed table contains (columns,
  * rows, pack rules), so tables cached by an older version are recomputed.
  */
-export const TABLE_FORMAT = 2;
+export const TABLE_FORMAT = 3;
 
 export function configKey(config: SportsConfig): string {
 	return JSON.stringify([
