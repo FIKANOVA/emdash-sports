@@ -5,6 +5,8 @@ description: Install MatchSheet Sports, Matchday and Roles into an existing EmDa
 
 Each MatchSheet plugin is a separate sandboxed plugin with its own version. Install only the ones you need. They share data through your collections, not through each other's storage.
 
+You do not install `@matchsheet/core`. It is the shared library of sport rules and table maths, and each plugin that uses it carries its own copy.
+
 | Plugin | Registry listing | npm package | Capabilities |
 |---|---|---|---|
 | Sports | MatchSheet Sports (`sports`) | `@matchsheet/sports` | `content:read` |

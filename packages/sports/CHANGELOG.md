@@ -4,7 +4,13 @@ All notable changes to MatchSheet Sports (`@matchsheet/sports`, registry
 slug `sports`) are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/).
 
-## 0.2.1 (unreleased)
+## 0.2.2 (unreleased)
+
+### Changed
+
+- Registry listing only: removed the calendar feed screenshot, which showed raw feed addresses. The registry's image check had held 0.2.1 for review. No change to code, permissions or settings.
+
+## 0.2.1 (21 December 2026)
 
 ### Changed
 
