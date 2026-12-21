@@ -25,6 +25,7 @@
 	// which would be packed into the bundle). Retake them with
 	// templates/club/scripts/capture-listing.mjs (RELEASING.md).
 	"release": {
+		"requires": { "env:emdash": ">=1.7.1" },
 		"artifacts": {
 			"icon": { "file": "./icon.png" },
 			"screenshots": [
