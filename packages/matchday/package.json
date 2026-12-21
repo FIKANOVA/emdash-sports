@@ -1,6 +1,6 @@
 {
   "name": "@matchsheet/matchday",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "MatchSheet Matchday for EmDash: match reminders, full-time results and news emails for club fans, with double opt-in, a preference centre and a consent log.",
   "license": "MIT",

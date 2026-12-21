@@ -1,6 +1,6 @@
 {
   "name": "@matchsheet/sports",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "MatchSheet Sports: fixtures, results, league tables and calendar feeds for EmDash, for any club and sport. Sport packs for rugby union, rugby sevens and football come from @matchsheet/core, bundled at build time.",
   "license": "MIT",

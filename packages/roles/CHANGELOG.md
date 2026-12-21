@@ -2,7 +2,13 @@
 
 All notable changes to MatchSheet Roles (`@matchsheet/roles`, registry slug `roles`) are documented here.
 
-## Unreleased
+## 0.1.1 (unreleased)
+
+### Changed
+
+- Released through EmDash automated releases from GitHub Actions, with build provenance. No change to code, permissions or settings.
+
+## 0.1.0 (14 December 2026)
 
 Rebuilt on EmDash 1.5 hooks (SPEC M5).
 
