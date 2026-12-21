@@ -125,8 +125,8 @@ once the checks pass.
 
 ### Held in review
 
-The registry's labeler checks each release's icon and screenshots with an AI
-model. Any finding holds the release at "needs review" until an EmDash
+The registry's labeler checks each release's icon and screenshots with one AI
+model, and its code with others. Any finding holds the release at "needs review" until an EmDash
 operator looks at it. To see why:
 
 ```sh
@@ -136,9 +136,18 @@ curl -s -G https://labels.emdashcms.com/xrpc/com.emdashcms.experimental.labeler.
   --data-urlencode "cid=<release.subject.cid>"
 ```
 
-Matchday 0.2.1 was held on 21 December 2026 for "potential phishing", and
-Sports 0.2.0 and 0.2.1 for an "uncertain" finding. Avoid screenshots of
-emails that ask people to open a link with a code in it.
+How to read the answer (`apps/labeler/src/public-assessment.ts` in
+emdash-cms/emdash):
+
+- **A named finding**, such as "potential phishing", is about the listing or
+  its images. Matchday 0.2.1 was held for its email screenshots; 0.2.2 passed
+  without them. Avoid screenshots of emails that ask people to open a link
+  with a code in it.
+- **"Uncertain"** is how code findings appear: malicious code, a
+  vulnerability, or a problem with the package. Sports 0.2.0 to 0.2.2 were
+  held this way. Check the code against
+  `apps/plugin-review/src/prompt.ts` there, above all what public routes
+  return, before asking an operator.
 
 ### After publishing (SPEC MS-20 and MS-22)
 

@@ -2,7 +2,7 @@
 
 All notable changes to MatchSheet Matchday (`@matchsheet/matchday`, registry slug `matchday`) are documented here.
 
-## 0.2.2 (unreleased)
+## 0.2.2 (22 December 2026)
 
 ### Changed
 

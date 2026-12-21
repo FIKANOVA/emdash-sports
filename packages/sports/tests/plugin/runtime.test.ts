@@ -127,6 +127,38 @@ describe("drafts on public routes (publishedOnly, on by default)", () => {
 	});
 });
 
+describe("draft teams and competitions on public routes", () => {
+	it("never shows the name of a draft team or competition", async () => {
+		host = await createPluginRuntimeTestHost();
+		await host.fixtures.collection(fixturesCollection("fixtures_results"));
+		await host.fixtures.collection(teamsCollection("clubs"));
+		await host.fixtures.collection(teamsCollection("competitions"));
+		await host.fixtures.content("clubs", { slug: "riverside", status: "published", data: { name: "Riverside RFC" } });
+		await host.fixtures.content("clubs", { slug: "new-side", data: { name: "Unannounced Merger RFC" } });
+		await host.fixtures.content("competitions", { slug: "secret-cup", data: { name: "Unannounced Sponsor Cup" } });
+		const fixture = await host.fixtures.content("fixtures_results", {
+			status: "published",
+			data: result("riverside", 10, "new-side", 0, { competition: "secret-cup", date: "2026-05-02T14:00:00Z" }),
+		});
+		const readAll = async () =>
+			JSON.stringify([
+				await host?.transport.invokeRoute("standings", { competition: "secret-cup" }),
+				await host?.transport.invokeRoute("ics", { competition: "secret-cup" }),
+				await host?.transport.invokeRoute("ics-single", { id: fixture.id }),
+			]);
+
+		const hidden = await readAll();
+		expect(hidden).toContain("Riverside RFC");
+		expect(hidden).not.toContain("Unannounced");
+
+		// An admin who opts in sees drafts.
+		await host.actions.plugin.updateSettings({ publishedOnly: false });
+		const opened = await readAll();
+		expect(opened).toContain("Unannounced Merger RFC");
+		expect(opened).toContain("Unannounced Sponsor Cup");
+	});
+});
+
 describe("route permissions", () => {
 	it("keeps migrate and overrides private", async () => {
 		host = await createPluginRuntimeTestHost();

@@ -52,8 +52,8 @@ async function singleFor(ctx: PluginContext, id: string): Promise<IcsPayload> {
 	// guessed or leaked id cannot reveal an unpublished fixture.
 	if (!row || (config.publishedOnly && row.status !== "published")) throw new InputError("Fixture not found.");
 	const [teams, competitions] = await Promise.all([
-		listAllOptional(content, config.teamsCollection),
-		listAllOptional(content, config.competitionsCollection),
+		listAllOptional(content, config.teamsCollection, { publishedOnly: config.publishedOnly }),
+		listAllOptional(content, config.competitionsCollection, { publishedOnly: config.publishedOnly }),
 	]);
 	const competitionLookup = buildLookup(competitions.items);
 	const fixture = toFixture(
