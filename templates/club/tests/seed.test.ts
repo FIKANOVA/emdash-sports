@@ -161,10 +161,11 @@ describe("site configuration", () => {
 		expect(config).toContain("sandboxRunner: sandbox()");
 	});
 
-	it("declares the Worker Loader binding and a placeholder database id", () => {
+	it("declares the Worker Loader binding and no account-specific ids", () => {
 		const wrangler = read("wrangler.jsonc");
 		expect(wrangler).toContain('"name": "matchsheet-template"');
 		expect(wrangler).toMatch(/"worker_loaders":\s*\[\{\s*"binding":\s*"LOADER"\s*\}\]/);
-		expect(wrangler).toContain("PLACEHOLDER");
+		// Deploy to Cloudflare and `wrangler deploy` create resources without an id.
+		expect(wrangler).not.toMatch(/^\s*"(?:database_id|id)":/m);
 	});
 });

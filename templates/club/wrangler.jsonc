@@ -1,8 +1,8 @@
 {
 	// MatchSheet club starter. Rename the Worker, database and bucket for your
-	// club before the first deploy. The database_id is a PLACEHOLDER: either
-	// remove it and let `wrangler deploy` create the database by name, or run
-	// `pnpm wrangler d1 create <name>` and paste the id it prints.
+	// club before the first deploy. The first `wrangler deploy` creates the
+	// database, bucket and KV namespace by name; to use existing ones, add
+	// their ids (`database_id`, `id`) here.
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "matchsheet-template",
 	"main": "./src/worker.ts",
@@ -12,7 +12,6 @@
 		{
 			"binding": "DB",
 			"database_name": "matchsheet-template",
-			"database_id": "PLACEHOLDER-matchsheet-template-d1-id",
 		},
 	],
 	"r2_buckets": [
@@ -21,6 +20,8 @@
 			"bucket_name": "matchsheet-template-media",
 		},
 	],
+	// Astro sessions.
+	"kv_namespaces": [{ "binding": "SESSION" }],
 	// Co-editing rooms (off unless `coEditing: true` is set in emdash()).
 	"durable_objects": {
 		"bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }],
