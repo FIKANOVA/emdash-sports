@@ -150,6 +150,13 @@ describe("cachePage", () => {
 		expect(cache.set).toHaveBeenCalledWith({ maxAge: 15, swr: 15, tags: ["settings", "menu", "clubs"] });
 	});
 
+	it("uses the short lifetime while the site has no clubs, so pages seen before setup soon refresh", async () => {
+		const site = { ...(await loadSite({})), clubs: new Map() };
+		const cache = fakeCache(true);
+		cachePage({ cache }, site);
+		expect(cache.set).toHaveBeenCalledWith({ maxAge: 15, swr: 15, tags: ["settings", "menu", "clubs"] });
+	});
+
 	it("does nothing where caching is off or missing", async () => {
 		const site = await loadSite({});
 		const cache = fakeCache(false);

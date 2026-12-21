@@ -144,6 +144,9 @@ interface PageCache {
  * it shows a live match. Call it before returning a 404 rewrite too, so the
  * miss is purged when the entry is published. Does nothing where caching is
  * off (astro dev, or no cache provider).
+ *
+ * A site with no clubs yet has not been set up. Its empty pages get the short
+ * lifetime, so visiting before setup does not hide the new content afterwards.
  */
 export function cachePage(
 	astro: { readonly cache?: PageCache },
@@ -151,5 +154,7 @@ export function cachePage(
 	reads: readonly HintSource[] = [],
 	options: { live?: boolean } = {},
 ): void {
-	if (astro.cache?.enabled) astro.cache.set(pageCacheOptions([site, ...reads], options));
+	if (!astro.cache?.enabled) return;
+	const live = options.live || site.clubs.size === 0;
+	astro.cache.set(pageCacheOptions([site, ...reads], { live }));
 }

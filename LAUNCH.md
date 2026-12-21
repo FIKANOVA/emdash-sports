@@ -100,19 +100,13 @@ In this order: each step depends on the one before.
 
 ## 3. Take Getting started out of Draft (agent, after section 2)
 
-The page is a draft because two of its steps only work once the packages and
-the template repository exist. When section 2 is done:
-
-- [ ] Rewrite step 1 to start from the template repository (Deploy to
-  Cloudflare button, or `git clone` of `matchsheet-club-template`), and drop
-  the "change `workspace:*` to the released versions" note.
-- [ ] Replace "once the template is listed there" with the real link to
-  templates.fikanova.com.
-- [ ] Make step 7 (Deploy) concrete: the button, or `wrangler d1 create`,
-  `wrangler r2 bucket create`, the two secrets, then `wrangler deploy`.
-- [ ] Follow the page word for word on a clean machine and a fresh
-  Cloudflare account (MS-16). Fix anything that does not work.
-- [ ] Remove `status: draft`, rebuild and redeploy the docs.
+- [x] Rewritten to start from the template: the button, the setup wizard, then
+  local development (22 December 2026).
+- [x] The template deployed to an empty set of resources on Workers Paid from
+  the command line, and its setup finished with the sample club.
+- [ ] The Deploy to Cloudflare button itself clicked through once, because it
+  also copies the code to GitHub and builds on Cloudflare (MS-16).
+- [ ] Docs redeployed.
 
 ## 4. Check before posting (agent)
 
