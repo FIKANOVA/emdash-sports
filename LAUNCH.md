@@ -8,7 +8,7 @@ without help.
 This is the checklist. Work top to bottom; each step says who does it. The
 detail of each publishing step is in [`RELEASING.md`](RELEASING.md).
 
-Last updated: 13 December 2026.
+Last updated: 22 December 2026.
 
 ## Who does what
 
@@ -76,14 +76,16 @@ Last updated: 13 December 2026.
 
 In this order: each step depends on the one before.
 
-1. [ ] **EmDash plugin registry.** `emdash-plugin login gridnara.bsky.social`,
+1. [x] **EmDash plugin registry** (21 December 2026, by the
+   `emdash-release.yml` workflow: Sports 0.2.1, Matchday 0.2.1, Roles 0.1.1). `emdash-plugin login gridnara.bsky.social`,
    check `whoami` shows `did:plc:ekkmne66msf7uy7pwxu2i5e3`, then publish
    `sports`, `matchday` and `roles` (RELEASING.md section 1).
-2. [ ] **Registry approval.** Watch each release with the
+2. [ ] **Registry approval.** Roles is listed. Sports and Matchday are held
+   for an operator (RELEASING.md, "Held in review"). Watch each release with the
    `emdash-plugin info … --watch` command the CLI prints until the labeler
    approves it. Unapproved packages do not show in search or on
    plugins.emdashcms.com. **Do not post before this.**
-3. [ ] **npm.** Create the free `matchsheet` organisation, `npm login`, then
+3. [x] **npm** (done 21 December 2026). Create the free `matchsheet` organisation, `npm login`, then
    publish `@matchsheet/core` first and the three plugins after it with
    `pnpm publish` (RELEASING.md section 2).
 4. [ ] **Template repository.** Export the starter, create

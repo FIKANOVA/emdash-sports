@@ -1,0 +1,14 @@
+# pnpm 11 refuses to install until each package with an install script is
+# allowed or refused here.
+allowBuilds:
+  core-js-pure: false
+  esbuild: true
+  sharp: true
+  workerd: true
+
+# pnpm holds back versions younger than a day. MatchSheet and EmDash are
+# released together with this template, so take theirs straight away.
+minimumReleaseAgeExclude:
+  - emdash
+  - "@emdash-cms/*"
+  - "@matchsheet/*"

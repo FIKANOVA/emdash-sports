@@ -123,6 +123,23 @@ once the checks pass.
 | Release already exists | Versions cannot be replaced. Bump the version (below) and publish again. Do not use `--allow-overwrite`: the registry may treat it as a takedown. |
 | Provenance required | The package profile was set to require GitHub Actions provenance. Publish through the automated workflow (below), or rerun `emdash-plugin profile setup --provenance optional`. |
 
+### Held in review
+
+The registry's labeler checks each release's icon and screenshots with an AI
+model. Any finding holds the release at "needs review" until an EmDash
+operator looks at it. To see why:
+
+```sh
+pnpm exec emdash-plugin info gridnara.bsky.social <slug> --version <version> --json
+curl -s -G https://labels.emdashcms.com/xrpc/com.emdashcms.experimental.labeler.getCurrentAssessment \
+  --data-urlencode kind=release --data-urlencode "uri=<release.subject.uri>" \
+  --data-urlencode "cid=<release.subject.cid>"
+```
+
+Matchday 0.2.1 was held on 21 December 2026 for "potential phishing", and
+Sports 0.2.0 and 0.2.1 for an "uncertain" finding. Avoid screenshots of
+emails that ask people to open a link with a code in it.
+
 ### After publishing (SPEC MS-20 and MS-22)
 
 - On a clean EmDash 1.7 site with the plugin sandbox on, open the admin's
@@ -183,8 +200,11 @@ that depends on the published npm versions instead, so publish to npm first
    ```
 
    The export leaves out local databases, uploads, `.dev.vars` and
-   `.wrangler/`. Its `wrangler.jsonc` keeps the placeholder D1 id, which the
-   Deploy to Cloudflare flow replaces.
+   `.wrangler/`, and adds the licence, the pinned pnpm version, pnpm's build
+   settings and a README with the Deploy to Cloudflare button and the Workers
+   Paid notice (`templates/club/scripts/standalone/`). `wrangler.jsonc` names
+   no account's ids: the first deploy creates the database, bucket and KV
+   namespace. Commit the `pnpm-lock.yaml` that `pnpm install` writes.
 
 2. Create the public repository `FIKANOVA/matchsheet-club-template` with the
    same kind of description and topics as Tavren Fold's repository, push the
@@ -201,16 +221,7 @@ that depends on the published npm versions instead, so publish to npm first
    git tag v0.1.0 && git push origin v0.1.0
    ```
 
-   The README needs, at the top:
-
-   ```md
-   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/FIKANOVA/matchsheet-club-template)
-   ```
-
-   It must also say clearly that the site needs **Workers Paid**: the three
-   plugins run in the Worker Loader sandbox, which the free plan does not
-   include. Test the button once on a fresh Cloudflare account, as was done
-   for Tavren Fold.
+   Test the button once on a Cloudflare account on Workers Paid.
 
 3. The demo is already live at https://matchsheet.templates.fikanova.com
    (custom domain attached 14 December 2026, `apps/demo`). Nothing to do.

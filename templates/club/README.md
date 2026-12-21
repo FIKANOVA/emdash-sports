@@ -114,46 +114,38 @@ log shows `Loaded sandboxed plugin sports:… matchday:… roles:…`.
 ## Using the template outside this repository
 
 Inside the MatchSheet monorepo the plugins are `workspace:*` dependencies,
-so this directory installs only as part of the workspace. To make a
-standalone copy:
+so this directory installs only as part of the workspace. The public copy is
+[FIKANOVA/matchsheet-club-template](https://github.com/FIKANOVA/matchsheet-club-template).
+To make one yourself:
 
 ```sh
-node scripts/export-template.mjs ../my-club-site
-cd ../my-club-site && pnpm install && pnpm build
+node scripts/export-template.mjs ../../../my-club-site
+cd ../../../my-club-site && pnpm install && pnpm build
 ```
 
-The export copies the starter without build output, local state or
-`node_modules`, and replaces each `workspace:*` range with `^<version>` of
-the plugin. **It installs only once `@matchsheet/sports`, `@matchsheet/matchday`,
-`@matchsheet/roles` (and their dependency `@matchsheet/core`) are published
-to npm at those versions.** Until then, a copy outside the repository, and
-EmDash's "create from template" flow, fail at install. Release checklist:
-
-1. Publish the four packages to npm.
-2. Run the export into an empty directory, then `pnpm install`, `pnpm build`
-   and a smoke request (`pnpm dev`, then `curl -sf http://localhost:4321/fixtures`).
-   This belongs in CI as a release job; `pnpm test` here already checks that
-   the export leaves no `workspace:` range and no path back into the
-   monorepo.
-3. Point EmDash's template flow at the exported copy (or a repository made
-   from it), not at `templates/club` in the monorepo.
+The export leaves out build output, local state and `node_modules`, replaces
+each `workspace:*` range with `^<version>` from npm, and adds the files in
+`scripts/standalone/` (README introduction, pnpm settings, screenshot) and
+the licence. `pnpm test` checks that nothing in the copy reaches back into
+the monorepo.
 
 ## Deploy to Cloudflare
 
 You need the Workers Paid plan for the Worker Loader binding that runs the
-sandboxed plugins.
+sandboxed plugins. The **Deploy to Cloudflare** button does steps 1 and 2
+for you. By hand:
 
 1. In `wrangler.jsonc`, rename the Worker (`name`), the D1 database and the
-   R2 bucket for your club. The `database_id` is a placeholder: create the
-   database with `pnpm wrangler d1 create <name>` and paste the id, or delete
-   the line and let `wrangler deploy` create it.
-2. Set the site address before the first visit, so passkeys are created for
-   it: `pnpm wrangler secret put EMDASH_SITE_URL` (or a `vars` entry).
-3. Set `EMDASH_ENCRYPTION_KEY` with `pnpm wrangler secret put` before saving
+   R2 bucket for your club.
+2. `pnpm build && pnpm wrangler deploy`. The first deploy creates the
+   database, bucket and KV namespace.
+3. If you use your own domain, attach it and set the site address before you
+   create the admin account, so your passkey belongs to it:
+   `pnpm wrangler secret put EMDASH_SITE_URL`.
+4. Open `/_emdash/admin` and finish the setup wizard straight away (the first
+   person to finish it becomes the admin).
+5. Set `EMDASH_ENCRYPTION_KEY` with `pnpm wrangler secret put` before saving
    any plugin secret (Matchday's cron secret is one).
-4. `pnpm build && pnpm wrangler deploy`, then open `/_emdash/admin` and finish
-   the setup wizard straight away (the first person to finish it becomes the
-   admin).
 
 The Cron Trigger (`* * * * *`) runs scheduled publishing and plugin tasks.
 For email (Matchday reminders, magic links) add an email provider; see
