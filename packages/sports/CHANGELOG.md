@@ -4,7 +4,14 @@ All notable changes to MatchSheet Sports (`@matchsheet/sports`, registry
 slug `sports`) are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/).
 
-## 0.2.0 (unreleased)
+## 0.2.1 (unreleased)
+
+### Changed
+
+- Released through EmDash automated releases from GitHub Actions, with build provenance. No change to code, permissions or settings.
+- The npm package no longer includes the registry bundle (`dist/*.tar.gz`).
+
+## 0.2.0 (14 December 2026)
 
 Rebuilt on `@matchsheet/core` as part of MatchSheet.
 

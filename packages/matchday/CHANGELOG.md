@@ -2,7 +2,13 @@
 
 All notable changes to MatchSheet Matchday (`@matchsheet/matchday`, registry slug `matchday`) are documented here.
 
-## 0.2.0 (unreleased)
+## 0.2.1 (unreleased)
+
+### Changed
+
+- Released through EmDash automated releases from GitHub Actions, with build provenance. No change to code, permissions or settings.
+
+## 0.2.0 (14 December 2026)
 
 Moved into the MatchSheet suite (SPEC M1, M3, M6).
 
