@@ -23,6 +23,7 @@
   ],
   "scripts": {
     "build": "emdash-plugin build",
+    "prepublishOnly": "pnpm build",
     "dev": "emdash-plugin dev",
     "validate": "emdash-plugin validate",
     "bundle:check": "emdash-plugin bundle --validate-only",

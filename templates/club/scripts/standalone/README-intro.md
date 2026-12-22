@@ -23,7 +23,8 @@ fictional.
    KV namespace.
 2. Straight away, open `https://<your-worker>/_emdash/admin` and finish the
    setup wizard. The first person to finish it becomes the admin. Choose
-   whether to load the sample club.
+   whether to load the sample club. The first visit can take a minute, and
+   loading the sample club can take about three: leave the page open.
 3. Follow [Make it your club's](https://matchsheet.fikanova.com/guides/make-it-your-clubs/)
    to change the name, colours and crest.
 

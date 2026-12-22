@@ -41,6 +41,7 @@
   },
   "scripts": {
     "build": "tsdown src/index.ts --format esm --dts --clean --no-sourcemap --target es2022",
+    "prepublishOnly": "pnpm build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.parity.json"
   },

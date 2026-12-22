@@ -171,10 +171,11 @@ club starter and for developers.
 
 ### Publish
 
-`pnpm publish` builds nothing itself, so build first. From the repository root:
+Each package rebuilds itself before it is published (`prepublishOnly`), so its
+built manifest always carries the version being released. From the repository
+root:
 
 ```sh
-pnpm build
 pnpm --filter @matchsheet/core publish --access public
 pnpm --filter @matchsheet/sports publish --access public
 pnpm --filter @matchsheet/matchday publish --access public
