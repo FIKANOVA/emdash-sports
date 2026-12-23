@@ -80,21 +80,22 @@ In this order: each step depends on the one before.
    `emdash-release.yml` workflow: Sports 0.2.1, Matchday 0.2.1, Roles 0.1.1). `emdash-plugin login gridnara.bsky.social`,
    check `whoami` shows `did:plc:ekkmne66msf7uy7pwxu2i5e3`, then publish
    `sports`, `matchday` and `roles` (RELEASING.md section 1).
-2. [ ] **Registry approval.** Roles is listed. Sports and Matchday are held
-   for an operator (RELEASING.md, "Held in review"). Watch each release with the
-   `emdash-plugin info … --watch` command the CLI prints until the labeler
-   approves it. Unapproved packages do not show in search or on
-   plugins.emdashcms.com. **Do not post before this.**
+2. [x] **Registry approval** (22 December 2026): Sports 0.2.3, Matchday 0.2.2
+   and Roles 0.1.1 are listed. **Installing them from the Registry page fails**
+   on EmDash 1.7.1 and 1.8.0 (`PROVENANCE_UNVERIFIABLE`): the package profile
+   holds `github.com/fikanova/…` and the attestation `github.com/FIKANOVA/…`.
+   EmDash merged the fix on 21 December (emdash-cms/emdash#5395); it is in
+   the open 1.9.0 release PR (emdash-cms/emdash#5565). No new plugin releases
+   are needed: retest on 1.9.0. Founder decision, 24 December: launch the template first, send
+   existing sites to npm, and hold posts about the store until it works.
 3. [x] **npm** (done 21 December 2026). Create the free `matchsheet` organisation, `npm login`, then
    publish `@matchsheet/core` first and the three plugins after it with
    `pnpm publish` (RELEASING.md section 2).
-4. [ ] **Template repository.** Export the starter, create
-   `FIKANOVA/matchsheet-club-template`, tag `v0.1.0` (RELEASING.md section 3).
-   Test the Deploy to Cloudflare button once on an account on Workers Paid.
-5. [ ] **Gridnara templates.** Switch the MatchSheet entry on
-   templates.fikanova.com from "Coming soon" to live: add the deploy URL,
-   point the demo at `matchsheet.templates.fikanova.com`, merge and deploy
-   the catalogue.
+4. [x] **Template repository** (22 December 2026):
+   `FIKANOVA/matchsheet-club-template`, tag `v0.1.0`. The Deploy to Cloudflare
+   button was clicked through on Workers Paid and setup finished.
+5. [x] **Gridnara templates** (22 December 2026): MatchSheet is live on
+   templates.fikanova.com with its deploy button.
 6. [ ] **Gridnara plugins page** (`plugins.fikanova.com`): optional for the
    first posts. The registry listings are the install path either way.
 
@@ -104,14 +105,15 @@ In this order: each step depends on the one before.
   local development (22 December 2026).
 - [x] The template deployed to an empty set of resources on Workers Paid from
   the command line, and its setup finished with the sample club.
-- [ ] The Deploy to Cloudflare button itself clicked through once, because it
-  also copies the code to GitHub and builds on Cloudflare (MS-16).
-- [ ] Docs redeployed.
+- [x] The Deploy to Cloudflare button clicked through: GitHub copy, Cloudflare
+  build and setup all worked (MS-16, 22 December 2026).
+- [x] Docs and demo redeployed (22 December 2026).
 
 ## 4. Check before posting (agent)
 
 - [ ] Registry search for "sports" returns MatchSheet Sports (MS-22).
-- [ ] All three plugins install from the Registry page on a clean EmDash 1.7
+- [ ] **After EmDash releases the fix, not needed for the template launch:** all
+  three plugins install from the Registry page on a clean EmDash 1.7
   site, and the consent dialog lists exactly the MS-12 permissions (MS-20).
 - [ ] Every link the posts will use opens a finished page: docs home,
   Getting started, demo, templates.fikanova.com/matchsheet-club, the
