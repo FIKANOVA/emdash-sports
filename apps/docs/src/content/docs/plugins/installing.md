@@ -19,6 +19,12 @@ None of them declares allowed hosts, so none can make network requests.
 EmDash runs a plugin's save and publish checks only when it declares `content:write` and `hooks.content-policy:register`. Roles needs those checks to enforce anything, so it declares both. It never creates, edits or deletes content itself. See [Roles: capabilities](/plugins/roles/#capabilities).
 :::
 
+:::caution[Install from npm for now]
+Installing from **Plugins → Registry** currently fails on EmDash 1.7.1 and 1.8.0 with "release provenance could not be verified". EmDash's check treats capital and small letters in a GitHub name as different. The plugins themselves are not at fault. EmDash has [merged a fix](https://github.com/emdash-cms/emdash/issues/5395), planned for EmDash 1.9.0, which was not out on 24 December 2026.
+
+Until your site runs a version with the fix, use [npm](#from-npm-sandboxed-in-code). Sites made from the [club template](/getting-started/) already have all three plugins and are not affected.
+:::
+
 ## What you need
 
 - An EmDash 1.7 site.
@@ -33,11 +39,17 @@ EmDash runs a plugin's save and publish checks only when it declares `content:wr
 4. Read the consent dialog. It lists exactly the capabilities in the table above. If it lists anything else, stop and report it (see [Security](/project/security/)).
 5. Open the plugin's settings. A site created from the club template needs no changes; other sites map their own collection names.
 
-The registry listings appear after the first release, published under the Gridnara account (`gridnara.bsky.social`).
+The listings are published under the Gridnara account (`gridnara.bsky.social`).
 
 ## From npm (sandboxed, in code)
 
-Add the package and list it as a sandboxed plugin in `astro.config.mjs`:
+Add the packages you want:
+
+```sh
+pnpm add @matchsheet/sports @matchsheet/matchday @matchsheet/roles
+```
+
+Then list each one as a sandboxed plugin in `astro.config.mjs`, and deploy the site:
 
 ```js
 import { d1, sandbox } from "@emdash-cms/cloudflare";
