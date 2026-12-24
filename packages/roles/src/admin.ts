@@ -14,9 +14,6 @@ import {
 	type AuditEntry,
 } from "./store";
 
-/** User record as returned by ctx.users (users:read). */
-type UserInfo = NonNullable<Awaited<ReturnType<NonNullable<PluginContext["users"]>["get"]>>>;
-
 /** A Block Kit block. Left open: the host validates every response. */
 type Block = { type: string } & Record<string, unknown>;
 
@@ -49,11 +46,28 @@ export function parseInteraction(input: unknown): Interaction | null {
 const LIMITS_TEXT =
 	"This plugin limits who can save and publish in each collection. It does not hide content: every editor can still see every collection. It does not scope deletes: EmDash gives plugins no way to know who is deleting. Give scoped volunteers the Contributor or Author role, which cannot delete other people's entries.";
 
-async function userLabel(ctx: PluginContext, cache: Map<string, UserInfo | null>, userId: string): Promise<string> {
-	if (!cache.has(userId)) cache.set(userId, ctx.users ? await ctx.users.get(userId) : null);
-	const user = cache.get(userId);
-	if (!user) return `${userId} (not found)`;
-	return user.name ? `${user.name} <${user.email}>` : user.email;
+/** Accounts are read 100 at a time, up to this many pages. */
+const MAX_USER_PAGES = 10;
+
+/**
+ * Names for the people in groups, by user ID. Accounts are read in pages, not
+ * one by one: on Cloudflare EmDash stops a sandboxed plugin after 30 calls.
+ */
+async function userLabels(ctx: PluginContext, ids: ReadonlySet<string>): Promise<Map<string, string>> {
+	const labels = new Map<string, string>();
+	let cursor: string | undefined;
+	let complete = false;
+	for (let page = 0; ctx.users && page < MAX_USER_PAGES && labels.size < ids.size && !complete; page += 1) {
+		const result = await ctx.users.list({ limit: 100, cursor });
+		for (const user of result.items) {
+			if (ids.has(user.id)) labels.set(user.id, user.name ? `${user.name} <${user.email}>` : user.email);
+		}
+		cursor = result.nextCursor;
+		complete = !cursor;
+	}
+	// Only say an account is gone when every account was read.
+	for (const id of ids) if (!labels.has(id)) labels.set(id, complete ? `${id} (not found)` : id);
+	return labels;
 }
 
 function auditRow(entry: AuditEntry & { id: string }): Record<string, unknown> {
@@ -70,13 +84,13 @@ function auditRow(entry: AuditEntry & { id: string }): Record<string, unknown> {
 export async function renderPage(ctx: PluginContext): Promise<Block[]> {
 	const { groups, assignments } = await loadPolicy(ctx);
 	const audit = await recentAudit(ctx, { limit: 20 });
-	const users = new Map<string, UserInfo | null>();
+	const users = await userLabels(ctx, new Set(assignments.map((a) => a.userId)));
 	const groupLabel = new Map(groups.map((g) => [g.id, g.label]));
 
 	const assignmentRows: Record<string, unknown>[] = [];
 	for (const a of assignments) {
 		assignmentRows.push({
-			user: await userLabel(ctx, users, a.userId),
+			user: users.get(a.userId) ?? a.userId,
 			group: groupLabel.get(a.groupId) ?? `${a.groupId} (deleted)`,
 			action: {
 				type: "button",

@@ -17,5 +17,6 @@ Keep `emdash-plugin.jsonc` aligned with the runtime implementation, declare ever
 - Keep `errorPolicy: "abort"` on all four hooks. With `"continue"`, EmDash logs a rejection and lets the save through.
 - EmDash 1.7 silently skips `content:beforeSave` without `content:write` and the publication hooks without `hooks.content-policy:register`. Removing either capability disables enforcement; `tests/plugin.test.ts` will fail.
 - Admins (role 50 or above) are unrestricted. Saves with no actor pass and are written to the `audit` collection.
+- On Cloudflare a hook or route may make at most 30 calls out of the sandbox (storage, users, log). Local development does not enforce it: read in pages, and cover new page code in `tests/admin.test.ts`.
 - Use fictional names only in tests, docs and examples.
 - British English in comments, docs and admin copy.

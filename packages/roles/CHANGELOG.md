@@ -2,7 +2,13 @@
 
 All notable changes to MatchSheet Roles (`@matchsheet/roles`, registry slug `roles`) are documented here.
 
-## 0.1.1 (unreleased)
+## 0.1.2 (unreleased)
+
+### Fixed
+
+- On Cloudflare, the Roles admin page failed to open once about 28 people were in groups, because it looked them up one by one and EmDash stops a sandboxed plugin after 30 calls. It now reads accounts in pages. Saving and publishing rules were not affected.
+
+## 0.1.1 (21 December 2026)
 
 ### Changed
 
