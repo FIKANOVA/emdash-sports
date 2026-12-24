@@ -83,4 +83,5 @@ To deploy from the command line instead of the button, follow [Deploy to Cloudfl
 ## Next
 
 - [Make it your club's](/guides/make-it-your-clubs/): name, colours, kit and crest.
-- [Matchday](/guides/matchday/): email reminders and results. It needs an email provider on the site.
+- [Connect email](/guides/email/): use your own Resend or Cloudflare account.
+- [Matchday](/guides/matchday/): email reminders and results, once email is connected.
