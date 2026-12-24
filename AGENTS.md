@@ -26,4 +26,8 @@ pnpm --filter './packages/*' -r --if-present bundle:check
 - No secrets in the repository. No deploys from a laptop to anything but the
   preview Workers. Agents never publish: the founder publishes to the registry
   and npm by hand (RELEASING.md).
+- No real `workers.dev` address in anything public: code, tests, docs, pull
+  requests or live sites. Public Workers set `workers_dev` and `preview_urls`
+  to `false` and use a fikanova.com address. Write `example.workers.dev` in
+  examples. CI checks the files.
 - British English everywhere.

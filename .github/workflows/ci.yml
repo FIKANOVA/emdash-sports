@@ -26,6 +26,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A workers.dev address names the account behind it (AGENTS.md).
+      # "example.workers.dev" is the one allowed in examples.
+      - name: No workers.dev address in the files
+        run: |
+          if git grep -nIoE '[a-z0-9-]+\.workers\.dev' | grep -vE ':example\.workers\.dev$'; then
+            echo "Use a fikanova.com address, or example.workers.dev in an example."
+            exit 1
+          fi
+
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
