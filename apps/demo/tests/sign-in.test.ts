@@ -75,7 +75,7 @@ function harness(options: {
 			DEMO_SIGN_IN: "on",
 			TURNSTILE_SITE_KEY: "0x-site-key",
 			TURNSTILE_SECRET_KEY: SECRET,
-			TURNSTILE_HOSTNAMES: `matchsheet-demo-preview.nya-onmoseti.workers.dev, ${HOST}`,
+			TURNSTILE_HOSTNAMES: `demo-preview.example.workers.dev, ${HOST}`,
 			...options.env,
 		}),
 		request: new Request(options.url ?? `https://${HOST}/_emdash/api/auth/demo/sign-in`, {
