@@ -5,6 +5,9 @@
 	"name": "matchsheet-docs-preview",
 	// FIKANOVA LIMITED. Pinned so a deploy never lands in another account.
 	"account_id": "2e98a4f98d5c9c9c2013953df149748b",
+	// One public address only: matchsheet.fikanova.com.
+	"workers_dev": false,
+	"preview_urls": false,
 	"compatibility_date": "2026-11-01",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"main": "./src/worker.ts",
