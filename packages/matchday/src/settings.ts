@@ -74,7 +74,7 @@ export interface MatchdayConfig {
 
 /** Minimal settings reader, so this module can be tested without EmDash. */
 export interface SettingsReader {
-	get<T>(key: string): Promise<T | null>;
+	list(): Promise<Array<{ key: string; value: unknown }>>;
 }
 
 const COLLECTION_SLUG = /^[a-z][a-z0-9_]{0,63}$/;
@@ -180,8 +180,9 @@ function readTopic(raw: unknown, fallback: string, topics: string[], label: stri
 export async function readSettings(settings: SettingsReader, siteUrl?: string): Promise<MatchdayConfig> {
 	const warnings: string[] = [];
 	const keys = Object.keys(DEFAULT_SETTINGS) as SettingKey[];
-	const values = await Promise.all(keys.map((key) => settings.get<unknown>(key)));
-	const raw = Object.fromEntries(keys.map((key, i) => [key, values[i]])) as Record<SettingKey, unknown>;
+	// One call for all of them (budget.ts).
+	const saved = new Map((await settings.list()).map(({ key, value }) => [key, value]));
+	const raw = Object.fromEntries(keys.map((key) => [key, saved.get(key) ?? null])) as Record<SettingKey, unknown>;
 
 	const topics = parseTopics(raw.topics, warnings);
 	const d = DEFAULT_SETTINGS;
@@ -225,7 +226,7 @@ export function topicLabel(config: MatchdayConfig, topic: string): string {
 
 /** The cron secret, from the secret setting or, for 0.1.x sites, from KV. */
 export async function readCronSecret(
-	settings: SettingsReader,
+	settings: { get<T>(key: string): Promise<T | null> },
 	kv: { get<T>(key: string): Promise<T | null> },
 ): Promise<string | null> {
 	const fromSettings = await settings.get<unknown>(CRON_SECRET_SETTING);

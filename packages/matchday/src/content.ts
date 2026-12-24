@@ -21,23 +21,51 @@ export interface ContentRow {
 export interface ContentReader {
 	list(
 		collection: string,
-		options?: { limit?: number; cursor?: string },
+		options?: { limit?: number; cursor?: string; where?: Record<string, { gte: string; lte: string }> },
 	): Promise<{ items: ContentRow[]; cursor?: string; hasMore: boolean }>;
 }
 
 const PAGE_SIZE = 100;
-const MAX_ROWS = 5000;
+/** Pages read of one collection. Each is a call (budget.ts). */
+const MAX_PAGES = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Every entry of a collection, page by page, up to a safety cap. */
-export async function listAll(content: ContentReader, collection: string, publishedOnly: boolean): Promise<ContentRow[]> {
-	const rows: ContentRow[] = [];
-	let cursor: string | undefined;
-	do {
-		const page = await content.list(collection, { limit: PAGE_SIZE, cursor });
-		for (const row of page.items) if (!publishedOnly || row.status === "published") rows.push(row);
-		cursor = page.hasMore ? page.cursor : undefined;
-	} while (cursor && rows.length < MAX_ROWS);
-	return rows;
+/** The days a sweep is interested in, in epoch milliseconds. */
+export interface DateWindow {
+	field: string;
+	from: number;
+	to: number;
+}
+
+/**
+ * Entries of a collection, up to a few pages. When there is more than one
+ * page and the site has the date field, only entries around the window are
+ * read, so a league's whole history does not use up the run.
+ */
+export async function listEntries(
+	content: ContentReader,
+	collection: string,
+	publishedOnly: boolean,
+	window?: DateWindow,
+): Promise<{ rows: ContentRow[]; truncated: boolean }> {
+	let page = await content.list(collection, { limit: PAGE_SIZE });
+	let where: Record<string, { gte: string; lte: string }> | undefined;
+	if (page.hasMore && window) {
+		// A day wider each way: stored times may carry any UTC offset.
+		const near = { [window.field]: { gte: new Date(window.from - DAY_MS).toISOString(), lte: new Date(window.to + DAY_MS).toISOString() } };
+		try {
+			page = await content.list(collection, { limit: PAGE_SIZE, where: near });
+			where = near;
+		} catch {
+			// The site has no such field, so page through instead.
+		}
+	}
+	const rows = [...page.items];
+	for (let pages = 1; page.hasMore && page.cursor && pages < MAX_PAGES; pages += 1) {
+		page = await content.list(collection, { limit: PAGE_SIZE, cursor: page.cursor, ...(where ? { where } : {}) });
+		rows.push(...page.items);
+	}
+	return { rows: publishedOnly ? rows.filter((row) => row.status === "published") : rows, truncated: page.hasMore };
 }
 
 // -- Value helpers -----------------------------------------------------------

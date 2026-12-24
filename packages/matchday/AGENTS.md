@@ -19,6 +19,8 @@ Keep `emdash-plugin.jsonc` aligned with the runtime implementation, declare ever
 - Use fictional clubs, people and `example.test` addresses in tests, docs and examples.
 - British English in comments, docs and email copy.
 
+- **A hook or route may make at most 30 calls out of the sandbox** on Cloudflare (EmDash's limit; every storage, KV, settings, content, email, cron and log call is one). Local development does not enforce it, so test new code with `limited()` or `fullSweep()` from `tests/unit/helpers.ts`. Read and write in bulk, and count with `src/budget.ts`.
+
 ## Checks
 
 ```sh

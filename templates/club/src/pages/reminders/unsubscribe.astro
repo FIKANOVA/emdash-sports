@@ -26,17 +26,21 @@ if (result === "failed") Astro.response.status = 503;
 			result === "done" ? (
 				<p class="lede" role="status">We will not send you these emails again. If you signed up for other updates, those carry on.</p>
 			) : result === "invalid" ? (
-				<p class="lede" role="alert">This link is not complete. Open it again from the bottom of the email, or copy the whole link.</p>
+				<p class="lede" role="alert">This code is not complete. Open the link at the bottom of the email again, or copy the whole code.</p>
 			) : (
 				<p class="lede">Press Unsubscribe to stop this kind of email from {ctx.title}.</p>
 			)
 		}
 	</div>
 	{result === "done" && <Button href="/" variant="outline">Back to the home page</Button>}
-	{result === "invalid" && <Button href="/" variant="outline">Back to the home page</Button>}
 	{
-		result !== "done" && result !== "invalid" && (
-			<CodeForm token={token} button="Unsubscribe" error={result === "failed" ? "That did not work just now. Please try again." : undefined} />
+		result !== "done" && (
+			<CodeForm
+				token={token}
+				button="Unsubscribe"
+				error={result === "failed" ? "That did not work just now. Please try again." : undefined}
+				codeError={result === "invalid" ? "This code does not work. Check it against your email." : undefined}
+			/>
 		)
 	}
 </Base>

@@ -61,46 +61,44 @@ export async function getFan(ctx: PluginContext, fanId: string): Promise<Fan | n
 	return fansStore(ctx).get(fanId);
 }
 
-export async function markFanVerified(ctx: PluginContext, fanId: string): Promise<void> {
-	const fan = await fansStore(ctx).get(fanId);
-	if (!fan) return;
+export async function markFanVerified(ctx: PluginContext, fanId: string, fan: Fan): Promise<void> {
 	await fansStore(ctx).put(fanId, { ...fan, verifiedAt: new Date().toISOString() });
 }
 
-/** Upserts a subscription for (fanId, topic, channel). Returns
- * `{ created: false }` if it already existed (idempotent no-op) —
- * detected via the `subKey` unique index. */
-export async function upsertSubscription(
+/**
+ * Adds the subscriptions a fan does not have yet and returns those. Bulk
+ * reads and writes, to stay within one run's calls (budget.ts). Safe to
+ * repeat: `subKey` is unique, so a racing twin makes this read again.
+ */
+export async function addSubscriptions(
 	ctx: PluginContext,
 	fanId: string,
-	topic: Topic,
-	channel: Channel,
-): Promise<{ id: string; created: boolean }> {
-	const key = subKey(fanId, topic, channel);
-	const store = subscriptionsStore(ctx);
-
-	const existing = await store.query({ where: { subKey: key }, limit: 1 });
-	if (existing.items[0]) return { id: existing.items[0].id, created: false };
-
-	const id = generateToken(20);
-	const row: Subscription = {
-		id,
-		fanId,
-		topic,
-		channel,
-		consentAt: new Date().toISOString(),
-		subKey: key,
-	};
-	try {
-		await store.put(id, row);
-		return { id, created: true };
-	} catch (err) {
-		if (!isUniqueViolation(err)) throw err;
-		// Raced with a concurrent identical subscribe — treat as already-existing.
-		const raced = await store.query({ where: { subKey: key }, limit: 1 });
-		if (raced.items[0]) return { id: raced.items[0].id, created: false };
-		throw err;
+	wanted: ReadonlyArray<{ topic: Topic; channel: Channel }>,
+): Promise<Array<{ topic: Topic; channel: Channel }>> {
+	for (let attempt = 1; ; attempt += 1) {
+		const have = new Set((await listFanSubscriptions(ctx, fanId)).map((sub) => sub.data.subKey));
+		const missing = wanted.filter(({ topic, channel }) => !have.has(subKey(fanId, topic, channel)));
+		if (missing.length === 0) return [];
+		const consentAt = new Date().toISOString();
+		const rows = missing.map(({ topic, channel }): Subscription => ({
+			id: generateToken(20),
+			fanId,
+			topic,
+			channel,
+			consentAt,
+			subKey: subKey(fanId, topic, channel),
+		}));
+		try {
+			await subscriptionsStore(ctx).putMany(rows.map((row) => ({ id: row.id, data: row })));
+			return missing;
+		} catch (err) {
+			if (!isUniqueViolation(err) || attempt > 1) throw err;
+		}
 	}
+}
+
+export async function removeSubscriptions(ctx: PluginContext, ids: string[]): Promise<void> {
+	if (ids.length > 0) await subscriptionsStore(ctx).deleteMany(ids);
 }
 
 export async function removeSubscription(
@@ -120,54 +118,54 @@ export async function removeSubscription(
 
 export async function listFanSubscriptions(ctx: PluginContext, fanId: string): Promise<Array<{ id: string; data: Subscription }>> {
 	const store = subscriptionsStore(ctx);
-	const result = await store.query({ where: { fanId }, limit: 1000 });
+	// EmDash's largest page. A fan has at most one row per topic and channel.
+	const result = await store.query({ where: { fanId }, limit: 100 });
 	return result.items;
 }
 
 export async function removeAllEmailSubscriptions(ctx: PluginContext, fanId: string): Promise<Array<{ id: string; data: Subscription }>> {
 	const store = subscriptionsStore(ctx);
-	const result = await store.query({ where: { fanId, channel: "email" }, limit: 1000 });
-	for (const row of result.items) {
-		await store.delete(row.id);
-	}
+	const result = await store.query({ where: { fanId, channel: "email" }, limit: 100 });
+	if (result.items.length > 0) await store.deleteMany(result.items.map((row) => row.id));
 	return result.items;
 }
 
-/** Storage pages are read in this size; the cap stops a runaway sweep. */
-const PAGE_SIZE = 500;
-const MAX_SUBSCRIBERS = 20_000;
+/** Small enough that one query can look up what the whole page was sent. */
+const PAGE_SIZE = 45;
+
+export interface Subscriber {
+	fanId: string;
+	email: string;
+}
+
+export interface SubscriberPage {
+	fans: Subscriber[];
+	/** Where the next page starts; missing on the last one. */
+	cursor?: string;
+}
+
+/** getMany returns a Map, which some sandbox bridges turn into a plain object or a list of pairs. */
+function manyToMap<T>(found: unknown): Map<string, T> {
+	if (found instanceof Map) return found as Map<string, T>;
+	if (Array.isArray(found)) return new Map(found as Array<[string, T]>);
+	return new Map(Object.entries((found ?? {}) as Record<string, T>));
+}
 
 /**
- * Confirmed email-channel subscribers of a topic, resolved to their
- * addresses. Used by the reminder sweep and the news fan-out.
+ * One page of confirmed email-channel subscribers of a topic, resolved to
+ * their addresses. Used by the reminder sweep and the news fan-out.
  *
  * Only fans who completed double opt-in (`verifiedAt` set) are returned.
  * An address that has not confirmed never receives a reminder or a news
  * email, whatever subscription rows exist for it (SPEC MS-15).
  */
-export async function emailSubscribersForTopic(
-	ctx: PluginContext,
-	topic: Topic,
-): Promise<Array<{ fanId: string; email: string }>> {
-	const store = subscriptionsStore(ctx);
-	const out: Array<{ fanId: string; email: string }> = [];
-	const seen = new Set<string>();
-	let cursor: string | undefined;
-	let read = 0;
-	do {
-		const page = await store.query({ where: { topic, channel: "email" }, limit: PAGE_SIZE, cursor });
-		const fanIds = page.items.map((sub) => sub.data.fanId).filter((id) => !seen.has(id));
-		// Single gets rather than getMany: a Map does not survive every
-		// sandbox bridge serialisation, and a page is at most PAGE_SIZE rows.
-		const fans = await Promise.all(fanIds.map((id) => fansStore(ctx).get(id)));
-		fanIds.forEach((fanId, i) => {
-			seen.add(fanId);
-			const fan = fans[i];
-			if (fan && fan.verifiedAt) out.push({ fanId, email: fan.email });
-		});
-		read += page.items.length;
-		cursor = page.hasMore ? page.cursor : undefined;
-	} while (cursor && read < MAX_SUBSCRIBERS);
-	if (cursor) ctx.log.warn("matchday: subscriber list truncated", { topic, read });
-	return out;
+export async function emailSubscribersForTopic(ctx: PluginContext, topic: Topic, cursor?: string): Promise<SubscriberPage> {
+	const page = await subscriptionsStore(ctx).query({ where: { topic, channel: "email" }, limit: PAGE_SIZE, cursor });
+	const ids = [...new Set(page.items.map((sub) => sub.data.fanId))];
+	const found = ids.length > 0 ? manyToMap<Fan>(await fansStore(ctx).getMany(ids)) : new Map<string, Fan>();
+	const fans = ids.flatMap((fanId) => {
+		const fan = found.get(fanId);
+		return fan?.verifiedAt ? [{ fanId, email: fan.email }] : [];
+	});
+	return { fans, cursor: page.hasMore ? page.cursor : undefined };
 }

@@ -18,6 +18,7 @@ All notable changes to MatchSheet Matchday (`@matchsheet/matchday`, registry slu
 
 ### Fixed
 
+- **Long lists on Cloudflare.** EmDash stops a sandboxed plugin after 30 operations per run, so a sweep or news story with more than a few subscribers failed, and so could a sign-up for several topics. Matchday now works in batches, saves where it got to, and carries on every minute.
 - Reminders due before an email provider was connected were marked as sent and never went out.
 - Email addresses that a provider repeats in an error no longer reach the log.
 

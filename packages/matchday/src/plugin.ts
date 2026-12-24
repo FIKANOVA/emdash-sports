@@ -8,6 +8,7 @@ import type { PluginContext, SandboxedPlugin } from "emdash/plugin";
 import { logConsent } from "./consent";
 import { withoutAddresses } from "./deliver";
 import {
+	addSubscriptions,
 	findFanByEmail,
 	findOrCreateFan,
 	getFan,
@@ -16,7 +17,7 @@ import {
 	normalizeEmail,
 	removeAllEmailSubscriptions,
 	removeSubscription,
-	upsertSubscription,
+	removeSubscriptions,
 } from "./fans";
 import {
 	parseAccountUpdate,
@@ -30,17 +31,13 @@ import {
 } from "./input";
 import { handleNewsPublished } from "./news";
 import { upsertPushSubscription } from "./push";
-import { runReminderSweep } from "./reminders";
+import { runReminderSweep, scheduleSweep, SWEEP_TASK } from "./reminders";
 import { CRON_SECRET_SETTING, linkFor, readCronSecret, readSettings, topicLabel } from "./settings";
 import { isUniqueViolation } from "./storage";
 import type { VerificationToken } from "./topics";
 import { expiryFromNow, generateToken, isExpired } from "./tokens";
 import { readUnsubscribe, signUnsubscribe, unsubscribeSecret } from "./unsubscribe";
 
-/** Name of the recurring cron task that runs the reminder sweep. */
-export const SWEEP_TASK = "reminder-sweep";
-/** Every 15 minutes. Reminder windows are hours wide, so this is plenty. */
-export const SWEEP_SCHEDULE = "*/15 * * * *";
 
 // -- Tokens ----------------------------------------------------------------
 
@@ -51,7 +48,12 @@ function tokensStore(ctx: PluginContext) {
 				get(id: string): Promise<VerificationToken | null>;
 				put(id: string, data: VerificationToken): Promise<void>;
 				delete(id: string): Promise<boolean>;
-				query(opts: { where: Record<string, unknown>; limit?: number }): Promise<{ items: Array<{ id: string; data: VerificationToken }> }>;
+				deleteMany(ids: string[]): Promise<number>;
+				query(opts: {
+					where: Record<string, unknown>;
+					orderBy?: Record<string, "asc" | "desc">;
+					limit?: number;
+				}): Promise<{ items: Array<{ id: string; data: VerificationToken }> }>;
 			};
 		}
 	).verification_tokens;
@@ -104,15 +106,29 @@ async function sendOrWarn(ctx: PluginContext, to: string, subject: string, text:
 export const MAX_CODES_AN_HOUR = 3;
 
 /**
- * Whether this address has had enough codes for now, so the public forms
- * cannot be used to flood someone's inbox. Every code has a stored token, so
- * those minted in the last hour are the count.
+ * Mints a code to email, or returns null when this address has had enough for
+ * now, so the public forms cannot be used to flood someone's inbox.
+ *
+ * The code is stored before counting: of several requests at once, the last to
+ * count sees all the others, so no more than MAX_CODES_AN_HOUR get through.
  */
-async function tooManyCodes(ctx: PluginContext, fanId: string, purpose: VerificationToken["purpose"], hoursValid: number): Promise<boolean> {
+async function mintLimited(
+	ctx: PluginContext,
+	fanId: string,
+	purpose: VerificationToken["purpose"],
+	hoursValid: number,
+	extra: Pick<VerificationToken, "topics" | "channels"> = {},
+): Promise<string | null> {
+	const token = await mintToken(ctx, fanId, purpose, hoursValid, extra);
 	const mintedAnHourAgo = Date.parse(expiryFromNow(hoursValid - 1));
-	const rows = await tokensStore(ctx).query({ where: { fanId }, limit: 100 });
-	const recent = rows.items.filter(({ data }) => data.purpose === purpose && Date.parse(data.expiresAt) > mintedAnHourAgo);
-	return recent.length >= MAX_CODES_AN_HOUR;
+	// Newest first: EmDash returns at most 100 rows, oldest first by default.
+	const { items } = await tokensStore(ctx).query({ where: { fanId }, orderBy: { expiresAt: "desc" }, limit: 100 });
+	const recent = items.filter(({ data }) => data.purpose === purpose && Date.parse(data.expiresAt) > mintedAnHourAgo);
+	const refused = recent.length > MAX_CODES_AN_HOUR;
+	const unwanted = items.filter(({ data }) => isExpired(data.expiresAt)).map(({ id }) => id);
+	if (refused) unwanted.push(token);
+	if (unwanted.length > 0) await tokensStore(ctx).deleteMany(unwanted);
+	return refused ? null : token;
 }
 
 function siteName(ctx: PluginContext): string {
@@ -146,10 +162,9 @@ export async function handleSubscribe(input: unknown, ctx: PluginContext) {
 	const config = await readSettings(ctx.settings, ctx.site?.url);
 	const { email, topics, channels } = parseSubscribe(input, config.topics);
 	const fan = await findOrCreateFan(ctx, email);
+	const token = await mintLimited(ctx, fan.id, "double-opt-in", 24, { topics, channels });
 	// Answered as usual, so the limit does not show who has been signing up.
-	if (await tooManyCodes(ctx, fan.id, "double-opt-in", 24)) return { sent: true };
-
-	const token = await mintToken(ctx, fan.id, "double-opt-in", 24, { topics, channels });
+	if (!token) return { sent: true };
 	const sent = await sendOrWarn(
 		ctx,
 		fan.data.email,
@@ -181,22 +196,20 @@ export async function handleVerify(input: unknown, ctx: PluginContext) {
 	const config = await readSettings(ctx.settings, ctx.site?.url);
 	const { token } = parseToken(input);
 	const row = await requireToken(ctx, token, "double-opt-in");
-	await tokensStore(ctx).delete(token);
-
 	const fan = await getFan(ctx, row.fanId);
 	if (!fan) throw new Error("Fan not found");
-	if (!fan.verifiedAt) {
-		await markFanVerified(ctx, row.fanId);
-		await logConsent(ctx, { fanId: row.fanId, action: "verify" });
-	}
+	if (!fan.verifiedAt) await markFanVerified(ctx, row.fanId, fan);
 	// Topics removed from the site since the email went out are skipped.
 	const topics = (row.topics ?? []).filter((topic) => config.topics.includes(topic));
-	for (const topic of topics) {
-		for (const channel of row.channels ?? []) {
-			const { created } = await upsertSubscription(ctx, row.fanId, topic, channel);
-			if (created) await logConsent(ctx, { fanId: row.fanId, action: "subscribe", topic, channel });
-		}
-	}
+	const wanted = topics.flatMap((topic) => (row.channels ?? []).map((channel) => ({ topic, channel })));
+	const added = wanted.length > 0 ? await addSubscriptions(ctx, row.fanId, wanted) : [];
+	await logConsent(
+		ctx,
+		...(fan.verifiedAt ? [] : [{ fanId: row.fanId, action: "verify" as const }]),
+		...added.map((sub) => ({ fanId: row.fanId, action: "subscribe" as const, ...sub })),
+	);
+	// Used up only now: if a write above fails, the same link can be tried again.
+	await tokensStore(ctx).delete(token);
 	return { verified: true, email: fan.email };
 }
 
@@ -269,8 +282,8 @@ export async function handleRequestLink(input: unknown, ctx: PluginContext) {
 	const config = await readSettings(ctx.settings, ctx.site?.url);
 	const { email } = parseRequestLink(input);
 	const fan = await findFanByEmail(ctx, email);
-	if (fan && !(await tooManyCodes(ctx, fan.id, "account-access", 2))) {
-		const token = await mintToken(ctx, fan.id, "account-access", 2);
+	const token = fan ? await mintLimited(ctx, fan.id, "account-access", 2) : null;
+	if (fan && token) {
 		await sendOrWarn(
 			ctx,
 			fan.data.email,
@@ -295,16 +308,15 @@ export async function handleAccountUpdate(input: unknown, ctx: PluginContext) {
 	const current = await listFanSubscriptions(ctx, row.fanId);
 	const currentKeys = new Set(current.map((s) => `${s.data.topic}\u0000${s.data.channel}`));
 
-	for (const [key, { topic, channel }] of wanted) {
-		if (currentKeys.has(key)) continue;
-		const { created } = await upsertSubscription(ctx, row.fanId, topic, channel);
-		if (created) await logConsent(ctx, { fanId: row.fanId, action: "subscribe", topic, channel });
-	}
-	for (const sub of current) {
-		if (wanted.has(`${sub.data.topic}\u0000${sub.data.channel}`)) continue;
-		await removeSubscription(ctx, row.fanId, sub.data.topic, sub.data.channel);
-		await logConsent(ctx, { fanId: row.fanId, action: "unsubscribe", topic: sub.data.topic, channel: sub.data.channel });
-	}
+	const missing = [...wanted].filter(([key]) => !currentKeys.has(key)).map(([, sub]) => sub);
+	const added = missing.length > 0 ? await addSubscriptions(ctx, row.fanId, missing) : [];
+	const removed = current.filter((sub) => !wanted.has(`${sub.data.topic}\u0000${sub.data.channel}`));
+	await removeSubscriptions(ctx, removed.map((sub) => sub.id));
+	await logConsent(
+		ctx,
+		...added.map((sub) => ({ fanId: row.fanId, action: "subscribe" as const, ...sub })),
+		...removed.map(({ data }) => ({ fanId: row.fanId, action: "unsubscribe" as const, topic: data.topic, channel: data.channel })),
+	);
 	return { updated: true };
 }
 
@@ -345,12 +357,6 @@ export async function handleAdminSettings(input: unknown, ctx: PluginContext) {
 	return { saved: true };
 }
 
-/** Schedules the recurring sweep. Safe to repeat: the task is keyed by name. */
-async function scheduleSweep(ctx: PluginContext): Promise<void> {
-	if (!ctx.cron) return;
-	await ctx.cron.schedule(SWEEP_TASK, { schedule: SWEEP_SCHEDULE });
-}
-
 // -- SandboxedPlugin default export -----------------------------------------
 
 const plugin: SandboxedPlugin = {
@@ -364,7 +370,7 @@ const plugin: SandboxedPlugin = {
 		// Trigger. The `cron-trigger` route is the fallback for other hosts.
 		cron: async (event, ctx) => {
 			if (event.name !== SWEEP_TASK) return;
-			await runReminderSweep(ctx);
+			await runReminderSweep(ctx, Date.now(), { onlyWhenDue: true });
 		},
 
 		// A fan-out must never block the publish itself.

@@ -26,17 +26,28 @@ if (result === "failed") Astro.response.status = 503;
 			result === "done" ? (
 				<p class="lede" role="status">Your address is confirmed. We will email you the updates you chose.</p>
 			) : result === "invalid" ? (
-				<p class="lede" role="alert">This link has expired or was already used. If you have confirmed before, there is nothing more to do.</p>
+				<p class="lede" role="alert">This code has expired or was already used. If you have confirmed before, there is nothing more to do.</p>
 			) : (
 				<p class="lede">Press Confirm to start getting emails from {ctx.title}.</p>
 			)
 		}
 	</div>
 	{result === "done" && <Button href="/fixtures" variant="outline">See the fixtures</Button>}
-	{result === "invalid" && <Button href="/reminders">Sign up again</Button>}
 	{
-		result !== "done" && result !== "invalid" && (
-			<CodeForm token={token} button="Confirm" error={result === "failed" ? "That did not work just now. Please try again." : undefined} />
+		result !== "done" && (
+			<CodeForm
+				token={token}
+				button="Confirm"
+				error={result === "failed" ? "That did not work just now. Please try again." : undefined}
+				codeError={result === "invalid" ? "This code does not work. Check it against your email." : undefined}
+			/>
+		)
+	}
+	{
+		result === "invalid" && (
+			<p class="again">
+				<a href="/reminders">Sign up again</a> to get a new code.
+			</p>
 		)
 	}
 </Base>

@@ -7,7 +7,7 @@ import { dueEventReminders, dueFixtureReminders } from "../../src/reminders";
 import { readSettings } from "../../src/settings";
 import { row } from "./helpers";
 
-const settingsOf = (values: Record<string, unknown>) => readSettings({ get: async <T>(key: string) => (values[key] ?? null) as T | null });
+const settingsOf = (values: Record<string, unknown>) => readSettings({ list: async () => Object.entries(values).map(([key, value]) => ({ key, value })) });
 
 describe("formatWhen", () => {
 	it("formats a kick-off in UTC", () => {

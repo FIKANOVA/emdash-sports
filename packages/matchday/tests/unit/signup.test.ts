@@ -2,8 +2,7 @@
 // links in emails, an honest answer when email is down, and the hourly limit.
 import { describe, expect, it } from "vitest";
 import { handleRequestLink, handleSignup, handleSubscribe, handleUnsubscribe, handleVerify, MAX_CODES_AN_HOUR } from "../../src/plugin";
-import { runReminderSweep } from "../../src/reminders";
-import { codeIn, fakeCtx, hoursFromNow, reminders, row, subscribeAndConfirm } from "./helpers";
+import { fullSweep, codeIn, fakeCtx, hoursFromNow, reminders, row, subscribeAndConfirm } from "./helpers";
 
 const join = (email: string, topics = ["competitions"]) => ({ email, topics, channels: ["email"] });
 
@@ -37,7 +36,7 @@ describe("links to the sign-up pages", () => {
 		expect(confirm).toContain("you want match reminders and results from Riverside RFC");
 		await handleVerify({ token: codeIn(confirm) }, fake.ctx);
 
-		expect(await runReminderSweep(fake.ctx)).toBe(1);
+		expect(await fullSweep(fake.ctx)).toBe(1);
 		const text = reminders(fake.sent)[0]!.text;
 		expect(text).toMatch(/https:\/\/riverside\.example\/reminders\/unsubscribe\?token=u1\./);
 		expect(await handleUnsubscribe({ token: codeIn(text) }, fake.ctx)).toEqual({ unsubscribed: true });
@@ -78,6 +77,21 @@ describe("hourly limit", () => {
 		expect(fake.sent).toHaveLength(MAX_CODES_AN_HOUR + 1);
 	});
 
+	it("holds when requests arrive together, and after hundreds of old codes", async () => {
+		const fake = fakeCtx();
+		await handleSubscribe(join("victim@example.test"), fake.ctx);
+		const { fanId } = fake.storage.verification_tokens!.values()[0]!;
+		fake.storage.verification_tokens!.rows.clear();
+		for (let i = 0; i < 150; i += 1) {
+			fake.storage.verification_tokens!.rows.set(`old-${i}`, { id: `old-${i}`, fanId, purpose: "double-opt-in", expiresAt: hoursFromNow(-1) });
+		}
+		fake.sent.length = 0;
+		await Promise.all(Array.from({ length: 10 }, () => handleSubscribe(join("victim@example.test"), fake.ctx)));
+		for (let i = 0; i < 5; i += 1) await handleSubscribe(join("victim@example.test"), fake.ctx);
+		expect(fake.sent.length).toBeLessThanOrEqual(MAX_CODES_AN_HOUR);
+		expect(fake.storage.verification_tokens!.values().length).toBeLessThanOrEqual(MAX_CODES_AN_HOUR);
+	});
+
 	it("covers preference links too, and lifts after an hour", async () => {
 		const fake = fakeCtx();
 		await subscribeAndConfirm(fake, "fan@example.test", ["news"]);
@@ -90,5 +104,23 @@ describe("hourly limit", () => {
 		}
 		await handleRequestLink({ email: "fan@example.test" }, fake.ctx);
 		expect(links()).toBe(MAX_CODES_AN_HOUR + 1);
+	});
+});
+
+describe("confirming", () => {
+	it("can be tried again with the same link when saving fails", async () => {
+		const fake = fakeCtx();
+		await handleSubscribe(join("fan@example.test", ["competitions", "news"]), fake.ctx);
+		const token = codeIn(fake.sent[0]!.text);
+		const subscriptions = fake.storage.subscriptions!;
+		const put = subscriptions.put.bind(subscriptions);
+		subscriptions.put = async () => {
+			throw new Error("D1 is overloaded");
+		};
+		await expect(handleVerify({ token }, fake.ctx)).rejects.toThrow("overloaded");
+		subscriptions.put = put;
+		expect(await handleVerify({ token }, fake.ctx)).toMatchObject({ verified: true });
+		expect(subscriptions.values()).toHaveLength(2);
+		await expect(handleVerify({ token }, fake.ctx)).rejects.toThrow("already used");
 	});
 });

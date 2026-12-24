@@ -9,21 +9,23 @@ import Field from "../ui/Field.astro";
 interface Props {
 	token: string;
 	button: string;
-	/** Shown above the button, for example why the last try failed. */
+	/** Shown above the button when the last try failed on our side. */
 	error?: string;
+	/** What is wrong with the code. Shows it in a field, to correct. */
+	codeError?: string;
 }
 
-const { token, button, error } = Astro.props;
+const { token, button, error, codeError } = Astro.props;
 ---
 
 <Card as="section" padded class="code-form">
 	<form method="post" action={Astro.url.pathname}>
 		{error && <p class="form-error" role="alert">{error}</p>}
 		{
-			token ? (
+			token && !codeError ? (
 				<input type="hidden" name="token" value={token} />
 			) : (
-				<Field name="token" label="Code from your email" autocomplete="one-time-code" maxlength={256} required />
+				<Field name="token" label="Code from your email" value={token} error={codeError} autocomplete="one-time-code" maxlength={256} required />
 			)
 		}
 		<Button icon="check">{button}</Button>

@@ -3,8 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { FAILURES_BEFORE_STOP, MAX_ATTEMPTS, RETRY_HOURS, withoutAddresses } from "../../src/deliver";
 import { handleNewsPublished } from "../../src/news";
-import { runReminderSweep } from "../../src/reminders";
-import { fakeCtx, hoursFromNow, reminders, row, subscribeAndConfirm, type FakeOptions, type SentEmail } from "./helpers";
+import { fullSweep, fakeCtx, hoursFromNow, reminders, row, subscribeAndConfirm, type FakeOptions, type SentEmail } from "./helpers";
 
 const HOUR = 60 * 60 * 1000;
 const NOW = Date.now();
@@ -45,13 +44,13 @@ describe("one refused email", () => {
 		const fake = site();
 		await fans(fake, 1);
 		fake.provider.refuse = () => "rate limited";
-		expect(await runReminderSweep(fake.ctx, NOW)).toBe(0);
+		expect(await fullSweep(fake.ctx, NOW)).toBe(0);
 		fake.provider.refuse = () => null;
 
-		expect(await runReminderSweep(fake.ctx, NOW + 0.5 * HOUR)).toBe(0);
+		expect(await fullSweep(fake.ctx, NOW + 0.5 * HOUR)).toBe(0);
 		expect(fake.provider.tries).toHaveLength(1);
-		expect(await runReminderSweep(fake.ctx, NOW + 1.1 * HOUR)).toBe(1);
-		expect(await runReminderSweep(fake.ctx, NOW + 60 * HOUR)).toBe(0);
+		expect(await fullSweep(fake.ctx, NOW + 1.1 * HOUR)).toBe(1);
+		expect(await fullSweep(fake.ctx, NOW + 60 * HOUR)).toBe(0);
 		expect(reminders(fake.sent)).toHaveLength(1);
 	});
 
@@ -59,14 +58,14 @@ describe("one refused email", () => {
 		const fake = site();
 		await fans(fake, 3);
 		fake.provider.refuse = (m) => (m.to === "fan0@example.test" ? "mailbox unavailable" : null);
-		expect(await runReminderSweep(fake.ctx, NOW)).toBe(2);
+		expect(await fullSweep(fake.ctx, NOW)).toBe(2);
 	});
 
 	it("is given up on after the last attempt", async () => {
 		const fake = site();
 		await fans(fake, 1);
 		fake.provider.refuse = () => "mailbox unavailable";
-		for (let hour = 0; hour <= 90; hour += 1) await runReminderSweep(fake.ctx, NOW + hour * HOUR);
+		for (let hour = 0; hour <= 90; hour += 1) await fullSweep(fake.ctx, NOW + hour * HOUR);
 		expect(fake.provider.tries).toHaveLength(MAX_ATTEMPTS);
 	});
 
@@ -74,35 +73,35 @@ describe("one refused email", () => {
 		const fake = site({ content: { fixtures_results: [match(0.5)] } });
 		await fans(fake, 1);
 		fake.provider.refuse = () => "rate limited";
-		await runReminderSweep(fake.ctx, NOW);
+		await fullSweep(fake.ctx, NOW);
 		fake.provider.refuse = () => null;
-		expect(await runReminderSweep(fake.ctx, NOW + 2 * HOUR)).toBe(0);
+		expect(await fullSweep(fake.ctx, NOW + 2 * HOUR)).toBe(0);
 	});
 
 	it("keeps the attempts apart when two sweeps race for a retry", async () => {
 		const fake = site();
 		await fans(fake, 1);
 		fake.provider.refuse = () => "rate limited";
-		await runReminderSweep(fake.ctx, NOW);
+		await fullSweep(fake.ctx, NOW);
 		fake.provider.refuse = () => null;
 		const later = NOW + 2 * HOUR;
-		const sent = await Promise.all([runReminderSweep(fake.ctx, later), runReminderSweep(fake.ctx, later)]);
+		const sent = await Promise.all([fullSweep(fake.ctx, later), fullSweep(fake.ctx, later)]);
 		expect(sent.reduce((a, b) => a + b)).toBe(1);
 	});
 
 	it("leaves rows from before retries alone", async () => {
 		const fake = site();
 		await fans(fake, 1);
-		await runReminderSweep(fake.ctx, NOW);
+		await fullSweep(fake.ctx, NOW);
 		for (const r of fake.storage.reminder_sends!.values()) expect(r).not.toHaveProperty("failedAt");
-		expect(await runReminderSweep(fake.ctx, NOW + 50 * HOUR)).toBe(0);
+		expect(await fullSweep(fake.ctx, NOW + 50 * HOUR)).toBe(0);
 	});
 
 	it("keeps the address out of the log", async () => {
 		const fake = site();
 		await fans(fake, 1);
 		fake.provider.refuse = (m) => `550 <${m.to}> rejected`;
-		await runReminderSweep(fake.ctx, NOW);
+		await fullSweep(fake.ctx, NOW);
 		expect(fake.warnings.join("\n")).toContain("[address]");
 		expect(fake.warnings.join("\n")).not.toContain("example.test");
 		expect(withoutAddresses(new Error("no a@b.test"))).toBe("Error: no [address]");
@@ -114,12 +113,12 @@ describe("the provider is down", () => {
 		const fake = site();
 		await fans(fake, 12);
 		fake.provider.refuse = () => "daily quota exceeded";
-		await runReminderSweep(fake.ctx, NOW);
+		await fullSweep(fake.ctx, NOW);
 		expect(fake.provider.tries).toHaveLength(FAILURES_BEFORE_STOP);
 
 		fake.provider.refuse = () => null;
-		expect(await runReminderSweep(fake.ctx, NOW + 0.25 * HOUR)).toBe(12 - FAILURES_BEFORE_STOP);
-		expect(await runReminderSweep(fake.ctx, NOW + 2 * HOUR)).toBe(FAILURES_BEFORE_STOP);
+		expect(await fullSweep(fake.ctx, NOW + 0.25 * HOUR)).toBe(12 - FAILURES_BEFORE_STOP);
+		expect(await fullSweep(fake.ctx, NOW + 2 * HOUR)).toBe(FAILURES_BEFORE_STOP);
 		expect(new Set(reminders(fake.sent).map((m) => m.to)).size).toBe(12);
 	});
 
@@ -138,7 +137,7 @@ describe("the provider is down", () => {
 				day += 1;
 				used = 0;
 			}
-			await runReminderSweep(fake.ctx, NOW + quarter * 0.25 * HOUR);
+			await fullSweep(fake.ctx, NOW + quarter * 0.25 * HOUR);
 		}
 		const to = reminders(fake.sent).map((m) => m.to);
 		expect(to).toHaveLength(30);
@@ -153,10 +152,10 @@ describe("the provider is down", () => {
 		const fake = site();
 		await fans(fake, 2);
 		fake.provider.refuse = () => "EmailNotConfiguredError: No email provider is configured. Install one.";
-		await runReminderSweep(fake.ctx, NOW);
+		await fullSweep(fake.ctx, NOW);
 		expect(fake.storage.reminder_sends!.values()).toHaveLength(0);
 		fake.provider.refuse = () => null;
-		expect(await runReminderSweep(fake.ctx, NOW + 0.25 * HOUR)).toBe(2);
+		expect(await fullSweep(fake.ctx, NOW + 0.25 * HOUR)).toBe(2);
 	});
 });
 
@@ -174,12 +173,28 @@ describe("news", () => {
 		expect(unfinished(fake)).toHaveLength(1);
 
 		fake.provider.refuse = () => null;
-		await runReminderSweep(fake.ctx, NOW + 0.25 * HOUR);
+		await fullSweep(fake.ctx, NOW + 0.25 * HOUR);
 		expect(unfinished(fake)).toHaveLength(1);
-		await runReminderSweep(fake.ctx, NOW + 2 * HOUR);
+		await fullSweep(fake.ctx, NOW + 2 * HOUR);
 		expect(unfinished(fake)).toHaveLength(0);
 		expect(reminders(fake.sent)).toHaveLength(8);
 		expect(reminders(fake.sent)[0]!.text).toMatch(/^Fixtures are out\./);
+	});
+
+	it("keeps the story on the list when a sweep runs during a send that then fails", async () => {
+		const fake = site({ content: { fixtures_results: [], news: [entry()] } });
+		await fans(fake, 1, "news");
+		const send = fake.ctx.email!.send;
+		fake.ctx.email!.send = async () => {
+			// The sweep sees this email as taken, and drops the note.
+			fake.ctx.email!.send = send;
+			await fullSweep(fake.ctx, NOW);
+			throw new Error("rate limited");
+		};
+		expect(await publish(fake)).toBe(0);
+		expect(unfinished(fake)).toHaveLength(1);
+		await fullSweep(fake.ctx, NOW + 2 * HOUR);
+		expect(reminders(fake.sent)).toHaveLength(1);
 	});
 
 	it("leaves nothing behind when everything was sent", async () => {
@@ -198,7 +213,7 @@ describe("news", () => {
 		fake.provider.refuse = () => "rate limited";
 		await publish(fake);
 		fake.provider.refuse = () => null;
-		expect(await runReminderSweep(fake.ctx, NOW + hours * HOUR)).toBe(0);
+		expect(await fullSweep(fake.ctx, NOW + hours * HOUR)).toBe(0);
 		expect(unfinished(fake)).toHaveLength(0);
 	});
 });

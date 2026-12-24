@@ -94,7 +94,7 @@ JSON and validate every field.
 | Route | Input | Notes |
 |---|---|---|
 | `signup` | none | `{ open, topics: [{ id, label }] }`: whether `signupPages` is on, and the updates Matchday sends. |
-| `subscribe` | `email`, `topics[]`, `channels[]` | Channels: `email`, `web_push`. Emails the address a confirmation code (or a `confirmUrl` link) and adds nothing yet. Answers `{ "sent": true }` whether the address is new, pending or already confirmed, and never returns the code. `sent` is `false` only when the email provider refused the message, which says nothing about the address's status. |
+| `subscribe` | `email`, `topics[]`, `channels[]` | Channels: `email`, `web_push`. Emails the address a confirmation code (or a `confirmUrl` link) and adds nothing yet. Answers `{ "sent": true }` whether the address is new, pending or already confirmed, and never returns the code. `sent` is `false` only when the email provider refused the message, which does not show whether the address is subscribed. |
 | `verify` | `token` | The code from the confirmation email. Confirms the address and adds the topics it was sent for. Single use, 24 hours. A confirmed fan adding topics confirms them the same way. |
 | `unsubscribe` | `token`, or `email` with optional `topic` and `channel` | With the `token` from the end of any email: unsubscribes at once from that topic (or from everything, for a code sent without a topic). With an `email`: mails that address a one-click code and changes nothing, answering `{ "sent": true }` whether or not the address is known. |
 | `account/request-link` | `email` | Emails a 2-hour preference-centre code to a known address. Same answer either way. |
@@ -106,7 +106,7 @@ JSON and validate every field.
 
 ## When emails go out
 
-The reminder sweep runs every 15 minutes as a plugin cron task, scheduled
+The reminder sweep runs every minute as a plugin cron task, scheduled
 when the plugin is activated. Each run:
 
 1. reads fixtures and events from the collections in settings;

@@ -20,6 +20,10 @@
  * once, and is tried again only when the provider refused it (deliver.ts),
  * so the sweep is safe to run as often as the site likes. The same sweep
  * picks up news emails that could not all be sent at publish (news.ts).
+ *
+ * One run may only do so much (budget.ts), so a run mails a batch, saves
+ * where it got to, and the next one a minute later carries on. Once the whole
+ * list has been seen, the sweep rests for 15 minutes.
  */
 
 import type { PluginContext } from "emdash/plugin";
@@ -27,32 +31,72 @@ import {
 	entryNames,
 	homeClubNames,
 	isOwnMatch,
-	listAll,
+	listEntries,
 	teamNames,
 	toEventNotice,
 	toFixtureNotice,
 	type ContentReader,
+	type DateWindow,
 	type EventNotice,
 	type FixtureNotice,
 	type TeamNames,
 } from "./content";
-import { DeliveryRun } from "./deliver";
-import { emailSubscribersForTopic } from "./fans";
+import { withBudget } from "./budget";
+import { CALLS_TO_SEND, DeliveryRun, messageKey, type BulkMessage, type Position } from "./deliver";
 import { formatWhen } from "./format";
-import { retryNews } from "./news";
+import { noteProgress, unfinishedNews } from "./news";
 import { linkFor, readSettings, topicLabel, type MatchdayConfig } from "./settings";
-import type { ReminderKind, Topic } from "./topics";
+import type { Topic } from "./topics";
 import { signUnsubscribe, unsubscribeSecret } from "./unsubscribe";
 
 const HOUR_MS = 60 * 60 * 1000;
 
+/** Name of the recurring cron task that runs the sweep. */
+export const SWEEP_TASK = "reminder-sweep";
+/** Every minute, to carry on with a long list. Most runs find nothing due and stop after one read. */
+export const SWEEP_SCHEDULE = "* * * * *";
+/** Rest between complete sweeps. Under 15 minutes, for hosts that only run cron every 15. */
+const REST_MS = 14 * 60 * 1000;
+/** A queue older than this is read again, so a match called off since is dropped. */
+const QUEUE_MS = 10 * 60 * 1000;
+/** Calls to read the unsubscribe secret, including creating it the first time. */
+const SECRET_CALLS = 3;
+/** KV key for where the sweep has got to. */
+export const SWEEP_STATE_KV = "sweep-state";
+
+export interface SweepState {
+	/** The next scheduled run does nothing before this time. */
+	nextAt: string;
+	/** What is still to be mailed. Missing once a sweep is complete. */
+	queue?: SweepQueue;
+}
+
+/** Messages in order. The position is within the first one. */
+interface SweepQueue extends Position {
+	/** When these were read from the site, so changes there are picked up. */
+	readAt: string;
+	items: QueuedMessage[];
+}
+
+interface QueuedMessage {
+	message: BulkMessage;
+	/** For news: the note that says some fans are still owed it. */
+	news?: { key: string; until: string };
+}
+
 /** One message that is due, before it is addressed to subscribers. */
-export interface DueReminder {
-	refId: string;
-	kind: ReminderKind;
-	topic: Topic;
-	subject: string;
-	text: string;
+export type DueReminder = BulkMessage;
+
+/** Schedules the recurring sweep. Safe to repeat: the task is keyed by name. */
+export async function scheduleSweep(ctx: PluginContext): Promise<void> {
+	if (ctx.cron) await ctx.cron.schedule(SWEEP_TASK, { schedule: SWEEP_SCHEDULE });
+}
+
+/** Lets the next scheduled run start at once and read the site again, without losing its place. */
+export async function carryOnSoon(ctx: PluginContext, now: number): Promise<void> {
+	const state = await ctx.kv.get<SweepState>(SWEEP_STATE_KV);
+	const queue = state?.queue ? { ...state.queue, readAt: new Date(0).toISOString() } : undefined;
+	await ctx.kv.set(SWEEP_STATE_KV, { nextAt: new Date(now).toISOString(), ...(queue ? { queue } : {}) } satisfies SweepState);
 }
 
 function matchLabel(f: FixtureNotice): string {
@@ -122,11 +166,19 @@ export async function emailFooter(config: MatchdayConfig, secret: string, fanId:
 	return `\n\nYou are getting this because you signed up for ${label}.\n${how}`;
 }
 
-async function readCollection(ctx: PluginContext, content: ContentReader, collection: string | null, publishedOnly: boolean) {
+async function readCollection(
+	ctx: PluginContext,
+	content: ContentReader,
+	collection: string | null,
+	publishedOnly: boolean,
+	window?: DateWindow,
+) {
 	// Switched off in settings: the site has no such collection.
 	if (collection === null) return [];
 	try {
-		return await listAll(content, collection, publishedOnly);
+		const { rows, truncated } = await listEntries(content, collection, publishedOnly, window);
+		if (truncated) ctx.log.warn("matchday: too many entries to read them all", { collection, read: rows.length });
+		return rows;
 	} catch (err) {
 		// A site without this collection (no events, say) is not an error.
 		ctx.log.warn("matchday: could not read collection", { collection, err: String(err) });
@@ -134,8 +186,39 @@ async function readCollection(ctx: PluginContext, content: ContentReader, collec
 	}
 }
 
-/** Runs one sweep. Returns the number of emails sent (not counting deduplicated ones). */
-export async function runReminderSweep(ctx: PluginContext, now: number = Date.now()): Promise<number> {
+/** Every message due now: events, matches, then news some fans are still owed. */
+async function dueMessages(ctx: PluginContext, config: MatchdayConfig, now: number): Promise<QueuedMessage[]> {
+	const content = ctx.content as unknown as ContentReader;
+	const to = now + config.preMatchHours * HOUR_MS;
+	const [fixtureRows, eventRows, teamRows, competitionRows] = await Promise.all([
+		readCollection(ctx, content, config.fixturesCollection, config.publishedOnly, { field: "date", from: now - config.resultWindowHours * HOUR_MS, to }),
+		readCollection(ctx, content, config.eventsCollection, config.publishedOnly, { field: "event_date", from: now, to }),
+		readCollection(ctx, content, config.teamsCollection, false),
+		readCollection(ctx, content, config.competitionsCollection, false),
+	]);
+	const names: TeamNames = teamNames(teamRows);
+	const competitions = entryNames(competitionRows);
+	const own = homeClubNames(teamRows);
+	const fixtures = fixtureRows.map((row) => toFixtureNotice(row, names, competitions)).filter((match) => isOwnMatch(match, own));
+	return [
+		...dueEventReminders(eventRows.map(toEventNotice), config, now).map((message) => ({ message })),
+		...dueFixtureReminders(fixtures, config, now).map((message) => ({ message })),
+		...(await unfinishedNews(ctx, config, now)).map(({ message, key, until }) => ({ message, news: { key, until } })),
+	];
+}
+
+/**
+ * Runs one batch of the sweep, from where the last run stopped. Returns the
+ * number of emails sent. With `onlyWhenDue` it respects the rest between
+ * sweeps; the cron-trigger route runs at once.
+ */
+export async function runReminderSweep(
+	plain: PluginContext,
+	now: number = Date.now(),
+	options: { onlyWhenDue?: boolean } = {},
+): Promise<number> {
+	const budget = withBudget(plain);
+	const { ctx } = budget;
 	if (!ctx.content) {
 		ctx.log.warn("matchday: content:read is unavailable, skipping the reminder sweep");
 		return 0;
@@ -144,46 +227,50 @@ export async function runReminderSweep(ctx: PluginContext, now: number = Date.no
 		ctx.log.warn("matchday: no email provider is configured, skipping the reminder sweep");
 		return 0;
 	}
-	const config = await readSettings(ctx.settings, ctx.site?.url);
-	for (const warning of config.warnings) ctx.log.warn(`matchday settings: ${warning}`);
-	const content = ctx.content as unknown as ContentReader;
+	const state = await ctx.kv.get<SweepState>(SWEEP_STATE_KV);
+	if (options.onlyWhenDue && state && now < Date.parse(state.nextAt)) return 0;
 
-	const [fixtureRows, eventRows, teamRows, competitionRows] = await Promise.all([
-		readCollection(ctx, content, config.fixturesCollection, config.publishedOnly),
-		readCollection(ctx, content, config.eventsCollection, config.publishedOnly),
-		readCollection(ctx, content, config.teamsCollection, false),
-		readCollection(ctx, content, config.competitionsCollection, false),
-	]);
-	const names: TeamNames = teamNames(teamRows);
-	const competitions = entryNames(competitionRows);
-	const own = homeClubNames(teamRows);
-	const due = [
-		...dueEventReminders(eventRows.map(toEventNotice), config, now),
-		...dueFixtureReminders(
-			fixtureRows.map((row) => toFixtureNotice(row, names, competitions)).filter((match) => isOwnMatch(match, own)),
-			config,
-			now,
-		),
-	];
-	const secret = await unsubscribeSecret(ctx);
-	const run = new DeliveryRun(ctx, now);
-	const subscribersByTopic = new Map<Topic, Array<{ fanId: string; email: string }>>();
-	for (const message of due) {
-		if (run.stopped) break;
-		let subscribers = subscribersByTopic.get(message.topic);
-		if (!subscribers) {
-			subscribers = await emailSubscribersForTopic(ctx, message.topic);
-			subscribersByTopic.set(message.topic, subscribers);
-		}
-		for (const { fanId, email } of subscribers) {
-			if (run.stopped) break;
-			await run.deliver({ fanId, refId: message.refId, kind: message.kind }, async () => ({
-				to: email,
-				subject: message.subject,
-				text: message.text + (await emailFooter(config, secret, fanId, message.topic)),
-			}));
+	const save = (rest: number, queue?: SweepQueue) =>
+		ctx.kv.set(SWEEP_STATE_KV, { nextAt: new Date(now + rest).toISOString(), ...(queue ? { queue } : {}) } satisfies SweepState);
+	const config = await readSettings(ctx.settings, ctx.site?.url);
+
+	let queue = state?.queue;
+	if (!queue || now - Date.parse(queue.readAt) > QUEUE_MS) {
+		if (config.warnings.length > 0) ctx.log.warn(`matchday settings: ${config.warnings.join(" ")}`);
+		const due = await dueMessages(ctx, config, now);
+		const current = queue?.items[0];
+		const place = current ? due.findIndex(({ message }) => messageKey(message) === messageKey(current.message)) : -1;
+		queue = {
+			readAt: new Date(now).toISOString(),
+			items: due.slice(Math.max(place, 0)),
+			cursor: place >= 0 ? queue?.cursor : undefined,
+			pending: place >= 0 && queue?.pending === true,
+		};
+		if (queue.items.length > 0 && budget.left() < CALLS_TO_SEND + SECRET_CALLS) {
+			// Reading a big site took the whole run. The next one sends.
+			await save(0, queue);
+			return 0;
 		}
 	}
-	await retryNews(ctx, config, secret, run, now);
+
+	const run = new DeliveryRun(budget, now);
+	if (queue.items.length > 0) {
+		const secret = await unsubscribeSecret(ctx);
+		let position: Position = { cursor: queue.cursor, pending: queue.pending };
+		for (const [i, { message, news }] of queue.items.entries()) {
+			const progress = await run.mail(message, (fanId) => emailFooter(config, secret, fanId, message.topic), position);
+			if (news) await noteProgress(ctx, news, progress);
+			if (progress.outcome !== "done") {
+				const paused = progress.outcome === "paused";
+				const { cursor, pending } = progress;
+				await save(paused ? 0 : REST_MS, { readAt: queue.readAt, items: queue.items.slice(i), cursor, pending });
+				// Versions before 0.3.0 scheduled the sweep every 15 minutes.
+				if (paused) await scheduleSweep(ctx);
+				return run.sent;
+			}
+			position = { pending: false };
+		}
+	}
+	await save(REST_MS);
 	return run.sent;
 }

@@ -209,7 +209,7 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 - [ ] **MS-14** Roles documentation states, on the plugin's first docs page, that it does not hide content and does not scope deletes.
 - [ ] **MS-15** Matchday sends a pre-match reminder and a full-time result to an opted-in test address in the demo, and none to an address that has not confirmed.
 
-- [ ] **MS-30** An email the provider refuses is sent by a later sweep, once, and the other subscribers still get theirs. When the provider refuses everything, the run stops and nobody is mailed twice once it recovers.
+- [ ] **MS-30** An email the provider refuses is sent by a later sweep, once, and the other subscribers still get theirs. When the provider refuses everything, the run stops and nobody is mailed twice once it recovers. A list too long for one run on Cloudflare (30 calls out of the sandbox) goes out over several, once per subscriber.
 
 ### Starter, docs and demo
 - [ ] **MS-31** In the starter, with email sign-up open, a visitor signs up at `/reminders`, confirms from the email, gets a reminder and unsubscribes from its link, all without client JavaScript. Opening either link without pressing the button changes nothing. With sign-up closed, no form is shown.

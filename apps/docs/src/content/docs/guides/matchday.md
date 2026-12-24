@@ -8,11 +8,11 @@ This guide walks a club through a match day with [MatchSheet Matchday](/plugins/
 ## Before the season
 
 1. **[Connect email](/guides/email/).** Matchday sends through the site's email provider. Without one, nothing goes out.
-2. **Add a Cron Trigger.** The reminder sweep runs every 15 minutes as a plugin cron task. On Cloudflare Workers, EmDash runs plugin cron tasks from the Worker's `scheduled()` handler. Add a Cron Trigger to the site's Wrangler configuration, and in `src/worker.ts` export `EmDashWorker` from `@emdash-cms/cloudflare/worker` as the default (EmDash 1.7), which also purges cached pages when scheduled entries go live:
+2. **Add a Cron Trigger.** The reminder sweep is a plugin cron task. It looks for new messages about every 15 minutes, and sends a batch of up to about 20 emails every minute until everyone has theirs. On Cloudflare Workers, EmDash runs plugin cron tasks from the Worker's `scheduled()` handler. Add a Cron Trigger to the site's Wrangler configuration, and in `src/worker.ts` export `EmDashWorker` from `@emdash-cms/cloudflare/worker` as the default (EmDash 1.7), which also purges cached pages when scheduled entries go live:
 
    ```jsonc
    // wrangler.jsonc
-   "triggers": { "crons": ["*/15 * * * *"] }
+   "triggers": { "crons": ["* * * * *"] }
    ```
 
    If your host cannot run cron, call the `cron-trigger` route on a schedule instead, with the secret saved in `cronSecret`.
@@ -39,6 +39,10 @@ The next sweep, within 15 minutes, emails the result to confirmed subscribers, a
 Each email is recorded in `reminder_sends` with a unique key per fan, fixture and kind of message. Running the sweep more often, or editing the fixture after the result went out, never sends the same message twice. News works the same way: republishing a news entry after an edit does not mail fans again.
 
 An email is only repeated when the email service refused it. Matchday tries up to five times, after about 1, 4, 12 and 24 hours, and stops once the message is out of date: at kick-off for a reminder, after `resultWindowHours` for a result, and after 48 hours for news. If the service refuses five in a row, the sweep stops and carries on 15 minutes later.
+
+## Long lists
+
+On Cloudflare, EmDash limits how much a plugin may do in one run, so a long list goes out in batches: roughly 1,000 emails an hour. With 2,000 subscribers, set **Pre-match reminder** to several hours at least, so the last ones arrive in time. News starts going out as you publish, and continues the same way.
 
 ## When a match is called off
 
