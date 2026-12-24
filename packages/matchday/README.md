@@ -160,8 +160,8 @@ the secret saved in `cronSecret`.
   would widen access and so needs a new major version.
 - No `List-Unsubscribe` header: EmDash 1.7's `ctx.email.send` takes no
   custom headers. The one-click code or link is in the body instead.
-- No overall rate limit. One address gets at most three confirmation codes
-  and three preference links an hour, but a site that sees many addresses
+- No overall rate limit. One address gets at most three confirmation codes,
+  three preference links and three unsubscribe codes an hour, but a site that sees many addresses
   being abused should put the routes, and the `/reminders` page, behind
   Turnstile or a WAF rate rule.
 - Shop receipts and tickets are not sent from here.

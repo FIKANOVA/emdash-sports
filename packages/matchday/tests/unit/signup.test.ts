@@ -92,6 +92,25 @@ describe("hourly limit", () => {
 		expect(fake.storage.verification_tokens!.values().length).toBeLessThanOrEqual(MAX_CODES_AN_HOUR);
 	});
 
+	it("covers unsubscribe emails, and a code from one still works", async () => {
+		const fake = fakeCtx();
+		await subscribeAndConfirm(fake, "fan@example.test", ["news"]);
+		const mails = () => fake.sent.filter((m) => m.subject === "Unsubscribe from club updates");
+		await Promise.all(Array.from({ length: 10 }, () => handleUnsubscribe({ email: "fan@example.test" }, fake.ctx)));
+		for (let i = 0; i < 5; i += 1) {
+			expect(await handleUnsubscribe({ email: "fan@example.test" }, fake.ctx)).toEqual({ sent: true });
+		}
+		expect(mails().length).toBeLessThanOrEqual(MAX_CODES_AN_HOUR);
+
+		for (const [id, token] of fake.storage.verification_tokens!.rows) {
+			fake.storage.verification_tokens!.rows.set(id, { ...token, expiresAt: hoursFromNow(-0.1) });
+		}
+		const before = mails().length;
+		await handleUnsubscribe({ email: "fan@example.test" }, fake.ctx);
+		expect(mails()).toHaveLength(before + 1);
+		expect(await handleUnsubscribe({ token: codeIn(mails().at(-1)!.text) }, fake.ctx)).toEqual({ unsubscribed: true });
+	});
+
 	it("covers preference links too, and lifts after an hour", async () => {
 		const fake = fakeCtx();
 		await subscribeAndConfirm(fake, "fan@example.test", ["news"]);
