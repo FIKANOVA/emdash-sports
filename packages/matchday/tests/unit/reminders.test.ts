@@ -3,12 +3,12 @@
 // nothing, each message goes once, and collections, topics and windows
 // come from settings (M3, M6). Clubs and addresses are fictional.
 import { describe, expect, it } from "vitest";
-import { upsertSubscription } from "../../src/fans";
+import { addSubscriptions } from "../../src/fans";
 import { handleNewsPublished, handleSubscribe, handleUnsubscribe, handleVerify } from "../../src/plugin";
-import { dueFixtureReminders, runReminderSweep } from "../../src/reminders";
+import { dueFixtureReminders } from "../../src/reminders";
 import { readSettings } from "../../src/settings";
 import { toFixtureNotice } from "../../src/content";
-import {
+import { fullSweep,
 	CLUBS,
 	codeIn,
 	fakeCtx,
@@ -35,7 +35,7 @@ async function confirmedFan(fake: Site, email: string, topic: string): Promise<s
 async function unconfirmedFan(fake: Site, email: string, topic: string): Promise<string> {
 	await handleSubscribe({ email, topics: [topic], channels: ["email"] }, fake.ctx);
 	const fanId = fanIdOf(fake, email);
-	await upsertSubscription(fake.ctx, fanId, topic, "email");
+	await addSubscriptions(fake.ctx, fanId, [{ topic, channel: "email" }]);
 	return fanId;
 }
 
@@ -75,7 +75,7 @@ describe("MS-15: who receives reminders", () => {
 		const { ctx, sent, storage } = fake;
 		await confirmedFan(fake, "confirmed@example.test", "competitions");
 
-		expect(await runReminderSweep(ctx)).toBe(1);
+		expect(await fullSweep(ctx)).toBe(1);
 		let got = reminders(sent);
 		expect(got).toHaveLength(1);
 		expect(got[0]!.to).toBe("confirmed@example.test");
@@ -84,7 +84,7 @@ describe("MS-15: who receives reminders", () => {
 
 		// The match is played and the result entered.
 		match.data = { ...match.data, date: hoursFromNow(-2), match_status: "ft", home_score: 31, away_score: 12 };
-		expect(await runReminderSweep(ctx)).toBe(1);
+		expect(await fullSweep(ctx)).toBe(1);
 		got = reminders(sent);
 		expect(got).toHaveLength(2);
 		expect(got[1]!.subject).toMatch(/^Full time: /);
@@ -97,7 +97,7 @@ describe("MS-15: who receives reminders", () => {
 		const { ctx, sent } = fake;
 		await unconfirmedFan(fake, "unconfirmed@example.test", "competitions");
 
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(0);
 		expect(reminders(sent)).toHaveLength(0);
 		// Only the confirmation email ever reached the address.
 		expect(sent.map((m) => m.subject)).toEqual(["Confirm your subscription"]);
@@ -109,7 +109,7 @@ describe("MS-15: who receives reminders", () => {
 		await unconfirmedFan(fake, "pending@example.test", "competitions");
 		await confirmedFan(fake, "member@example.test", "competitions");
 
-		expect(await runReminderSweep(ctx)).toBe(2);
+		expect(await fullSweep(ctx)).toBe(2);
 		expect(new Set(reminders(sent).map((m) => m.to))).toEqual(new Set(["member@example.test"]));
 	});
 
@@ -117,9 +117,9 @@ describe("MS-15: who receives reminders", () => {
 		const fake = site({ content: { fixtures_results: [upcoming(2)] } });
 		const { ctx, sent } = fake;
 		await handleSubscribe({ email: "late@example.test", topics: ["competitions"], channels: ["email"] }, ctx);
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(0);
 		await handleVerify({ token: codeIn(lastMailTo(sent, "late@example.test").text) }, ctx);
-		expect(await runReminderSweep(ctx)).toBe(1);
+		expect(await fullSweep(ctx)).toBe(1);
 	});
 
 	it("subscribers of another topic, and web-push-only subscribers, are not emailed", async () => {
@@ -127,14 +127,14 @@ describe("MS-15: who receives reminders", () => {
 		const { ctx, sent } = fake;
 		await confirmedFan(fake, "newsonly@example.test", "news");
 		await subscribeAndConfirm(fake, "pushonly@example.test", ["competitions"], ["web_push"]);
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(0);
 		expect(reminders(sent)).toHaveLength(0);
 	});
 
 	it("does nothing, without throwing, when no email provider is configured", async () => {
 		const fake = site({ content: { fixtures_results: [upcoming(2)] }, noEmail: true });
 		const { ctx, warnings } = fake;
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(0);
 		expect(warnings.some((w) => /no email provider/.test(w))).toBe(true);
 	});
 });
@@ -143,9 +143,9 @@ describe("one-click unsubscribe in every email", () => {
 	it("a reminder carries a code that unsubscribes this fan from this topic only", async () => {
 		const fake = site({ content: { fixtures_results: [upcoming(2)] } });
 		const fanId = await subscribeAndConfirm(fake, "fan@example.test", ["competitions", "news"]);
-		expect(await runReminderSweep(fake.ctx)).toBe(1);
+		expect(await fullSweep(fake.ctx)).toBe(1);
 		const mail = reminders(fake.sent)[0]!;
-		expect(mail.text).toMatch(/To stop "competitions" emails/);
+		expect(mail.text).toMatch(/signed up for match reminders and results\.\nTo stop these emails/);
 
 		expect(await handleUnsubscribe({ token: codeIn(mail.text) }, fake.ctx)).toEqual({ unsubscribed: true });
 		expect(fake.storage.subscriptions!.values().map((r) => r.topic)).toEqual(["news"]);
@@ -160,7 +160,7 @@ describe("one-click unsubscribe in every email", () => {
 			settings: { unsubscribeUrl: "https://riverside.example/unsubscribe?token={token}" },
 		});
 		await subscribeAndConfirm(fake, "fan@example.test", ["competitions"]);
-		await runReminderSweep(fake.ctx);
+		await fullSweep(fake.ctx);
 		const text = reminders(fake.sent)[0]!.text;
 		expect(text).toMatch(/https:\/\/riverside\.example\/unsubscribe\?token=u1\./);
 		await handleUnsubscribe({ token: codeIn(text) }, fake.ctx);
@@ -181,8 +181,8 @@ describe("each message goes once", () => {
 		const fake = site({ content: { fixtures_results: [upcoming(1)] } });
 		const { ctx, sent, storage } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(ctx)).toBe(1);
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(1);
+		expect(await fullSweep(ctx)).toBe(0);
 		expect(reminders(sent)).toHaveLength(1);
 		expect(storage.reminder_sends!.values()).toHaveLength(1);
 	});
@@ -191,8 +191,8 @@ describe("each message goes once", () => {
 		const fake = site({ content: { fixtures_results: [fullTime(1)] } });
 		const { ctx, sent } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(ctx)).toBe(1);
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(1);
+		expect(await fullSweep(ctx)).toBe(0);
 		expect(reminders(sent)).toHaveLength(1);
 	});
 
@@ -201,8 +201,8 @@ describe("each message goes once", () => {
 		const fake = site({ content: { events: [event] } });
 		const { ctx, sent } = fake;
 		await confirmedFan(fake, "fan@example.test", "events");
-		expect(await runReminderSweep(ctx)).toBe(1);
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(1);
+		expect(await fullSweep(ctx)).toBe(0);
 		expect(reminders(sent)[0]!.subject).toBe("Coming up: End-of-season dinner");
 	});
 });
@@ -212,7 +212,7 @@ describe("windows and filters", () => {
 		const fake = site({ content: { fixtures_results: [upcoming(72)] } });
 		const { ctx, sent } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(0);
 		expect(reminders(sent)).toHaveLength(0);
 	});
 
@@ -220,7 +220,7 @@ describe("windows and filters", () => {
 		const fake = site({ content: { fixtures_results: [fullTime(24 * 30)] } });
 		const { ctx } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(0);
 	});
 
 	it("draft fixtures are skipped unless publishedOnly is off", async () => {
@@ -228,18 +228,39 @@ describe("windows and filters", () => {
 		draft.status = "draft";
 		const on = site({ content: { fixtures_results: [draft] } });
 		await confirmedFan(on, "fan@example.test", "competitions");
-		expect(await runReminderSweep(on.ctx)).toBe(0);
+		expect(await fullSweep(on.ctx)).toBe(0);
 
 		const off = site({ content: { fixtures_results: [draft] }, settings: { publishedOnly: false } });
 		await confirmedFan(off, "fan@example.test", "competitions");
-		expect(await runReminderSweep(off.ctx)).toBe(1);
+		expect(await fullSweep(off.ctx)).toBe(1);
 	});
 
 	it("cancelled matches get no reminder", async () => {
 		const fake = site({ content: { fixtures_results: [upcoming(2, { match_status: "postponed" })] } });
 		const { ctx } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(0);
+	});
+
+	it("only the home club's matches are mailed, once a club is marked as ours", async () => {
+		const clubs = (marked: boolean) => [
+			{ id: "club-1", slug: "riverside", status: "published", data: { name: CLUBS.riverside, is_home_club: marked } },
+			{ id: "club-2", slug: "northgate", status: "published", data: { name: CLUBS.northgate } },
+			{ id: "club-3", slug: "lakeside", status: "published", data: { name: CLUBS.lakeside } },
+		];
+		const fixtures_results = [
+			upcoming(2, { home_team: "northgate", away_team: "club-1" }),
+			upcoming(3, { home_team: "northgate", away_team: "lakeside" }),
+			fullTime(1, { home_team: "lakeside", away_team: "northgate" }),
+		];
+		const marked = site({ content: { clubs: clubs(true), fixtures_results } });
+		await confirmedFan(marked, "fan@example.test", "competitions");
+		expect(await fullSweep(marked.ctx)).toBe(1);
+		expect(reminders(marked.sent)[0]!.subject).toContain(CLUBS.riverside);
+
+		const unmarked = site({ content: { clubs: clubs(false), fixtures_results } });
+		await confirmedFan(unmarked, "fan@example.test", "competitions");
+		expect(await fullSweep(unmarked.ctx)).toBe(3);
 	});
 
 	it("resolves team ids through the teams collection", async () => {
@@ -252,7 +273,7 @@ describe("windows and filters", () => {
 		});
 		const { ctx, sent } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		await runReminderSweep(ctx);
+		await fullSweep(ctx);
 		expect(reminders(sent)[0]!.subject).toContain(`${CLUBS.riverside} v ${CLUBS.northgate}`);
 	});
 });
@@ -279,7 +300,7 @@ describe("settings drive collections, topics and windows (M3, M6)", () => {
 		const { ctx, sent, contentCalls } = fake;
 		await confirmedFan(fake, "first@example.test", "first_team");
 		await confirmedFan(fake, "social@example.test", "socials");
-		expect(await runReminderSweep(ctx)).toBe(2);
+		expect(await fullSweep(ctx)).toBe(2);
 		expect(new Set(contentCalls)).toEqual(new Set(["matches", "diary", "sides", "leagues"]));
 		const byAddress = Object.fromEntries(reminders(sent).map((m) => [m.to, m.subject]));
 		expect(byAddress["first@example.test"]).toMatch(/v Hillcrest Hawks/);
@@ -290,21 +311,21 @@ describe("settings drive collections, topics and windows (M3, M6)", () => {
 		const fake = site({ content: { fixtures_results: [upcoming(30)] }, settings: { preMatchHours: 48 } });
 		const { ctx } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(ctx)).toBe(1);
+		expect(await fullSweep(ctx)).toBe(1);
 	});
 
 	it("the result window comes from resultWindowHours", async () => {
 		const fake = site({ content: { fixtures_results: [fullTime(10)] }, settings: { resultWindowHours: 6 } });
 		const { ctx } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(ctx)).toBe(0);
+		expect(await fullSweep(ctx)).toBe(0);
 	});
 
 	it("a site without an events collection still gets fixture reminders", async () => {
 		const fake = fakeCtx({ content: { fixtures_results: [upcoming(2)], clubs: [] } });
 		const { ctx, warnings } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(ctx)).toBe(1);
+		expect(await fullSweep(ctx)).toBe(1);
 		expect(warnings.some((w) => /could not read collection/.test(w))).toBe(true);
 	});
 
@@ -314,7 +335,7 @@ describe("settings drive collections, topics and windows (M3, M6)", () => {
 			settings: { eventsCollection: "" },
 		});
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(fake.ctx)).toBe(1);
+		expect(await fullSweep(fake.ctx)).toBe(1);
 		expect(fake.contentCalls).not.toContain("events");
 		expect(fake.warnings.some((w) => /could not read collection/.test(w))).toBe(false);
 	});
@@ -325,13 +346,13 @@ describe("settings drive collections, topics and windows (M3, M6)", () => {
 		const fake = site({ content: { fixtures_results: many }, pageMax: 100 });
 		const { ctx } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
-		expect(await runReminderSweep(ctx)).toBe(1);
+		expect(await fullSweep(ctx)).toBe(1);
 	});
 });
 
 describe("dueFixtureReminders (pure)", () => {
 	it("says the score will follow when a full-time match has no score yet", async () => {
-		const config = await readSettings({ get: async () => null });
+		const config = await readSettings({ list: async () => [] });
 		const now = Date.now();
 		const notice = toFixtureNotice(fullTime(1, { home_score: null, away_score: null }), new Map());
 		const due = dueFixtureReminders([notice], config, now);

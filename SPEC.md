@@ -95,6 +95,13 @@ The roles plugin therefore:
 
 Matchday needs `email:send`; sports needs only `content:read`. Keeping them apart keeps the sports plugin's consent prompt minimal. Matchday's reminder windows, topics and collection names come from settings.
 
+Added 24 December 2026 (founder decision: one form for reminders, club news and events, in Lite; newsletters stay outside MatchSheet):
+
+- **Sign-up pages.** The club starter has `/reminders` (address and a tick box per kind of update), `/reminders/confirm` and `/reminders/unsubscribe`. They are server-rendered, need no client JavaScript, and call Matchday's public routes in-process. Opening an emailed link changes nothing by itself, because mail scanners open links: the visitor presses a button. The pages are never cached.
+- **Off until the club opens them.** The `signupPages` setting ("Open email sign-up") is off by default. EmDash 1.7.1 does not tell a sandboxed plugin whether email is connected, so the club turns it on after its test email arrives. Until then `/reminders` offers the calendar feeds. When on, emails link to these pages without any link settings.
+- **Retries.** An email the provider refuses is tried up to 5 times, over about 41 hours, and never after it stops being useful (kick-off, the result window, or 48 hours for news). Five refusals in a row stop the run until the next sweep. An attempt whose outcome is unknown is not repeated.
+- **Limit.** One address is emailed at most 3 confirmation codes and 3 preference links an hour.
+
 ### M7. Starter site, docs and demo
 
 - **`templates/club`** is an EmDash 1.7 site with collections for clubs and teams, competitions, fixtures, players, news, events and pages. It also has a seed for one fictional club and the three plugins preconfigured. A club starts from it with the EmDash template flow, or by cloning it.
@@ -202,7 +209,10 @@ From the clean-implementation plan (`docs/plans/2026-12-06-starter-clean-impleme
 - [ ] **MS-14** Roles documentation states, on the plugin's first docs page, that it does not hide content and does not scope deletes.
 - [ ] **MS-15** Matchday sends a pre-match reminder and a full-time result to an opted-in test address in the demo, and none to an address that has not confirmed.
 
+- [ ] **MS-30** An email the provider refuses is sent by a later sweep, once, and the other subscribers still get theirs. When the provider refuses everything, the run stops and nobody is mailed twice once it recovers. A list too long for one run on Cloudflare (30 calls out of the sandbox) goes out over several, once per subscriber.
+
 ### Starter, docs and demo
+- [ ] **MS-31** In the starter, with email sign-up open, a visitor signs up at `/reminders`, confirms from the email, gets a reminder and unsubscribes from its link, all without client JavaScript. Opening either link without pressing the button changes nothing. With sign-up closed, no form is shown.
 - [ ] **MS-16** A new site created from `templates/club` runs locally with the three plugins active and the fictional seed visible, with no manual admin steps.
 - [ ] **MS-17** `matchsheet.fikanova.com` serves the Starlight docs with working search, "Ask the docs", `llms.txt`, a docs MCP endpoint and "Edit page" links.
 - [ ] **MS-18** `matchsheet.templates.fikanova.com` serves the fictional club. After an edit made through the demo login, the nightly reset restores the seed (shown by one recorded reset).

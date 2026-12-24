@@ -82,7 +82,11 @@ export interface ReminderSend {
 	fanId: string;
 	refId: string;
 	kind: ReminderKind;
+	/** `reminderSendKey`, with `#2`, `#3`… for later attempts. */
 	sendKey: string;
+	/** Set only when the provider refused the email, so it may be tried again.
+	 * A row without it was sent (or was cut off mid-send) and is never repeated. */
+	failedAt?: string;
 }
 
 export function reminderSendKey(fanId: string, refId: string, kind: ReminderKind): string {

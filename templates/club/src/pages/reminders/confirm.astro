@@ -1,0 +1,53 @@
+---
+// Finishes an email sign-up. Matchday emails the link to this page.
+import CodeForm from "../../components/reminders/CodeForm.astro";
+import Button from "../../components/ui/Button.astro";
+import Base from "../../layouts/Base.astro";
+import { postedForm, useCode, type CodeResult } from "../../lib/reminders";
+import { loadSite, privatePage } from "../../lib/request";
+
+export const prerender = false;
+
+const ctx = await loadSite(Astro.locals);
+privatePage(Astro);
+
+const posted = await postedForm(Astro.request);
+const token = String(posted ? (posted.get("token") ?? "") : (Astro.url.searchParams.get("token") ?? "")).trim();
+const result: CodeResult | null = posted ? await useCode(Astro.locals, Astro.url, "verify", token) : null;
+if (result === "invalid") Astro.response.status = 422;
+if (result === "failed") Astro.response.status = 503;
+---
+
+<Base title="Confirm your sign-up" site={ctx}>
+	<meta slot="head" name="robots" content="noindex" />
+	<div class="page-head">
+		<h1>{result === "done" ? "You are signed up" : "Confirm your sign-up"}</h1>
+		{
+			result === "done" ? (
+				<p class="lede" role="status">Your address is confirmed. We will email you the updates you chose.</p>
+			) : result === "invalid" ? (
+				<p class="lede" role="alert">This code has expired or was already used. If you have confirmed before, there is nothing more to do.</p>
+			) : (
+				<p class="lede">Press Confirm to start getting emails from {ctx.title}.</p>
+			)
+		}
+	</div>
+	{result === "done" && <Button href="/fixtures" variant="outline">See the fixtures</Button>}
+	{
+		result !== "done" && (
+			<CodeForm
+				token={token}
+				button="Confirm"
+				error={result === "failed" ? "That did not work just now. Please try again." : undefined}
+				codeError={result === "invalid" ? "This code does not work. Check it against your email." : undefined}
+			/>
+		)
+	}
+	{
+		result === "invalid" && (
+			<p class="again">
+				<a href="/reminders">Sign up again</a> to get a new code.
+			</p>
+		)
+	}
+</Base>

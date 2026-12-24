@@ -3,7 +3,10 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, linkFor, parseTopics, readCronSecret, readSettings } from "../../src/settings";
 
-const reader = (values: Record<string, unknown>) => ({ get: async (key: string) => (values[key] ?? null) as never });
+const reader = (values: Record<string, unknown>) => ({
+	get: async (key: string) => (values[key] ?? null) as never,
+	list: async () => Object.entries(values).map(([key, value]) => ({ key, value })),
+});
 
 describe("readSettings", () => {
 	it("uses the defaults when nothing is saved", async () => {

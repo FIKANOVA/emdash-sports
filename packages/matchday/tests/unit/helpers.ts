@@ -3,7 +3,9 @@
 // All clubs, people and addresses are fictional.
 
 import type { PluginContext } from "emdash/plugin";
+import { MAX_CALLS } from "../../src/budget";
 import type { ContentRow } from "../../src/content";
+import { runReminderSweep, SWEEP_STATE_KV, type SweepState } from "../../src/reminders";
 
 export const CLUBS = {
 	riverside: "Riverside RFC",
@@ -19,6 +21,12 @@ const UNIQUE: Record<string, string[]> = {
 	push_subscriptions: ["endpoint"],
 	reminder_sends: ["sendKey"],
 };
+
+/** A stored value against a `where` value: equality, or `{ in: [...] }`. */
+function matches(value: unknown, wanted: unknown): boolean {
+	const list = (wanted as { in?: unknown[] } | null)?.in;
+	return Array.isArray(list) ? list.includes(value) : value === wanted;
+}
 
 export class MemoryCollection<T extends Record<string, unknown>> {
 	readonly rows = new Map<string, T>();
@@ -49,18 +57,36 @@ export class MemoryCollection<T extends Record<string, unknown>> {
 		}
 		return out;
 	}
-	async query(options: { where?: Record<string, unknown>; limit?: number; cursor?: string } = {}) {
+	async deleteMany(ids: string[]): Promise<number> {
+		return ids.filter((id) => this.rows.delete(id)).length;
+	}
+	/** All or nothing, as EmDash writes them. */
+	async putMany(items: Array<{ id: string; data: T }>): Promise<void> {
+		const before = new Map(this.rows);
+		try {
+			for (const { id, data } of items) await this.put(id, data);
+		} catch (err) {
+			this.rows.clear();
+			for (const [id, row] of before) this.rows.set(id, row);
+			throw err;
+		}
+	}
+	/** At most 100 rows a page, oldest first unless ordered, as EmDash does. */
+	async query(options: { where?: Record<string, unknown>; orderBy?: Record<string, "asc" | "desc">; limit?: number; cursor?: string } = {}) {
 		const all = [...this.rows.entries()]
-			.filter(([, row]) => Object.entries(options.where ?? {}).every(([k, v]) => row[k] === v))
+			.filter(([, row]) => Object.entries(options.where ?? {}).every(([k, v]) => matches(row[k], v)))
 			.map(([id, data]) => ({ id, data }));
+		for (const [field, direction] of Object.entries(options.orderBy ?? {})) {
+			all.sort((a, b) => String(a.data[field]).localeCompare(String(b.data[field])) * (direction === "desc" ? -1 : 1));
+		}
 		const start = options.cursor ? Number(options.cursor) : 0;
-		const limit = options.limit ?? 50;
+		const limit = Math.min(options.limit ?? 50, 100);
 		const items = all.slice(start, start + limit);
 		const hasMore = start + limit < all.length;
 		return { items, hasMore, cursor: hasMore ? String(start + limit) : undefined };
 	}
 	async count(where?: Record<string, unknown>): Promise<number> {
-		return (await this.query({ where, limit: Number.MAX_SAFE_INTEGER })).items.length;
+		return [...this.rows.values()].filter((row) => Object.entries(where ?? {}).every(([k, v]) => row[k] === v)).length;
 	}
 	values(): T[] {
 		return [...this.rows.values()];
@@ -77,6 +103,8 @@ export interface FakeOptions {
 	content?: Record<string, ContentRow[]>;
 	settings?: Record<string, unknown>;
 	kv?: Record<string, unknown>;
+	/** Called before each send; throw to act as a provider that refuses the email. */
+	onSend?: (message: SentEmail) => void;
 	/** Leave out ctx.email, as when no provider is configured. */
 	noEmail?: boolean;
 	/** Largest page the fake content reader returns, like EmDash's limit clamp. */
@@ -88,6 +116,7 @@ export interface Fake {
 	sent: SentEmail[];
 	storage: Record<string, MemoryCollection<Record<string, unknown>>>;
 	settings: Map<string, unknown>;
+	kv: Map<string, unknown>;
 	warnings: string[];
 	contentCalls: string[];
 }
@@ -112,7 +141,7 @@ export function fakeCtx(options: FakeOptions = {}): Fake {
 			get: async (key: string) => kv.get(key) ?? null,
 			set: async (key: string, value: unknown) => void kv.set(key, value),
 			delete: async (key: string) => kv.delete(key),
-			list: async () => [...kv.entries()].map(([key, value]) => ({ key, value })),
+			list: async (prefix = "") => [...kv.entries()].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => ({ key, value })),
 		},
 		settings: {
 			get: async (key: string) => settings.get(key) ?? null,
@@ -124,10 +153,11 @@ export function fakeCtx(options: FakeOptions = {}): Fake {
 			async get(collection: string, id: string) {
 				return content[collection]?.find((r) => r.id === id) ?? null;
 			},
-			async list(collection: string, opts: { limit?: number; cursor?: string } = {}) {
+			async list(collection: string, opts: { limit?: number; cursor?: string; where?: Record<string, { gte: string; lte: string }> } = {}) {
 				contentCalls.push(collection);
-				const rows = content[collection];
-				if (!rows) throw new Error(`Collection "${collection}" does not exist`);
+				const all = content[collection];
+				if (!all) throw new Error(`Collection "${collection}" does not exist`);
+				const rows = all.filter((r) => Object.entries(opts.where ?? {}).every(([k, v]) => String(r.data[k]) >= v.gte && String(r.data[k]) <= v.lte));
 				const start = opts.cursor ? Number(opts.cursor) : 0;
 				const limit = Math.min(opts.limit ?? 50, pageMax);
 				const items = rows.slice(start, start + limit);
@@ -139,13 +169,14 @@ export function fakeCtx(options: FakeOptions = {}): Fake {
 			? undefined
 			: {
 					async send(message: SentEmail) {
+						options.onSend?.(message);
 						sent.push({ to: message.to, subject: message.subject, text: message.text });
 					},
 				},
 		log: {
 			debug: () => {},
 			info: () => {},
-			warn: (message: string) => void warnings.push(message),
+			warn: (message: string, data?: unknown) => void warnings.push(data ? `${message} ${JSON.stringify(data)}` : message),
 			error: (message: string) => void warnings.push(message),
 		},
 		site: { name: "Riverside RFC", url: "https://riverside.example", locale: "en" },
@@ -153,7 +184,7 @@ export function fakeCtx(options: FakeOptions = {}): Fake {
 		cron: { schedule: async () => {}, cancel: async () => {}, list: async () => [] },
 	};
 	// The fake implements only the parts of PluginContext matchday calls.
-	return { ctx: ctx as unknown as PluginContext, sent, storage, settings, warnings, contentCalls };
+	return { ctx: ctx as unknown as PluginContext, sent, storage, settings, kv, warnings, contentCalls };
 }
 
 let seq = 0;
@@ -205,4 +236,47 @@ export function fanIdOf(fake: Pick<Fake, "storage">, email: string): string {
 	const fan = fake.storage.fans!.values().find((r) => r.email === normalised);
 	if (!fan) throw new Error(`No fan for ${email}`);
 	return String(fan.id);
+}
+
+/**
+ * The context as one run on Cloudflare sees it: the call after EmDash's limit
+ * throws, whatever the plugin itself counted.
+ */
+export function limited(ctx: PluginContext): PluginContext {
+	let calls = 0;
+	const guard = <T extends object>(group: T): T =>
+		new Proxy(group, {
+			get(target, name) {
+				const value: unknown = Reflect.get(target, name);
+				if (typeof value !== "function") return value;
+				return (...args: unknown[]) => {
+					calls += 1;
+					if (calls > MAX_CALLS) throw new Error("Too many subrequests by single Worker invocation.");
+					return value.apply(target, args) as unknown;
+				};
+			},
+		});
+	const { storage, kv, settings, content, email, cron, log } = ctx as unknown as Record<string, object | undefined>;
+	const wrap = (group: object | undefined) => (group ? guard(group) : undefined);
+	return {
+		...ctx,
+		storage: Object.fromEntries(Object.entries(storage ?? {}).map(([name, collection]) => [name, guard(collection as object)])),
+		kv: wrap(kv),
+		settings: wrap(settings),
+		content: wrap(content),
+		email: wrap(email),
+		cron: wrap(cron),
+		log: wrap(log),
+	} as unknown as PluginContext;
+}
+
+/** A whole sweep: as many limited runs as it takes, as the cron task does minute by minute. */
+export async function fullSweep(ctx: PluginContext, now: number = Date.now()): Promise<number> {
+	let sent = 0;
+	for (let runs = 1; ; runs += 1) {
+		if (runs > 200) throw new Error("the sweep never finished");
+		sent += await runReminderSweep(limited(ctx), now);
+		const state = await ctx.kv.get<SweepState>(SWEEP_STATE_KV);
+		if (!state?.queue || Date.parse(state.nextAt) > now) return sent;
+	}
 }

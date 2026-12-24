@@ -1,7 +1,7 @@
 # MatchSheet roadmap
 
 What we are building next, in order. Each stage lists what it delivers and the
-spec criteria (`SPEC.md`, MS-1 to MS-29) it closes. The order is firm; the
+spec criteria (`SPEC.md`, MS-1 to MS-31) it closes. The order is firm; the
 months are targets, not promises.
 
 Last updated: 13 December 2026.
@@ -54,12 +54,14 @@ posts. The step-by-step checklist is [`LAUNCH.md`](LAUNCH.md).
 - A clean starter: a shadcn-style design system in plain CSS, scoped
   component styles, filtered database reads, edge caching and CI checks in a
   browser. Done.
+- Email sign-up for supporters: a form, confirm and unsubscribe pages in the
+  starter, and automatic retries for failed email.
 - Getting started out of draft, tested word for word on a clean machine.
 - `main` protected, the security address tested, two-factor sign-in on for
   the GitHub organisation.
 
 Closes: MS-1, MS-2, MS-4, MS-11, MS-12, MS-16, MS-17, MS-18, MS-19, MS-20,
-MS-22, MS-24 to MS-29.
+MS-22, MS-24 to MS-31.
 
 ## v0.2: more for demo visitors (January 2027)
 

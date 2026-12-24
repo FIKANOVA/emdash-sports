@@ -3,8 +3,8 @@
  *
  * `consent_log` is tamper-evident by construction: this module is the
  * ONLY place that touches `ctx.storage.consent_log`, and it exposes a
- * single `logConsent` function that always `put`s a brand-new row
- * keyed by a fresh id. There is no update/delete path — callers cannot
+ * single `logConsent` function that only ever writes brand-new rows
+ * keyed by fresh ids. There is no update/delete path — callers cannot
  * mutate or remove a previously logged row through this module.
  */
 
@@ -20,19 +20,19 @@ export interface LogConsentInput {
 	at?: string;
 }
 
-export async function logConsent(ctx: PluginContext, input: LogConsentInput): Promise<ConsentLogRow> {
-	const id = generateToken(16);
-	const row: ConsentLogRow = {
-		id,
-		fanId: input.fanId,
-		action: input.action,
-		topic: input.topic,
-		channel: input.channel,
-		at: input.at ?? new Date().toISOString(),
-	};
-	await (ctx.storage as unknown as { consent_log: { put(id: string, data: ConsentLogRow): Promise<void> } }).consent_log.put(
-		id,
-		row,
+/** Appends one row per input, in a single write (budget.ts). */
+export async function logConsent(ctx: PluginContext, ...inputs: LogConsentInput[]): Promise<ConsentLogRow[]> {
+	const rows = inputs.map(
+		(input): ConsentLogRow => ({
+			id: generateToken(16),
+			fanId: input.fanId,
+			action: input.action,
+			topic: input.topic,
+			channel: input.channel,
+			at: input.at ?? new Date().toISOString(),
+		}),
 	);
-	return row;
+	const store = (ctx.storage as unknown as { consent_log: { putMany(items: Array<{ id: string; data: ConsentLogRow }>): Promise<void> } }).consent_log;
+	if (rows.length > 0) await store.putMany(rows.map((row) => ({ id: row.id, data: row })));
+	return rows;
 }

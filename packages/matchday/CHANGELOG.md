@@ -2,6 +2,26 @@
 
 All notable changes to MatchSheet Matchday (`@matchsheet/matchday`, registry slug `matchday`) are documented here.
 
+## 0.3.0 (unreleased)
+
+### Added
+
+- **Sign-up pages.** The `signupPages` setting ("Open email sign-up", off by default) and a public `signup` route, for the club template's `/reminders` pages. When it is on, emails link to those pages without any link settings.
+- **Failed emails are tried again**, up to five times over about 41 hours, while the message is still useful. News emails that could not all go out at publish are finished by the sweep.
+
+### Changed
+
+- Once a team entry is marked `is_home_club`, only that club's matches are emailed. Before, subscribers got every match in the fixtures collection. Sites with no marked club see no change.
+- `subscribe` answers `{ "sent": false }` when the email provider refused the confirmation email. It used to say `true`.
+- One address is emailed at most three confirmation codes and three preference links an hour.
+- Emails name updates in plain words ("match reminders and results") instead of topic ids.
+
+### Fixed
+
+- **Long lists on Cloudflare.** EmDash stops a sandboxed plugin after 30 operations per run, so a sweep or news story with more than a few subscribers failed, and so could a sign-up for several topics. Matchday now works in batches, saves where it got to, and carries on every minute.
+- Reminders due before an email provider was connected were marked as sent and never went out.
+- Email addresses that a provider repeats in an error no longer reach the log.
+
 ## 0.2.2 (22 December 2026)
 
 ### Changed

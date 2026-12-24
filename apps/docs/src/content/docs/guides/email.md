@@ -19,7 +19,7 @@ You use your own account, so the emails come from your club's domain and count t
 Allowances were checked in December 2026. See [Resend's pricing](https://resend.com/pricing) and [Cloudflare's pricing](https://developers.cloudflare.com/email-service/platform/pricing/) for today's.
 
 :::caution[Large lists]
-Matchday does not retry an email that the service refuses. If you go over a daily limit, the remaining supporters miss that message. New Cloudflare accounts also start with a daily limit, which grows over time.
+If the service refuses emails because you have used up a daily limit, Matchday tries again over the next two days. News and results then arrive late, and a match reminder is dropped once the match has kicked off. If you regularly send more than your daily limit, move to a bigger plan. New Cloudflare accounts also start with a daily limit, which grows over time.
 
 Cloudflare's service is for transactional email, not marketing or newsletters. Check its [terms](https://www.cloudflare.com/service-specific-terms-developer-platform/) before you use it for a large supporter list.
 :::
@@ -77,6 +77,18 @@ Any other SMTP service works the same way, with its own host, username and passw
 
 4. Deploy, then open **Settings → Email** and use **Send Test Email**.
 
-## Match reminders
+## Open sign-up for supporters
 
-Email alone does not start reminders. Supporters also need a way to subscribe, and the club template does not include a sign-up form yet. [Running matchday](/guides/matchday/) covers what to add.
+Do this once your test email has arrived.
+
+1. In the admin, open Matchday's settings and turn on **Open email sign-up**.
+2. Set the **Time zone** there too, such as `Africa/Nairobi`. Emails give kick-off times in it.
+3. Open `/reminders` on your site, sign up with your own address and confirm from the email.
+
+Supporters choose match reminders and results, club news, or event reminders. They are added only after they confirm, and every email has a link to stop it. Until you turn sign-up on, `/reminders` points people to your calendar feeds instead.
+
+The club template includes these pages from Matchday 0.3.0. [Running matchday](/guides/matchday/) covers what goes out and when.
+
+## Newsletters
+
+Matchday emails each news story you publish to the supporters who chose club news. It is not a newsletter tool: use a separate service, such as [Resend Broadcasts](https://resend.com/docs/dashboard/broadcasts/introduction), for newsletters you design and send yourself. Cloudflare's email service does not allow them.

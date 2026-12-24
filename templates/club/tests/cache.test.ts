@@ -90,9 +90,14 @@ function routeOf(file: string): string {
 /** The 404 page is not a route of its own: pages rewrite to it after caching their miss. */
 const NOT_ROUTES = new Set(["/404"]);
 
-const pages = pageFiles(PAGES)
+/** Pages for one visitor: forms and one-off links, never cached (SPEC MS-31). */
+const PRIVATE_ROUTES = ["/reminders", "/reminders/confirm", "/reminders/unsubscribe"];
+
+const allPages = pageFiles(PAGES)
 	.map((path) => ({ route: routeOf(path), file: relative(ROOT, path), source: readFileSync(path, "utf8") }))
 	.filter((p) => !NOT_ROUTES.has(p.route));
+const pages = allPages.filter((p) => !PRIVATE_ROUTES.includes(p.route));
+const privatePages = allPages.filter((p) => PRIVATE_ROUTES.includes(p.route));
 
 /** Astro's route syntax as a regular expression: [param] is one segment, [...rest] any number. */
 function matcher(pattern: string): RegExp {
@@ -126,6 +131,17 @@ describe("every public content page passes its cache hints", () => {
 		const live = (route: string) => pages.find((p) => p.route === route)?.source ?? "";
 		expect(live("/matches/[slug]")).toMatch(/cachePage\([^;]*\{ live: f\.status === "live" \}\)/);
 		expect(live("/")).toMatch(/cachePage\([^;]*\{ live: featured\?\.status === "live" \}\)/);
+	});
+});
+
+describe("the sign-up pages", () => {
+	it("are all found", () => {
+		expect(privatePages.map((p) => p.route).sort()).toEqual([...PRIVATE_ROUTES].sort());
+	});
+
+	it.each(privatePages.map((p) => [p.file, p.source] as const))("%s opts out of every cache", (_file, source) => {
+		expect(source).toMatch(/\bprivatePage\(Astro\)/);
+		expect(source).not.toMatch(/\bcachePage\(/);
 	});
 });
 

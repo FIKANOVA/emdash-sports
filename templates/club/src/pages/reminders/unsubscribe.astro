@@ -1,0 +1,46 @@
+---
+// Stops one kind of email. Every email Matchday sends links to this page.
+import CodeForm from "../../components/reminders/CodeForm.astro";
+import Button from "../../components/ui/Button.astro";
+import Base from "../../layouts/Base.astro";
+import { postedForm, useCode, type CodeResult } from "../../lib/reminders";
+import { loadSite, privatePage } from "../../lib/request";
+
+export const prerender = false;
+
+const ctx = await loadSite(Astro.locals);
+privatePage(Astro);
+
+const posted = await postedForm(Astro.request);
+const token = String(posted ? (posted.get("token") ?? "") : (Astro.url.searchParams.get("token") ?? "")).trim();
+const result: CodeResult | null = posted ? await useCode(Astro.locals, Astro.url, "unsubscribe", token) : null;
+if (result === "invalid") Astro.response.status = 422;
+if (result === "failed") Astro.response.status = 503;
+---
+
+<Base title="Stop these emails" site={ctx}>
+	<meta slot="head" name="robots" content="noindex" />
+	<div class="page-head">
+		<h1>{result === "done" ? "You are unsubscribed" : "Stop these emails"}</h1>
+		{
+			result === "done" ? (
+				<p class="lede" role="status">We will not send you these emails again. If you signed up for other updates, those carry on.</p>
+			) : result === "invalid" ? (
+				<p class="lede" role="alert">This code is not complete. Open the link at the bottom of the email again, or copy the whole code.</p>
+			) : (
+				<p class="lede">Press Unsubscribe to stop this kind of email from {ctx.title}.</p>
+			)
+		}
+	</div>
+	{result === "done" && <Button href="/" variant="outline">Back to the home page</Button>}
+	{
+		result !== "done" && (
+			<CodeForm
+				token={token}
+				button="Unsubscribe"
+				error={result === "failed" ? "That did not work just now. Please try again." : undefined}
+				codeError={result === "invalid" ? "This code does not work. Check it against your email." : undefined}
+			/>
+		)
+	}
+</Base>
