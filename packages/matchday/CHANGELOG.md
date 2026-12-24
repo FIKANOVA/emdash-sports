@@ -2,7 +2,13 @@
 
 All notable changes to MatchSheet Matchday (`@matchsheet/matchday`, registry slug `matchday`) are documented here.
 
-## 0.3.0 (unreleased)
+## 0.3.1 (unreleased)
+
+### Fixed
+
+- One address is emailed at most three unsubscribe codes an hour. Before, anyone who knew a subscriber's address could have the site email it without limit. The code in every reminder and news email still unsubscribes at once.
+
+## 0.3.0 (24 December 2026)
 
 ### Added
 

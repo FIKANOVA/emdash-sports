@@ -238,17 +238,20 @@ export async function handleUnsubscribe(input: unknown, ctx: PluginContext) {
 	}
 
 	const fan = parsed.email ? await findFanByEmail(ctx, parsed.email) : null;
-	if (fan) {
+	// Unsubscribe codes are signed, not stored, so this row only counts the emails.
+	const counted = fan ? await mintLimited(ctx, fan.id, "unsubscribe-email", 1) : null;
+	if (fan && counted) {
 		const topic = parsed.topic ?? null;
 		const code = await signUnsubscribe({ fanId: fan.id, topic, channel: topic ? (parsed.channel ?? "email") : "email" }, secret);
 		const what = topic ? topicLabel(config, topic) : "all email updates";
-		await sendOrWarn(
+		const sent = await sendOrWarn(
 			ctx,
 			fan.data.email,
 			"Unsubscribe from club updates",
 			`Someone asked to stop ${what} from ${siteName(ctx)} to this address.\n\n${codeLines(config.unsubscribeUrl, code, "unsubscribe")}\n\nIf this was not you, ignore this email and nothing will change.`,
 			"unsubscribe",
 		);
+		if (!sent) await tokensStore(ctx).delete(counted);
 	}
 	// The same response whether or not the address is known.
 	return { sent: true };

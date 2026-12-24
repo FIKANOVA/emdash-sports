@@ -52,7 +52,7 @@ export interface ConsentLogRow {
  * Stored, single-use tokens. Unsubscribe codes are not stored: they are
  * signed (unsubscribe.ts), so every email can carry one without a row.
  */
-export type TokenPurpose = "double-opt-in" | "account-access";
+export type TokenPurpose = "double-opt-in" | "account-access" | "unsubscribe-email";
 
 export interface VerificationToken {
 	id: string;
