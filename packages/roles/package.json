@@ -1,6 +1,6 @@
 {
   "name": "@matchsheet/roles",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "description": "MatchSheet Roles for EmDash: limit which collections each group of staff or volunteers can save and publish in. Does not hide content or scope deletes.",
   "license": "MIT",
