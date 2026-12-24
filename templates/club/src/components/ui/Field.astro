@@ -1,0 +1,75 @@
+---
+// A labelled text input (shadcn's Input with its Label and message).
+interface Props {
+	name: string;
+	label: string;
+	type?: "text" | "email";
+	value?: string;
+	hint?: string;
+	error?: string;
+	required?: boolean;
+	autocomplete?: string;
+	maxlength?: number;
+}
+
+const { name, label, type = "text", value, hint, error, required = false, autocomplete, maxlength } = Astro.props;
+const id = `field-${name}`;
+const described = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ");
+---
+
+<div class="field">
+	<label for={id}>{label}</label>
+	<input
+		id={id}
+		name={name}
+		type={type}
+		value={value}
+		required={required}
+		autocomplete={autocomplete as astroHTML.JSX.InputHTMLAttributes["autocomplete"]}
+		maxlength={maxlength}
+		aria-invalid={error ? "true" : undefined}
+		aria-describedby={described || undefined}
+	/>
+	{error && <p class="field-error" id={`${id}-error`}>{error}</p>}
+	{hint && <p class="meta" id={`${id}-hint`}>{hint}</p>}
+</div>
+
+<style>
+	@layer components {
+		.field {
+			display: grid;
+			gap: 0.4rem;
+			width: 100%;
+		}
+
+		label {
+			font-weight: var(--weight-medium);
+		}
+
+		input {
+			width: 100%;
+			min-height: 44px;
+			padding: 0.5rem 0.75rem;
+			/* 16px or more, so iPhones do not zoom in on focus. */
+			font: inherit;
+			font-size: max(1rem, 16px);
+			color: var(--foreground);
+			background: var(--background);
+			border: 1px solid var(--muted-foreground);
+			border-radius: var(--radius-md);
+		}
+
+		input[aria-invalid="true"] {
+			border-color: var(--loss);
+		}
+
+		p {
+			margin: 0;
+		}
+
+		.field-error {
+			color: var(--loss);
+			font-size: var(--text-sm);
+		}
+	}
+</style>

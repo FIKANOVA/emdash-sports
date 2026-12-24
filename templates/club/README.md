@@ -22,6 +22,7 @@ Everything in the sample content is invented. Replace it with your own club.
 | News | `/news`, `/news/<slug>` | Paged list and stories |
 | Events | `/events`, `/events/<slug>` | Socials, open days, meetings |
 | Calendar feeds | `/calendar` | `webcal://` subscriptions from MatchSheet Sports |
+| Match reminders | `/reminders` | Email sign-up through MatchSheet Matchday, with confirm and unsubscribe pages. Off until you turn on "Open email sign-up" |
 | Clubs, players | `/clubs/<slug>`, `/players/<slug>` | |
 | Pages | `/<slug>` | About, Join us, anything in the Pages collection |
 
@@ -148,8 +149,10 @@ for you. By hand:
    any plugin secret (Matchday's cron secret is one).
 
 The Cron Trigger (`* * * * *`) runs scheduled publishing and plugin tasks.
-For email (Matchday reminders, magic links) add an email provider; see
-EmDash's email guide.
+For email (Matchday reminders, sign-in links) connect your own Resend or
+Cloudflare account, then turn on **Open email sign-up** in Matchday's
+settings so supporters can use `/reminders`. Both steps are in
+[Connect email](https://matchsheet.fikanova.com/guides/email/).
 
 ## Caching
 
@@ -164,7 +167,7 @@ run the Worker or touch the database.
   a live match in it) is fresh for 15 seconds instead. The settings are in
   `src/lib/cache.ts`: `PAGE_LIFETIME`, `LIVE_LIFETIME` and one route rule per
   public page.
-- **Never cached:** the admin and everything under `/_emdash` (including the
+- **Never cached:** the `/reminders` pages, the admin and everything under `/_emdash` (including the
   calendar feeds and the API), `?_edit` and preview links, and anything
   rendered for a signed-in user.
 - **Publishing purges.** Each page is tagged with what it read: the

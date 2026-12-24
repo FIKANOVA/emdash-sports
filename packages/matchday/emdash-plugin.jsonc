@@ -145,6 +145,12 @@
 				"description": "Never send reminders or results for draft fixtures and events.",
 				"default": true
 			},
+			"signupPages": {
+				"type": "boolean",
+				"label": "Open email sign-up",
+				"description": "For sites made from the MatchSheet club template. Turn on once a test email has arrived: supporters can then sign up at /reminders, and emails link to the site's own confirm and unsubscribe pages.",
+				"default": false
+			},
 			"confirmUrl": {
 				"type": "string",
 				"label": "Confirmation link",

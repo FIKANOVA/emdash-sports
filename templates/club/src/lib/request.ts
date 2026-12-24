@@ -135,7 +135,7 @@ export async function loadCompetitionTables(
 /** The part of Astro.cache cachePage() uses. */
 interface PageCache {
 	readonly enabled: boolean;
-	set(options: CacheOptions): void;
+	set(options: CacheOptions | false): void;
 }
 
 /**
@@ -157,4 +157,16 @@ export function cachePage(
 	if (!astro.cache?.enabled) return;
 	const live = options.live || site.clubs.size === 0;
 	astro.cache.set(pageCacheOptions([site, ...reads], { live }));
+}
+
+/**
+ * For the sign-up pages, whose forms and one-off links belong to one visitor:
+ * never cache them anywhere, and never send their address (which can hold a
+ * code) to another site. "same-origin" rather than "no-referrer", which would
+ * also blank the Origin header postedForm() checks (reminders.ts).
+ */
+export function privatePage(astro: { readonly cache?: PageCache; readonly response: { readonly headers: Headers } }): void {
+	if (astro.cache?.enabled) astro.cache.set(false);
+	astro.response.headers.set("Cache-Control", "private, no-store");
+	astro.response.headers.set("Referrer-Policy", "same-origin");
 }

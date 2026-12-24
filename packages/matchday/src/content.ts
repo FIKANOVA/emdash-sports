@@ -91,6 +91,20 @@ export function entryNames(rows: readonly ContentRow[]): EntryNames {
 	return names;
 }
 
+/**
+ * The site's own clubs: team entries marked `is_home_club`, by name. Empty
+ * when none is marked, and then every match counts.
+ */
+export function homeClubNames(rows: readonly ContentRow[]): Set<string> {
+	const own = rows.filter((row) => row.data.is_home_club === true || row.data.is_home_club === 1);
+	return new Set(entryNames(own).values());
+}
+
+/** Whether supporters of these clubs care about this match. */
+export function isOwnMatch(notice: Pick<FixtureNotice, "home" | "away">, own: ReadonlySet<string>): boolean {
+	return own.size === 0 || [notice.home, notice.away].some((team) => team !== null && own.has(team.name));
+}
+
 /** Team names from the teams collection. */
 export const teamNames = entryNames;
 

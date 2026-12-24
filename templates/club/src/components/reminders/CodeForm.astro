@@ -1,0 +1,50 @@
+---
+// The button behind an emailed link. Opening the link changes nothing by
+// itself, because mail scanners open links too: the visitor presses the
+// button. Without a code in the link, the visitor types it from the email.
+import Button from "../ui/Button.astro";
+import Card from "../ui/Card.astro";
+import Field from "../ui/Field.astro";
+
+interface Props {
+	token: string;
+	button: string;
+	/** Shown above the button, for example why the last try failed. */
+	error?: string;
+}
+
+const { token, button, error } = Astro.props;
+---
+
+<Card as="section" padded class="code-form">
+	<form method="post" action={Astro.url.pathname}>
+		{error && <p class="form-error" role="alert">{error}</p>}
+		{
+			token ? (
+				<input type="hidden" name="token" value={token} />
+			) : (
+				<Field name="token" label="Code from your email" autocomplete="one-time-code" maxlength={256} required />
+			)
+		}
+		<Button icon="check">{button}</Button>
+	</form>
+</Card>
+
+<style>
+	@layer components {
+		.code-form {
+			max-width: 32rem;
+		}
+
+		form {
+			display: grid;
+			gap: 1.25rem;
+			justify-items: start;
+		}
+
+		.form-error {
+			margin: 0;
+			color: var(--loss);
+		}
+	}
+</style>

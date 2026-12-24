@@ -7,7 +7,7 @@ MatchSheet Matchday emails fans who asked for it: a reminder before kick-off, th
 
 - Capabilities: `content:read` and `email:send` only. No network access, no allowed hosts.
 - Works on its own. It reads the same fixtures collection as [Sports](/plugins/sports/), so the two share data without sharing storage.
-- Needs an email provider configured on the site. Without one, Matchday stores subscriptions but sends nothing, and logs a warning.
+- Needs an email provider configured on the site. Without one, nobody can confirm a sign-up, and Matchday logs a warning. See [Connect email](/guides/email/).
 
 Matchday is a separate plugin from Sports on purpose: sending email is a wider permission, and keeping it apart keeps the Sports consent prompt to one line.
 
@@ -29,6 +29,7 @@ Every setting is in the plugin's settings form and is writable through the admin
 | `preMatchHours` | `24` | A reminder goes out once kick-off is this many hours away or less (1 to 168). |
 | `resultWindowHours` | `48` | Results are only sent for matches that kicked off this recently (1 to 336), so new subscribers are not sent old results. |
 | `publishedOnly` | on | Drafts never trigger an email. |
+| `signupPages` | off | "Open email sign-up". For sites made from the club template: opens the form at `/reminders`, and emails link to the site's own confirm and unsubscribe pages. Turn it on once a test email has arrived. |
 | `timeZone` | `UTC` | Time zone for kick-off and event times in emails, as an IANA name such as `Africa/Nairobi` or `Europe/London`. EmDash does not share the site's own time zone with plugins, so set it here. |
 | `cronSecret` | none | Secret for the `cron-trigger` route, stored encrypted. Only needed if the site calls that route. At least 16 characters. |
 
@@ -46,7 +47,8 @@ All routes are under `/_emdash/api/plugins/matchday/`. The public ones take JSON
 
 | Route | Input | Notes |
 |---|---|---|
-| `subscribe` | `email`, `topics[]`, `channels[]` | Channels: `email`, `web_push`. A new address gets a confirmation code and is **not mailed anything else until it confirms**. |
+| `signup` | none | Whether the sign-up pages are open, and the updates Matchday sends, each with a name to show. |
+| `subscribe` | `email`, `topics[]`, `channels[]` | Channels: `email`, `web_push`. Answers `{ "sent": true }` for every address, or `false` when the email service refused the message. A new address gets a confirmation code and is **not mailed anything else until it confirms**. |
 | `verify` | `token` | Confirms the address. Single use, valid 24 hours. |
 | `unsubscribe` | `token`, or `email` with optional `topic` and `channel` | Without a topic, removes every email subscription. Answers the same whether or not the address is known. |
 | `account/request-link` | `email` | Emails a preference-centre code valid for 2 hours. Same answer either way. |
@@ -68,5 +70,5 @@ How the sweep runs, and how to set up the Cron Trigger, is in [Running matchday]
 
 - No SMS.
 - Web push subscriptions are stored but no push is sent. Sending needs the `network:request` capability, which widens access and so needs a new major version.
-- Emails say how to unsubscribe but carry no one-click link, because the plugin does not know your site's preference page.
+- No newsletters: see [Connect email](/guides/email/#newsletters).
 - No shop receipts or tickets.

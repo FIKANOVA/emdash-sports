@@ -145,7 +145,7 @@ describe("one-click unsubscribe in every email", () => {
 		const fanId = await subscribeAndConfirm(fake, "fan@example.test", ["competitions", "news"]);
 		expect(await runReminderSweep(fake.ctx)).toBe(1);
 		const mail = reminders(fake.sent)[0]!;
-		expect(mail.text).toMatch(/To stop "competitions" emails/);
+		expect(mail.text).toMatch(/signed up for match reminders and results\.\nTo stop these emails/);
 
 		expect(await handleUnsubscribe({ token: codeIn(mail.text) }, fake.ctx)).toEqual({ unsubscribed: true });
 		expect(fake.storage.subscriptions!.values().map((r) => r.topic)).toEqual(["news"]);
@@ -240,6 +240,27 @@ describe("windows and filters", () => {
 		const { ctx } = fake;
 		await confirmedFan(fake, "fan@example.test", "competitions");
 		expect(await runReminderSweep(ctx)).toBe(0);
+	});
+
+	it("only the home club's matches are mailed, once a club is marked as ours", async () => {
+		const clubs = (marked: boolean) => [
+			{ id: "club-1", slug: "riverside", status: "published", data: { name: CLUBS.riverside, is_home_club: marked } },
+			{ id: "club-2", slug: "northgate", status: "published", data: { name: CLUBS.northgate } },
+			{ id: "club-3", slug: "lakeside", status: "published", data: { name: CLUBS.lakeside } },
+		];
+		const fixtures_results = [
+			upcoming(2, { home_team: "northgate", away_team: "club-1" }),
+			upcoming(3, { home_team: "northgate", away_team: "lakeside" }),
+			fullTime(1, { home_team: "lakeside", away_team: "northgate" }),
+		];
+		const marked = site({ content: { clubs: clubs(true), fixtures_results } });
+		await confirmedFan(marked, "fan@example.test", "competitions");
+		expect(await runReminderSweep(marked.ctx)).toBe(1);
+		expect(reminders(marked.sent)[0]!.subject).toContain(CLUBS.riverside);
+
+		const unmarked = site({ content: { clubs: clubs(false), fixtures_results } });
+		await confirmedFan(unmarked, "fan@example.test", "competitions");
+		expect(await runReminderSweep(unmarked.ctx)).toBe(3);
 	});
 
 	it("resolves team ids through the teams collection", async () => {

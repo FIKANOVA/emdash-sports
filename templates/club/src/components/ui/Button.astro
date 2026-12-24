@@ -1,12 +1,13 @@
 ---
-// A link styled as a button (shadcn's Button). Primary uses the club's main
+// A link styled as a button (shadcn's Button), or, without `href`, the submit
+// button of the form it sits in. Primary uses the club's main
 // colour; outline and ghost use the surrounding text colour, so they work on
 // cards and on the dark match panel alike.
 import Icon from "./Icon.astro";
 import type { IconName } from "../../lib/icons";
 
 interface Props {
-	href: string;
+	href?: string;
 	variant?: "primary" | "outline" | "ghost";
 	size?: "md" | "sm";
 	icon?: IconName;
@@ -16,12 +17,14 @@ interface Props {
 }
 
 const { href, variant = "primary", size = "md", icon, download = false, rel, class: className } = Astro.props;
+const Tag = href === undefined ? "button" : "a";
+const attributes = href === undefined ? { type: "submit" as const } : { href, download: download || undefined, rel };
 ---
 
-<a class:list={["button", `button-${variant}`, `button-${size}`, className]} href={href} download={download || undefined} rel={rel}>
+<Tag class:list={["button", `button-${variant}`, `button-${size}`, className]} {...attributes}>
 	{icon && <Icon name={icon} size={16} />}
 	<slot />
-</a>
+</Tag>
 
 <style>
 	@layer components {
@@ -34,9 +37,11 @@ const { href, variant = "primary", size = "md", icon, download = false, rel, cla
 			padding: 0.5rem 1rem;
 			border-radius: var(--radius-md);
 			border: 1px solid transparent;
+			font-family: inherit;
 			font-size: var(--text-sm);
 			font-weight: var(--weight-normal);
 			line-height: 1.2;
+			cursor: pointer;
 			text-decoration: none;
 			white-space: nowrap;
 			transition:

@@ -46,6 +46,7 @@ created from the MatchSheet club template needs no changes.
 | `preMatchHours` | `24` | A reminder goes out once kick-off is this many hours away or less. |
 | `resultWindowHours` | `48` | Results are only sent for matches that kicked off this recently, so a new subscriber is not sent last season. |
 | `publishedOnly` | `true` | Drafts never trigger an email. |
+| `signupPages` | off | "Open email sign-up". For sites made from the MatchSheet club template: opens the form at `/reminders`, and emails link to the site's own confirm and unsubscribe pages. Turn it on once a test email has arrived. |
 | `confirmUrl` | (empty) | Your confirmation page, with `{token}` where the code goes, e.g. `https://club.example.test/confirm?token={token}`. Empty: the email carries the code and the fan enters it on your site. |
 | `unsubscribeUrl` | (empty) | Your one-click unsubscribe page, with `{token}`. Every reminder, result and news email links to it. Empty: the email carries the code. |
 | `preferencesUrl` | (empty) | Your preference-centre page, with `{token}`. Empty: the email carries the code. |
@@ -71,6 +72,7 @@ Fixtures, the same contract as MatchSheet Sports:
 - `home_team`, `away_team`: a team entry id or slug, a name, or an object
   with `id`, `slug` or `name`.
 - `home_score`, `away_score`: the final score.
+- The teams collection's `is_home_club`: optional; marks the site's own club.
 - `competition`: optional; a competition entry id or slug (shown by its name
   from `competitionsCollection`), a name, or an object with `id`, `slug` or
   `name`.
@@ -91,7 +93,8 @@ JSON and validate every field.
 
 | Route | Input | Notes |
 |---|---|---|
-| `subscribe` | `email`, `topics[]`, `channels[]` | Channels: `email`, `web_push`. Emails the address a confirmation code (or a `confirmUrl` link) and adds nothing yet. Always answers `{ "sent": true }`, whether the address is new, pending or already confirmed, and never returns the code. |
+| `signup` | none | `{ open, topics: [{ id, label }] }`: whether `signupPages` is on, and the updates Matchday sends. |
+| `subscribe` | `email`, `topics[]`, `channels[]` | Channels: `email`, `web_push`. Emails the address a confirmation code (or a `confirmUrl` link) and adds nothing yet. Answers `{ "sent": true }` whether the address is new, pending or already confirmed, and never returns the code. `sent` is `false` only when the email provider refused the message, which says nothing about the address's status. |
 | `verify` | `token` | The code from the confirmation email. Confirms the address and adds the topics it was sent for. Single use, 24 hours. A confirmed fan adding topics confirms them the same way. |
 | `unsubscribe` | `token`, or `email` with optional `topic` and `channel` | With the `token` from the end of any email: unsubscribes at once from that topic (or from everything, for a code sent without a topic). With an `email`: mails that address a one-click code and changes nothing, answering `{ "sent": true }` whether or not the address is known. |
 | `account/request-link` | `email` | Emails a 2-hour preference-centre code to a known address. Same answer either way. |
@@ -108,10 +111,18 @@ when the plugin is activated. Each run:
 
 1. reads fixtures and events from the collections in settings;
 2. finds what is due: matches and events starting within `preMatchHours`,
-   and matches marked full time that kicked off within `resultWindowHours`;
+   and matches marked full time that kicked off within `resultWindowHours`.
+   Once a team entry has `is_home_club` set, only that club's matches count;
 3. emails each **confirmed** subscriber of the matching topic once per
    message. A `reminder_sends` row with a unique key records each send, so
-   running the sweep more often never sends twice.
+   running the sweep more often never sends twice;
+4. finishes news emails that could not all be sent when the story was
+   published, for up to 48 hours.
+
+When the provider refuses an email, it is tried again after about 1, 4, 12
+and 24 hours, five times in all, while the message is still due. Five
+refusals in a row stop the run until the next sweep. If the Worker stops
+halfway through a send, that email is not repeated, because it may have left.
 
 News emails go out when an entry in `newsCollection` is published, once per
 fan per entry, so republishing after an edit does not mail fans again.
@@ -149,9 +160,10 @@ the secret saved in `cronSecret`.
   would widen access and so needs a new major version.
 - No `List-Unsubscribe` header: EmDash 1.7's `ctx.email.send` takes no
   custom headers. The one-click code or link is in the body instead.
-- No rate limit on `subscribe` or `unsubscribe` requests. Each one mails
-  only the address given, but a site that sees abuse should put the routes
-  behind Turnstile or a WAF rate rule.
+- No overall rate limit. One address gets at most three confirmation codes
+  and three preference links an hour, but a site that sees many addresses
+  being abused should put the routes, and the `/reminders` page, behind
+  Turnstile or a WAF rate rule.
 - Shop receipts and tickets are not sent from here.
 
 ## Development

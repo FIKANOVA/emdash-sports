@@ -108,6 +108,7 @@ describe("built plugin", () => {
 				"admin/settings",
 				"cron-trigger",
 				"push/subscribe",
+				"signup",
 				"subscribe",
 				"unsubscribe",
 				"verify",

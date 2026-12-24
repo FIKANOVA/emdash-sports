@@ -6,7 +6,9 @@
  *   - fixtures collection -> `fixtureTopic`: a pre-match reminder when
  *     kick-off is within `preMatchHours`, and a full-time result once the
  *     fixture is marked full time, if it kicked off within
- *     `resultWindowHours` (so a new subscriber is not mailed old results);
+ *     `resultWindowHours` (so a new subscriber is not mailed old results).
+ *     When a team entry is marked `is_home_club`, only that club's matches
+ *     count: a league's other fixtures share the collection;
  *   - events collection -> `eventTopic`: a reminder within `preMatchHours`
  *     of the start. Events have no result. A site that saved an empty
  *     `eventsCollection` has switched events off, and nothing is read.
@@ -14,14 +16,17 @@
  * Every email ends with a signed one-click unsubscribe code or link.
  *
  * Only confirmed (double opt-in) email subscribers are mailed
- * (fans.ts `emailSubscribersForTopic`). Each (fan, entry, kind) is sent at
- * most once: `reminder_sends` has a unique `sendKey`, so the sweep is safe
- * to run as often as the site likes.
+ * (fans.ts `emailSubscribersForTopic`). Each (fan, entry, kind) goes out
+ * once, and is tried again only when the provider refused it (deliver.ts),
+ * so the sweep is safe to run as often as the site likes. The same sweep
+ * picks up news emails that could not all be sent at publish (news.ts).
  */
 
 import type { PluginContext } from "emdash/plugin";
 import {
 	entryNames,
+	homeClubNames,
+	isOwnMatch,
 	listAll,
 	teamNames,
 	toEventNotice,
@@ -31,12 +36,12 @@ import {
 	type FixtureNotice,
 	type TeamNames,
 } from "./content";
+import { DeliveryRun } from "./deliver";
 import { emailSubscribersForTopic } from "./fans";
 import { formatWhen } from "./format";
-import { linkFor, readSettings, type MatchdayConfig } from "./settings";
-import { isUniqueViolation, type StorageCollection } from "./storage";
-import type { ReminderKind, ReminderSend, Topic } from "./topics";
-import { reminderSendKey } from "./topics";
+import { retryNews } from "./news";
+import { linkFor, readSettings, topicLabel, type MatchdayConfig } from "./settings";
+import type { ReminderKind, Topic } from "./topics";
 import { signUnsubscribe, unsubscribeSecret } from "./unsubscribe";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -110,34 +115,11 @@ export function dueEventReminders(events: readonly EventNotice[], config: Matchd
 export async function emailFooter(config: MatchdayConfig, secret: string, fanId: string, topic: Topic): Promise<string> {
 	const code = await signUnsubscribe({ fanId, topic, channel: "email" }, secret);
 	const link = linkFor(config.unsubscribeUrl, code);
+	const label = topicLabel(config, topic);
 	const how = link
-		? `To stop "${topic}" emails, open this link: ${link}`
-		: `To stop "${topic}" emails, enter this unsubscribe code on the club website.\nUnsubscribe code: ${code}`;
-	return `\n\nYou are getting this because you confirmed "${topic}" updates.\n${how}`;
-}
-
-function reminderSendsStore(ctx: PluginContext): StorageCollection<ReminderSend> {
-	return (ctx.storage as unknown as { reminder_sends: StorageCollection<ReminderSend> }).reminder_sends;
-}
-
-/**
- * Claims a (fan, entry, kind) send by writing its dedup row first. Returns
- * true when this call may send. The unique `sendKey` index is the
- * guarantee if two sweeps race past the existence check.
- */
-export async function claimReminderSend(ctx: PluginContext, fanId: string, refId: string, kind: ReminderKind): Promise<boolean> {
-	const store = reminderSendsStore(ctx);
-	const key = reminderSendKey(fanId, refId, kind);
-	const existing = await store.query({ where: { sendKey: key }, limit: 1 });
-	if (existing.items[0]) return false;
-	const id = crypto.randomUUID();
-	try {
-		await store.put(id, { id, fanId, refId, kind, sendKey: key });
-		return true;
-	} catch (err) {
-		if (isUniqueViolation(err)) return false;
-		throw err;
-	}
+		? `To stop these emails, open this link: ${link}`
+		: `To stop these emails, enter this unsubscribe code on the club website.\nUnsubscribe code: ${code}`;
+	return `\n\nYou are getting this because you signed up for ${label}.\n${how}`;
 }
 
 async function readCollection(ctx: PluginContext, content: ContentReader, collection: string | null, publishedOnly: boolean) {
@@ -162,7 +144,7 @@ export async function runReminderSweep(ctx: PluginContext, now: number = Date.no
 		ctx.log.warn("matchday: no email provider is configured, skipping the reminder sweep");
 		return 0;
 	}
-	const config = await readSettings(ctx.settings);
+	const config = await readSettings(ctx.settings, ctx.site?.url);
 	for (const warning of config.warnings) ctx.log.warn(`matchday settings: ${warning}`);
 	const content = ctx.content as unknown as ContentReader;
 
@@ -174,36 +156,34 @@ export async function runReminderSweep(ctx: PluginContext, now: number = Date.no
 	]);
 	const names: TeamNames = teamNames(teamRows);
 	const competitions = entryNames(competitionRows);
+	const own = homeClubNames(teamRows);
 	const due = [
 		...dueEventReminders(eventRows.map(toEventNotice), config, now),
 		...dueFixtureReminders(
-			fixtureRows.map((row) => toFixtureNotice(row, names, competitions)),
+			fixtureRows.map((row) => toFixtureNotice(row, names, competitions)).filter((match) => isOwnMatch(match, own)),
 			config,
 			now,
 		),
 	];
-	if (due.length === 0) return 0;
-
 	const secret = await unsubscribeSecret(ctx);
+	const run = new DeliveryRun(ctx, now);
 	const subscribersByTopic = new Map<Topic, Array<{ fanId: string; email: string }>>();
-	let sent = 0;
 	for (const message of due) {
+		if (run.stopped) break;
 		let subscribers = subscribersByTopic.get(message.topic);
 		if (!subscribers) {
 			subscribers = await emailSubscribersForTopic(ctx, message.topic);
 			subscribersByTopic.set(message.topic, subscribers);
 		}
-		for (const subscriber of subscribers) {
-			if (!(await claimReminderSend(ctx, subscriber.fanId, message.refId, message.kind))) continue;
-			try {
-				const footer = await emailFooter(config, secret, subscriber.fanId, message.topic);
-				await ctx.email.send({ to: subscriber.email, subject: message.subject, text: message.text + footer });
-				sent += 1;
-			} catch (err) {
-				// The claim stays, so a failing address is not retried every sweep.
-				ctx.log.warn("matchday: failed to send a reminder", { refId: message.refId, err: String(err) });
-			}
+		for (const { fanId, email } of subscribers) {
+			if (run.stopped) break;
+			await run.deliver({ fanId, refId: message.refId, kind: message.kind }, async () => ({
+				to: email,
+				subject: message.subject,
+				text: message.text + (await emailFooter(config, secret, fanId, message.topic)),
+			}));
 		}
 	}
-	return sent;
+	await retryNews(ctx, config, secret, run, now);
+	return run.sent;
 }

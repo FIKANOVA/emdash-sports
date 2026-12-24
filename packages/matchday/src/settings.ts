@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS = {
 	preMatchHours: 24,
 	resultWindowHours: 48,
 	publishedOnly: true,
+	signupPages: false,
 	confirmUrl: "",
 	unsubscribeUrl: "",
 	preferencesUrl: "",
@@ -59,6 +60,8 @@ export interface MatchdayConfig {
 	resultWindowHours: number;
 	/** Leave draft fixtures, events and news out of every send. */
 	publishedOnly: boolean;
+	/** The site has the club template's sign-up pages and they are open. */
+	signupPages: boolean;
 	/** Link templates with a `{token}` placeholder, or `null` to send the bare code. */
 	confirmUrl: string | null;
 	unsubscribeUrl: string | null;
@@ -123,6 +126,15 @@ function readLinkTemplate(raw: unknown, label: string, warnings: string[]): stri
 	return value;
 }
 
+/** The club template's sign-up pages, used when `signupPages` is on. */
+export const SIGNUP_PATHS = { confirm: "/reminders/confirm", unsubscribe: "/reminders/unsubscribe" } as const;
+
+/** A link template for one of the sign-up pages, or null when the site's address is unknown. */
+function signupPageLink(siteUrl: string | undefined, path: string, warnings: string[]): string | null {
+	if (!siteUrl) return null;
+	return readLinkTemplate(`${siteUrl.replace(/\/+$/, "")}${path}?token={token}`, "signupPages", warnings);
+}
+
 /** Fills a link template with a token, or returns null when there is no template. */
 export function linkFor(template: string | null, token: string): string | null {
 	return template ? template.split("{token}").join(encodeURIComponent(token)) : null;
@@ -165,7 +177,7 @@ function readTopic(raw: unknown, fallback: string, topics: string[], label: stri
 }
 
 /** Read every setting, applying defaults so a fresh install works unconfigured. */
-export async function readSettings(settings: SettingsReader): Promise<MatchdayConfig> {
+export async function readSettings(settings: SettingsReader, siteUrl?: string): Promise<MatchdayConfig> {
 	const warnings: string[] = [];
 	const keys = Object.keys(DEFAULT_SETTINGS) as SettingKey[];
 	const values = await Promise.all(keys.map((key) => settings.get<unknown>(key)));
@@ -173,6 +185,9 @@ export async function readSettings(settings: SettingsReader): Promise<MatchdayCo
 
 	const topics = parseTopics(raw.topics, warnings);
 	const d = DEFAULT_SETTINGS;
+	const signupPages = raw.signupPages === true || raw.signupPages === "true";
+	// A link the club set itself wins over the template's own pages.
+	const pageLink = (path: string) => (signupPages ? signupPageLink(siteUrl, path, warnings) : null);
 	return {
 		fixturesCollection: readCollection(raw.fixturesCollection, d.fixturesCollection, "fixturesCollection", warnings),
 		eventsCollection: readOptionalCollection(raw.eventsCollection, d.eventsCollection, "eventsCollection", warnings),
@@ -191,12 +206,21 @@ export async function readSettings(settings: SettingsReader): Promise<MatchdayCo
 		preMatchHours: readHours(raw.preMatchHours, d.preMatchHours, 168, "preMatchHours", warnings),
 		resultWindowHours: readHours(raw.resultWindowHours, d.resultWindowHours, 336, "resultWindowHours", warnings),
 		publishedOnly: raw.publishedOnly === null || raw.publishedOnly === undefined ? d.publishedOnly : raw.publishedOnly === true || raw.publishedOnly === "true",
-		confirmUrl: readLinkTemplate(raw.confirmUrl, "confirmUrl", warnings),
-		unsubscribeUrl: readLinkTemplate(raw.unsubscribeUrl, "unsubscribeUrl", warnings),
+		signupPages,
+		confirmUrl: readLinkTemplate(raw.confirmUrl, "confirmUrl", warnings) ?? pageLink(SIGNUP_PATHS.confirm),
+		unsubscribeUrl: readLinkTemplate(raw.unsubscribeUrl, "unsubscribeUrl", warnings) ?? pageLink(SIGNUP_PATHS.unsubscribe),
 		preferencesUrl: readLinkTemplate(raw.preferencesUrl, "preferencesUrl", warnings),
 		timeZone: readTimeZone(raw.timeZone, d.timeZone, warnings),
 		warnings,
 	};
+}
+
+/** What a fan sees instead of a topic id. The three topics Matchday mails have plain names. */
+export function topicLabel(config: MatchdayConfig, topic: string): string {
+	if (topic === config.fixtureTopic) return "match reminders and results";
+	if (topic === config.newsTopic) return "club news";
+	if (topic === config.eventTopic) return "club event reminders";
+	return topic.replaceAll("_", " ");
 }
 
 /** The cron secret, from the secret setting or, for 0.1.x sites, from KV. */

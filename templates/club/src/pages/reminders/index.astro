@@ -1,0 +1,157 @@
+---
+// Email sign-up for match reminders, club news and events, through the
+// MatchSheet Matchday plugin. Nobody is added here: Matchday emails a link,
+// and the address joins the list when its owner confirms.
+import Button from "../../components/ui/Button.astro";
+import Card from "../../components/ui/Card.astro";
+import Field from "../../components/ui/Field.astro";
+import Base from "../../layouts/Base.astro";
+import { loadSignup, postedForm, readSignupForm, requestSignup, type SignupForm } from "../../lib/reminders";
+import { loadSite, privatePage } from "../../lib/request";
+
+export const prerender = false;
+
+const [ctx, signup] = await Promise.all([loadSite(Astro.locals), loadSignup(Astro.locals, Astro.url)]);
+privatePage(Astro);
+
+let form: SignupForm | null = null;
+let state: "form" | "sent" | "failed" = "form";
+const posted = await postedForm(Astro.request);
+if (posted && signup.open) {
+	form = readSignupForm(posted, signup.topics);
+	if (form.bot) state = "sent";
+	else if (Object.keys(form.errors).length > 0) Astro.response.status = 422;
+	else {
+		state = (await requestSignup(Astro.locals, Astro.url, form)) ? "sent" : "failed";
+		if (state === "failed") Astro.response.status = 503;
+	}
+}
+const sentence = (label: string) => label.charAt(0).toUpperCase() + label.slice(1);
+---
+
+<Base title="Match reminders" description={`Get ${ctx.title} match reminders and results.`} site={ctx}>
+	<div class="page-head">
+		<h1>{state === "sent" ? "Check your email" : "Match reminders"}</h1>
+		{
+			state === "sent" ? (
+				<p class="lede" role="status">We have sent you a link. Open it within 24 hours and press Confirm to finish signing up.</p>
+			) : signup.open ? (
+				<p class="lede">Get an email from {ctx.title} before each match, and the score afterwards.</p>
+			) : (
+				<p class="lede">Email reminders are not open yet. You can still get every fixture in your phone's calendar.</p>
+			)
+		}
+	</div>
+
+	{
+		state === "sent" && (
+			<p class="meta">
+				Nothing there after a few minutes? Look in your spam folder, or <a href="/reminders">try again</a>.
+			</p>
+		)
+	}
+	{
+		state !== "sent" && !signup.open && (
+			<Button href="/calendar" icon="calendar">
+				Add fixtures to your calendar
+			</Button>
+		)
+	}
+	{
+		state !== "sent" && signup.open && (
+			<Card as="section" padded class="signup">
+				<form method="post" action="/reminders" novalidate>
+					{state === "failed" && (
+						<p class="error" role="alert">
+							We could not send the email just now. Please try again later.
+						</p>
+					)}
+					{form && Object.keys(form.errors).length > 0 && (
+						<p class="error" role="alert">
+							Please check the details below.
+						</p>
+					)}
+					<Field name="email" label="Email address" type="email" value={form?.email} error={form?.errors.email} autocomplete="email" maxlength={254} required />
+					<fieldset aria-describedby={form?.errors.topics ? "topics-error" : undefined}>
+						<legend>Send me</legend>
+						{form?.errors.topics && (
+							<p class="error" id="topics-error">
+								{form.errors.topics}
+							</p>
+						)}
+						{signup.topics.map((topic) => (
+							<label class="choice">
+								<input type="checkbox" name="topics" value={topic.id} checked={form?.topics.includes(topic.id)} />
+								{sentence(topic.label)}
+							</label>
+						))}
+					</fieldset>
+					<div class="trap" aria-hidden="true">
+						<label>
+							Leave this empty
+							<input type="text" name="website" tabindex="-1" autocomplete="off" />
+						</label>
+					</div>
+					<Button>Sign up</Button>
+					<p class="meta">We only use your address for the emails you choose. Every email has a link to stop them.</p>
+				</form>
+			</Card>
+		)
+	}
+</Base>
+
+<style>
+	@layer components {
+		.signup {
+			max-width: 32rem;
+		}
+
+		form {
+			display: grid;
+			gap: 1.25rem;
+			justify-items: start;
+		}
+
+		fieldset {
+			width: 100%;
+			margin: 0;
+			padding: 0;
+			border: 0;
+		}
+
+		legend {
+			padding: 0;
+			font-weight: var(--weight-medium);
+		}
+
+		.choice {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			min-height: 44px;
+			cursor: pointer;
+		}
+
+		.choice input {
+			flex: none;
+			width: 1.25rem;
+			height: 1.25rem;
+			margin: 0;
+			accent-color: var(--club);
+		}
+
+		.error {
+			margin: 0;
+			color: var(--loss);
+		}
+
+		form .meta {
+			margin: 0;
+		}
+
+		.trap {
+			position: absolute;
+			left: -999rem;
+		}
+	}
+</style>

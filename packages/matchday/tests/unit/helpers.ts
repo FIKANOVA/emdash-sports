@@ -77,6 +77,8 @@ export interface FakeOptions {
 	content?: Record<string, ContentRow[]>;
 	settings?: Record<string, unknown>;
 	kv?: Record<string, unknown>;
+	/** Called before each send; throw to act as a provider that refuses the email. */
+	onSend?: (message: SentEmail) => void;
 	/** Leave out ctx.email, as when no provider is configured. */
 	noEmail?: boolean;
 	/** Largest page the fake content reader returns, like EmDash's limit clamp. */
@@ -88,6 +90,7 @@ export interface Fake {
 	sent: SentEmail[];
 	storage: Record<string, MemoryCollection<Record<string, unknown>>>;
 	settings: Map<string, unknown>;
+	kv: Map<string, unknown>;
 	warnings: string[];
 	contentCalls: string[];
 }
@@ -112,7 +115,7 @@ export function fakeCtx(options: FakeOptions = {}): Fake {
 			get: async (key: string) => kv.get(key) ?? null,
 			set: async (key: string, value: unknown) => void kv.set(key, value),
 			delete: async (key: string) => kv.delete(key),
-			list: async () => [...kv.entries()].map(([key, value]) => ({ key, value })),
+			list: async (prefix = "") => [...kv.entries()].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => ({ key, value })),
 		},
 		settings: {
 			get: async (key: string) => settings.get(key) ?? null,
@@ -139,13 +142,14 @@ export function fakeCtx(options: FakeOptions = {}): Fake {
 			? undefined
 			: {
 					async send(message: SentEmail) {
+						options.onSend?.(message);
 						sent.push({ to: message.to, subject: message.subject, text: message.text });
 					},
 				},
 		log: {
 			debug: () => {},
 			info: () => {},
-			warn: (message: string) => void warnings.push(message),
+			warn: (message: string, data?: unknown) => void warnings.push(data ? `${message} ${JSON.stringify(data)}` : message),
 			error: (message: string) => void warnings.push(message),
 		},
 		site: { name: "Riverside RFC", url: "https://riverside.example", locale: "en" },
@@ -153,7 +157,7 @@ export function fakeCtx(options: FakeOptions = {}): Fake {
 		cron: { schedule: async () => {}, cancel: async () => {}, list: async () => [] },
 	};
 	// The fake implements only the parts of PluginContext matchday calls.
-	return { ctx: ctx as unknown as PluginContext, sent, storage, settings, warnings, contentCalls };
+	return { ctx: ctx as unknown as PluginContext, sent, storage, settings, kv, warnings, contentCalls };
 }
 
 let seq = 0;
